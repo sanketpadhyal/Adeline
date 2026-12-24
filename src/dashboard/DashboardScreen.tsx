@@ -2,7 +2,7 @@ import { BlurTargetView, BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, type GestureResponderEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
 import AmbientBackground from './AmbientBackground';
@@ -48,6 +48,10 @@ export default function DashboardScreen({
   const scrollY = useRef(new Animated.Value(0)).current;
   const scrollOffsetRef = useRef(0);
   const pullY = useRef(new Animated.Value(0)).current;
+  const currentPullRef = useRef(0);
+  const touchStartYRef = useRef(0);
+  const touchStartXRef = useRef(0);
+  const touchCanPullRef = useRef(false);
   const refreshingRef = useRef(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blurTargetRef = useRef<ComponentRef<typeof BlurTargetView> | null>(null);
@@ -71,8 +75,8 @@ export default function DashboardScreen({
   const loaderOpacity = useMemo(
     () =>
       pullY.interpolate({
-        inputRange: [0, 16, PULL_THRESHOLD],
-        outputRange: [0, 0.7, 1],
+        inputRange: [0, 12, PULL_THRESHOLD * 0.7],
+        outputRange: [0, 0.85, 1],
         extrapolate: 'clamp',
       }),
     [pullY],
@@ -82,69 +86,69 @@ export default function DashboardScreen({
     () =>
       pullY.interpolate({
         inputRange: [0, PULL_MAX],
-        outputRange: [-54, 18],
+        outputRange: [-18, 66],
         extrapolate: 'clamp',
       }),
     [pullY],
   );
 
-  const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponderCapture: (_, gesture) =>
-          scrollOffsetRef.current <= 2 &&
-          !refreshingRef.current &&
-          gesture.dy > 10 &&
-          Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.4,
-        onPanResponderMove: (_, gesture) => {
-          const clamped = Math.max(0, Math.min(PULL_MAX, gesture.dy * 0.52));
-          pullY.setValue(clamped);
-        },
-        onPanResponderRelease: (_, gesture) => {
-          const dragged = Math.max(0, Math.min(PULL_MAX, gesture.dy * 0.52));
-          if (dragged >= PULL_THRESHOLD && !refreshingRef.current) {
-            refreshingRef.current = true;
-            setRefreshing(true);
-            setRefreshKey(prev => prev + 1);
-            Animated.spring(pullY, {
-              toValue: PULL_THRESHOLD,
-              speed: 20,
-              bounciness: 6,
-              useNativeDriver: true,
-            }).start();
-            refreshTimerRef.current = setTimeout(() => {
-              Animated.timing(pullY, {
-                toValue: 0,
-                duration: 340,
-                easing: Easing.bezier(0.22, 1, 0.36, 1),
-                useNativeDriver: true,
-              }).start(() => {
-                refreshingRef.current = false;
-                setRefreshing(false);
-              });
-            }, 1150);
-          } else {
-            Animated.spring(pullY, {
-              toValue: 0,
-              speed: 22,
-              bounciness: 5,
-              useNativeDriver: true,
-            }).start();
-          }
-        },
-        onPanResponderTerminate: () => {
-          if (!refreshingRef.current) {
-            Animated.spring(pullY, {
-              toValue: 0,
-              speed: 22,
-              bounciness: 5,
-              useNativeDriver: true,
-            }).start();
-          }
-        },
-      }),
-    [pullY],
-  );
+  function handleTouchStart(event: GestureResponderEvent) {
+    touchStartYRef.current = event.nativeEvent.pageY;
+    touchStartXRef.current = event.nativeEvent.pageX;
+    touchCanPullRef.current = scrollOffsetRef.current <= 2 && !refreshingRef.current;
+  }
+
+  function handleTouchMove(event: GestureResponderEvent) {
+    if (!touchCanPullRef.current || refreshingRef.current) return;
+    if (scrollOffsetRef.current > 2) {
+      touchCanPullRef.current = false;
+      currentPullRef.current = 0;
+      pullY.setValue(0);
+      return;
+    }
+    const dy = event.nativeEvent.pageY - touchStartYRef.current;
+    const dx = event.nativeEvent.pageX - touchStartXRef.current;
+    if (dy <= 6 || Math.abs(dy) < Math.abs(dx) * 1.15) return;
+    const clamped = Math.max(0, Math.min(PULL_MAX, (dy - 6) * 0.58));
+    currentPullRef.current = clamped;
+    pullY.setValue(clamped);
+  }
+
+  function handleTouchEnd() {
+    if (refreshingRef.current) return;
+    const dragged = currentPullRef.current;
+    touchCanPullRef.current = false;
+    currentPullRef.current = 0;
+    if (dragged >= PULL_THRESHOLD) {
+      refreshingRef.current = true;
+      setRefreshing(true);
+      setRefreshKey(prev => prev + 1);
+      Animated.spring(pullY, {
+        toValue: PULL_THRESHOLD,
+        speed: 20,
+        bounciness: 6,
+        useNativeDriver: true,
+      }).start();
+      refreshTimerRef.current = setTimeout(() => {
+        Animated.timing(pullY, {
+          toValue: 0,
+          duration: 340,
+          easing: Easing.bezier(0.22, 1, 0.36, 1),
+          useNativeDriver: true,
+        }).start(() => {
+          refreshingRef.current = false;
+          setRefreshing(false);
+        });
+      }, 1200);
+    } else if (dragged > 0) {
+      Animated.spring(pullY, {
+        toValue: 0,
+        speed: 22,
+        bounciness: 5,
+        useNativeDriver: true,
+      }).start();
+    }
+  }
 
   const pinnedTranslateY = scrollY.interpolate({
     inputRange: [0, headerHeight],
@@ -290,7 +294,13 @@ export default function DashboardScreen({
             {activeTab !== 'home' && headerNode}
             <Animated.View style={[styles.tabContent, { opacity: tabFade, transform: [{ translateY: tabFade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
               {activeTab === 'home' ? (
-                <View style={styles.tabContent} {...panResponder.panHandlers}>
+                <View
+                  style={styles.tabContent}
+                  onTouchStart={handleTouchStart}
+                  onTouchMove={handleTouchMove}
+                  onTouchEnd={handleTouchEnd}
+                  onTouchCancel={handleTouchEnd}
+                >
                   <Animated.ScrollView
                     showsVerticalScrollIndicator={false}
                     overScrollMode="never"
@@ -320,19 +330,6 @@ export default function DashboardScreen({
                       <PopularAlbums compact={compact} refreshKey={refreshKey} />
                     </Animated.View>
                   </Animated.ScrollView>
-                  <Animated.View
-                    pointerEvents="none"
-                    style={[
-                      styles.loaderWrap,
-                      {
-                        top: headerHeight + chipsHeight - 6,
-                        opacity: loaderOpacity,
-                        transform: [{ translateY: loaderTranslateY }],
-                      },
-                    ]}
-                  >
-                    <MaterialMorphLoader active={refreshing} pullProgress={pullProgress} />
-                  </Animated.View>
                 </View>
               ) : (
                 <View style={styles.emptyTab}>
@@ -412,6 +409,20 @@ export default function DashboardScreen({
                 onSelect={setSelectedMood}
               />
             </Animated.View>
+          </Animated.View>
+
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.loaderWrap,
+              {
+                top: insets.top + headerHeight + chipsHeight - 40,
+                opacity: loaderOpacity,
+                transform: [{ translateY: loaderTranslateY }],
+              },
+            ]}
+          >
+            <MaterialMorphLoader active={refreshing} pullProgress={pullProgress} />
           </Animated.View>
         </>
       )}
@@ -513,7 +524,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: 'center',
-    zIndex: 10,
+    zIndex: 20,
   },
   homeScroll: { paddingBottom: 120 },
   emptyTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
