@@ -53,10 +53,12 @@ function TrendingSongRow({
   song,
   compact,
   onPress,
+  onPressOptions,
 }: {
   song: TrendingSong;
   compact: boolean;
   onPress?: () => void;
+  onPressOptions?: () => void;
 }) {
   const scale = useRef(new Animated.Value(1)).current;
   const morph = useRef(new Animated.Value(0)).current;
@@ -64,7 +66,7 @@ function TrendingSongRow({
   function onPressIn() {
     Animated.parallel([
       Animated.spring(scale, {
-        toValue: 0.97,
+        toValue: 0.98,
         speed: 32,
         bounciness: 0,
         useNativeDriver: false,
@@ -97,7 +99,7 @@ function TrendingSongRow({
 
   const rowRadius = morph.interpolate({
     inputRange: [0, 1],
-    outputRange: compact ? [14, 22] : [16, 26],
+    outputRange: [8, 16],
   });
 
   return (
@@ -116,17 +118,13 @@ function TrendingSongRow({
         onPress={onPress}
         onPressIn={onPressIn}
         onPressOut={onPressOut}
-        android_ripple={{ color: 'rgba(184, 242, 46, 0.16)', borderless: false, foreground: true }}
+        android_ripple={{ color: 'rgba(255, 255, 255, 0.12)', borderless: false, foreground: true }}
         style={({ pressed }) => [
           styles.songRow,
           compact && styles.compactSongRow,
           pressed && styles.songPressed,
         ]}
       >
-        <Text style={[styles.rankCol, song.rank <= 3 && styles.topRank]}>
-          {song.rank}
-        </Text>
-
         <View style={[styles.coverWrap, compact && styles.compactCoverWrap]}>
           <Image
             source={{ uri: song.artworkUrl }}
@@ -145,11 +143,20 @@ function TrendingSongRow({
           </Text>
         </View>
 
-        <Ionicons
-          name="play-circle-outline"
-          size={compact ? 20 : 22}
-          color="rgba(244, 244, 245, 0.38)"
-        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`More options for ${song.name}`}
+          onPress={onPressOptions}
+          hitSlop={10}
+          android_ripple={{ color: 'rgba(255, 255, 255, 0.16)', borderless: true }}
+          style={styles.moreButton}
+        >
+          <Ionicons
+            name="ellipsis-vertical"
+            size={compact ? 18 : 19}
+            color="#FFFFFF"
+          />
+        </Pressable>
       </Pressable>
     </Animated.View>
   );
@@ -158,9 +165,13 @@ function TrendingSongRow({
 export default function TrendingSongs({
   compact = false,
   onSelectSong,
+  onPlayAll,
+  onSelectOptions,
 }: {
   compact?: boolean;
   onSelectSong?: (song: TrendingSong) => void;
+  onPlayAll?: (songs: TrendingSong[]) => void;
+  onSelectOptions?: (song: TrendingSong) => void;
 }) {
   const { width } = useWindowDimensions();
   const [songs, setSongs] = useState<TrendingSong[]>([]);
@@ -173,12 +184,12 @@ export default function TrendingSongs({
       try {
         const country = await detectCountry(controller.signal);
         let res = await fetch(
-          `https://rss.marketingtools.apple.com/api/v2/${country}/music/most-played/30/songs.json`,
+          `https://rss.marketingtools.apple.com/api/v2/${country}/music/most-played/32/songs.json`,
           { signal: controller.signal },
         );
         if (!res.ok && country !== FALLBACK_COUNTRY) {
           res = await fetch(
-            `https://rss.marketingtools.apple.com/api/v2/${FALLBACK_COUNTRY}/music/most-played/30/songs.json`,
+            `https://rss.marketingtools.apple.com/api/v2/${FALLBACK_COUNTRY}/music/most-played/32/songs.json`,
             { signal: controller.signal },
           );
         }
@@ -218,27 +229,39 @@ export default function TrendingSongs({
 
   if (songs.length === 0) return null;
 
-  const columns = chunk(songs, 3);
-  const sidePad = compact ? 16 : 22;
-  const columnWidth = Math.min(Math.round(Math.min(width, 680) - sidePad - 58), 340);
+  const columns = chunk(songs, 4);
+  const sidePad = compact ? 16 : 20;
+  const columnWidth = Math.min(Math.round(Math.min(width, 680) - sidePad - 36), 348);
 
   return (
     <View style={[styles.section, compact && styles.compactSection]}>
       <View style={[styles.headerRow, { paddingHorizontal: sidePad }]}>
         <Text style={[styles.heading, compact && styles.compactHeading]}>
-          Trending <Text style={styles.headingBold}>Songs</Text>
+          Trending Songs
         </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Play all trending songs"
+          onPress={() => onPlayAll?.(songs)}
+          android_ripple={{ color: 'rgba(255, 255, 255, 0.16)', borderless: false, foreground: true }}
+          style={({ pressed }) => [
+            styles.playAllButton,
+            pressed && styles.playAllPressed,
+          ]}
+        >
+          <Text style={styles.playAllLabel}>Play all</Text>
+        </Pressable>
       </View>
 
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
-        snapToInterval={columnWidth + 14}
+        snapToInterval={columnWidth + 16}
         snapToAlignment="start"
         contentContainerStyle={[
           styles.carousel,
-          { paddingHorizontal: sidePad, gap: 14 },
+          { paddingHorizontal: sidePad, gap: 16 },
         ]}
       >
         {columns.map((group, colIdx) => (
@@ -249,6 +272,7 @@ export default function TrendingSongs({
                 song={song}
                 compact={compact}
                 onPress={() => onSelectSong?.(song)}
+                onPressOptions={() => onSelectOptions?.(song)}
               />
             ))}
           </View>
@@ -260,34 +284,47 @@ export default function TrendingSongs({
 
 const styles = StyleSheet.create({
   section: {
-    marginTop: 24,
+    marginTop: 26,
   },
   compactSection: {
-    marginTop: 18,
+    marginTop: 20,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: 14,
   },
   heading: {
-    color: '#F4F4F5',
+    color: '#FFFFFF',
     fontSize: 22,
-    fontWeight: '300',
-    letterSpacing: -0.5,
-  },
-  headingBold: {
-    fontWeight: '800',
+    fontWeight: '700',
+    letterSpacing: -0.4,
   },
   compactHeading: {
     fontSize: 19,
+  },
+  playAllButton: {
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.24)',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    overflow: 'hidden',
+  },
+  playAllPressed: {
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  playAllLabel: {
+    color: '#FFFFFF',
+    fontSize: 12.5,
+    fontWeight: '500',
   },
   carousel: {
     alignItems: 'flex-start',
   },
   column: {
-    gap: 6,
+    gap: 10,
   },
   songRowOuter: {
     overflow: 'hidden',
@@ -295,42 +332,29 @@ const styles = StyleSheet.create({
   songRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 6,
-    paddingHorizontal: 6,
-    paddingRight: 10,
+    gap: 14,
+    paddingVertical: 2,
+    paddingRight: 2,
   },
   compactSongRow: {
-    gap: 10,
-    paddingVertical: 5,
-    paddingHorizontal: 4,
-    paddingRight: 8,
+    gap: 12,
+    paddingVertical: 2,
+    paddingRight: 2,
   },
   songPressed: {
-    backgroundColor: 'rgba(255, 255, 255, 0.07)',
-  },
-  rankCol: {
-    width: 22,
-    textAlign: 'center',
-    color: '#71717A',
-    fontSize: 15,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  topRank: {
-    color: '#B8F22E',
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
   },
   coverWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: 12,
+    width: 58,
+    height: 58,
+    borderRadius: 6,
     overflow: 'hidden',
     backgroundColor: '#242424',
   },
   compactCoverWrap: {
-    width: 50,
-    height: 50,
-    borderRadius: 10,
+    width: 52,
+    height: 52,
+    borderRadius: 5,
   },
   cover: {
     width: '100%',
@@ -341,20 +365,26 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   songTitle: {
-    color: '#F4F4F5',
-    fontSize: 15,
-    fontWeight: '600',
+    color: '#FFFFFF',
+    fontSize: 15.5,
+    fontWeight: '700',
     letterSpacing: -0.2,
   },
   compactSongTitle: {
-    fontSize: 14,
+    fontSize: 14.5,
   },
   artist: {
-    color: '#9A9AA4',
-    fontSize: 13,
+    color: '#A1A1AA',
+    fontSize: 13.5,
     fontWeight: '400',
   },
   compactArtist: {
-    fontSize: 12,
+    fontSize: 12.5,
+  },
+  moreButton: {
+    width: 32,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
