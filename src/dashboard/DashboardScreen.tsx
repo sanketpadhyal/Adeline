@@ -30,9 +30,9 @@ export default function DashboardScreen({
   const tabFade = useRef(new Animated.Value(1)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
 
-  const headerScrimOpacity = scrollY.interpolate({
-    inputRange: [0, 90],
-    outputRange: [0, 0.9],
+  const chipsScrimOpacity = scrollY.interpolate({
+    inputRange: [28, 78],
+    outputRange: [0, 0.94],
     extrapolate: 'clamp',
   });
 
@@ -96,73 +96,74 @@ export default function DashboardScreen({
     ],
   };
 
+  const headerNode = (
+    <Animated.View style={[styles.header, compact && styles.compactHeader, headerAnimStyle]}>
+      <View style={styles.brand}>
+        <Image source={require('../../assets/icon.png')} style={[styles.logo, compact && styles.compactLogo]} />
+        <Text numberOfLines={1} style={[styles.wordmark, compact && styles.compactWordmark]}>the <Text style={styles.name}>adeline</Text></Text>
+      </View>
+      <View style={[styles.headerActions, compact && styles.compactHeaderActions]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Listening history"
+          android_ripple={{ color: 'rgba(184, 242, 46, 0.18)', borderless: false, foreground: true }}
+          style={({ pressed }) => [
+            styles.updateButton,
+            compact && styles.compactActionButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Image
+            source={require('../../assets/history-icon.png')}
+            contentFit="contain"
+            style={compact ? styles.compactHistoryIcon : styles.historyIcon}
+          />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Check for app updates"
+          onPress={() => setPanel('updateUnavailable')}
+          android_ripple={{ color: 'rgba(184, 242, 46, 0.18)', borderless: false, foreground: true }}
+          style={({ pressed }) => [
+            styles.updateButton,
+            compact && styles.compactActionButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Image
+            source={require('../../assets/update-icon.png')}
+            contentFit="contain"
+            style={compact ? styles.compactUpdateIcon : styles.updateIcon}
+          />
+        </Pressable>
+        {profilePhoto && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Account"
+            android_ripple={{ color: 'rgba(184, 242, 46, 0.22)', borderless: false, foreground: true }}
+            style={({ pressed }) => [
+              styles.profileButton,
+              compact && styles.compactProfilePhoto,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Image source={{ uri: profilePhoto }} contentFit="cover" style={styles.profileImage} />
+          </Pressable>
+        )}
+      </View>
+    </Animated.View>
+  );
+
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <AmbientBackground scrollY={scrollY} />
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.headerScrim, { opacity: headerScrimOpacity }]}
-      />
       <View style={styles.container}>
-      <Animated.View style={[styles.header, compact && styles.compactHeader, headerAnimStyle]}>
-        <View style={styles.brand}>
-          <Image source={require('../../assets/icon.png')} style={[styles.logo, compact && styles.compactLogo]} />
-          <Text numberOfLines={1} style={[styles.wordmark, compact && styles.compactWordmark]}>the <Text style={styles.name}>adeline</Text></Text>
-        </View>
-        <View style={[styles.headerActions, compact && styles.compactHeaderActions]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Listening history"
-            android_ripple={{ color: 'rgba(184, 242, 46, 0.18)', borderless: false, foreground: true }}
-            style={({ pressed }) => [
-              styles.updateButton,
-              compact && styles.compactActionButton,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Image
-              source={require('../../assets/history-icon.png')}
-              contentFit="contain"
-              style={compact ? styles.compactHistoryIcon : styles.historyIcon}
-            />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Check for app updates"
-            onPress={() => setPanel('updateUnavailable')}
-            android_ripple={{ color: 'rgba(184, 242, 46, 0.18)', borderless: false, foreground: true }}
-            style={({ pressed }) => [
-              styles.updateButton,
-              compact && styles.compactActionButton,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Image
-              source={require('../../assets/update-icon.png')}
-              contentFit="contain"
-              style={compact ? styles.compactUpdateIcon : styles.updateIcon}
-            />
-          </Pressable>
-          {profilePhoto && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Account"
-              android_ripple={{ color: 'rgba(184, 242, 46, 0.22)', borderless: false, foreground: true }}
-              style={({ pressed }) => [
-                styles.profileButton,
-                compact && styles.compactProfilePhoto,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Image source={{ uri: profilePhoto }} contentFit="cover" style={styles.profileImage} />
-            </Pressable>
-          )}
-        </View>
-      </Animated.View>
+      {activeTab !== 'home' && headerNode}
       <Animated.View style={[styles.tabContent, { opacity: tabFade, transform: [{ translateY: tabFade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
         {activeTab === 'home' ? (
           <Animated.ScrollView
             showsVerticalScrollIndicator={false}
+            stickyHeaderIndices={[1]}
             scrollEventThrottle={16}
             onScroll={Animated.event(
               [{ nativeEvent: { contentOffset: { y: scrollY } } }],
@@ -170,13 +171,22 @@ export default function DashboardScreen({
             )}
             contentContainerStyle={styles.homeScroll}
           >
-            <Animated.View style={searchAnimStyle}>
-              <MoodChips
-                compact={compact}
-                isNewbie={isNewbie}
-                selected={selectedMood}
-                onSelect={setSelectedMood}
+            <View>{headerNode}</View>
+            <View style={styles.stickyChipsWrap}>
+              <Animated.View
+                pointerEvents="none"
+                style={[styles.stickyChipsScrim, { opacity: chipsScrimOpacity }]}
               />
+              <Animated.View style={searchAnimStyle}>
+                <MoodChips
+                  compact={compact}
+                  isNewbie={isNewbie}
+                  selected={selectedMood}
+                  onSelect={setSelectedMood}
+                />
+              </Animated.View>
+            </View>
+            <Animated.View style={searchAnimStyle}>
               <SoundtrackCard compact={compact} />
               <TrendingSongs compact={compact} />
               <PopularAlbums compact={compact} />
@@ -220,12 +230,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#030303',
   },
-  headerScrim: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 110,
+  stickyChipsWrap: {
+    paddingBottom: 10,
+  },
+  stickyChipsScrim: {
+    ...StyleSheet.absoluteFill,
     backgroundColor: '#030303',
   },
   container: {
@@ -253,11 +262,9 @@ const styles = StyleSheet.create({
   profileButton: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#292929', overflow: 'hidden' },
   profileImage: { width: '100%', height: '100%' },
   compactProfilePhoto: { width: 36, height: 36, borderRadius: 18 },
-  profileHovered: { opacity: 0.9 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   compactHeaderActions: { gap: 4 },
   updateButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  actionHovered: { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
   compactActionButton: { width: 34, height: 34, borderRadius: 17 },
   historyIcon: { width: 26, height: 26 },
   compactHistoryIcon: { width: 22, height: 22 },
@@ -268,7 +275,7 @@ const styles = StyleSheet.create({
   compactWordmark: { fontSize: 21 },
   name: { fontWeight: '800' },
   tabContent: { flex: 1 },
-  homeScroll: { paddingTop: 6, paddingBottom: 120 },
+  homeScroll: { paddingBottom: 120 },
   emptyTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   emptyTabTitle: { color: '#7A7A80', fontSize: 18, fontWeight: '600', letterSpacing: -0.3 },
 });
