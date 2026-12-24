@@ -272,10 +272,10 @@ export default function DashboardScreen({
                     <RefreshControl
                       refreshing={refreshing}
                       onRefresh={triggerRefresh}
-                      progressBackgroundColor={refreshing ? 'transparent' : '#212121'}
-                      colors={[refreshing ? 'transparent' : '#FFFFFF']}
+                      progressBackgroundColor="transparent"
+                      colors={['transparent']}
                       tintColor="transparent"
-                      progressViewOffset={insets.top + headerHeight + chipsHeight}
+                      progressViewOffset={-1000}
                     />
                   }
                   onScroll={Animated.event(
