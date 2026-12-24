@@ -39,8 +39,9 @@ export const SongCarouselSection = memo(function SongCarouselSection({
 
   const columns = chunk(songs, 4);
   const sidePad = compact ? 14 : 16;
-  const columnWidth = Math.min(Math.round(Math.min(width, 680) - sidePad - 36), 318);
-  const snapStride = columnWidth + 14;
+  const colGap = 10;
+  const columnWidth = Math.min(Math.round(Math.min(width, 680) - sidePad - 28), 344);
+  const snapStride = columnWidth + colGap;
 
   return (
     <View style={[styles.section, compact && styles.compactSection]}>
@@ -66,7 +67,10 @@ export const SongCarouselSection = memo(function SongCarouselSection({
         data={columns}
         keyExtractor={(_, idx) => `${title}-${idx}`}
         showsHorizontalScrollIndicator={false}
-        decelerationRate="normal"
+        decelerationRate="fast"
+        disableIntervalMomentum
+        snapToInterval={snapStride}
+        snapToAlignment="start"
         getItemLayout={(_, index) => ({
           length: snapStride,
           offset: snapStride * index,
@@ -77,10 +81,18 @@ export const SongCarouselSection = memo(function SongCarouselSection({
         windowSize={5}
         contentContainerStyle={[
           styles.carousel,
-          { paddingHorizontal: sidePad, gap: 14 },
+          { paddingLeft: sidePad, paddingRight: sidePad },
         ]}
-        renderItem={({ item: group }) => (
-          <View style={[styles.column, { width: columnWidth }]}>
+        renderItem={({ item: group, index }) => (
+          <View
+            style={[
+              styles.column,
+              {
+                width: columnWidth,
+                marginRight: index === columns.length - 1 ? 0 : colGap,
+              },
+            ]}
+          >
             {group.map(song => (
               <View key={song.id} style={styles.songRowOuter}>
                 <Pressable
