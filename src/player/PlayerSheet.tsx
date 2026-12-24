@@ -75,6 +75,7 @@ function PlayerSheet({
   const activeClientIdRef = useRef<string | undefined>(undefined);
   const recoveryAttemptsRef = useRef(0);
   const prevTrackIdRef = useRef(track.id);
+  const metaSyncedForTrackRef = useRef('');
   const playing = status.playing;
   const elapsed = status.currentTime ?? 0;
   const duration = status.duration > 0 ? status.duration : fallbackDuration;
@@ -191,10 +192,14 @@ function PlayerSheet({
             title: track.title,
             artist: track.artistName,
             artworkUrl: track.artworkUrl,
+            isLiked: liked,
           },
           {
-            showSeekForward: true,
-            showSeekBackward: true,
+            showNextTrack: true,
+            showPreviousTrack: false,
+            showLike: true,
+            showSeekForward: false,
+            showSeekBackward: false,
           },
         );
         player.loop = repeat;
@@ -214,6 +219,19 @@ function PlayerSheet({
   useEffect(() => {
     player.loop = repeat;
   }, [repeat, player]);
+
+  useEffect(() => {
+    const syncKey = `${track.id}:${liked ? 1 : 0}:${status.duration > 0 ? 1 : 0}`;
+    if (status.isLoaded && status.duration > 0 && metaSyncedForTrackRef.current !== syncKey) {
+      metaSyncedForTrackRef.current = syncKey;
+      player.updateLockScreenMetadata({
+        title: track.title,
+        artist: track.artistName,
+        artworkUrl: track.artworkUrl,
+        isLiked: liked,
+      });
+    }
+  }, [status.isLoaded, status.duration, liked, track, player]);
 
   useEffect(() => {
     if (status.didJustFinish && !repeat) {
@@ -279,6 +297,26 @@ function PlayerSheet({
       : (current + delta + queue.length) % queue.length;
     onChangeTrack(queue[nextIdx]);
   }
+
+  const skipRef = useRef(skip);
+  skipRef.current = skip;
+
+  useEffect(() => {
+    const subNext = player.addListener('remoteNext', () => {
+      skipRef.current(1);
+    });
+    const subPrev = player.addListener('remotePrevious', () => {
+      skipRef.current(-1);
+    });
+    const subLike = player.addListener('remoteToggleLike', () => {
+      setLiked(prev => !prev);
+    });
+    return () => {
+      subNext.remove();
+      subPrev.remove();
+      subLike.remove();
+    };
+  }, [player]);
 
   const panResponder = useRef(
     PanResponder.create({
