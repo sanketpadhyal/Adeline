@@ -1,3 +1,4 @@
+import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -32,7 +33,7 @@ export default function DashboardScreen({
   const scrollY = useRef(new Animated.Value(0)).current;
 
   const chipsScrimOpacity = scrollY.interpolate({
-    inputRange: [28, 78],
+    inputRange: [24, 90],
     outputRange: [0, 1],
     extrapolate: 'clamp',
   });
@@ -164,7 +165,15 @@ export default function DashboardScreen({
           styles.statusBarScrim,
           { height: insets.top + 2, opacity: chipsScrimOpacity },
         ]}
-      />
+      >
+        <BlurView
+          intensity={65}
+          tint="dark"
+          experimentalBlurMethod="dimezisBlurView"
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={styles.frostedTint} />
+      </Animated.View>
       <View style={styles.container}>
       {activeTab !== 'home' && headerNode}
       <Animated.View style={[styles.tabContent, { opacity: tabFade, transform: [{ translateY: tabFade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
@@ -184,7 +193,15 @@ export default function DashboardScreen({
               <Animated.View
                 pointerEvents="none"
                 style={[styles.stickyChipsScrim, { opacity: chipsScrimOpacity }]}
-              />
+              >
+                <BlurView
+                  intensity={65}
+                  tint="dark"
+                  experimentalBlurMethod="dimezisBlurView"
+                  style={StyleSheet.absoluteFill}
+                />
+                <View style={styles.frostedTint} />
+              </Animated.View>
               <Animated.View style={searchAnimStyle}>
                 <MoodChips
                   compact={compact}
@@ -243,7 +260,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    backgroundColor: '#030303',
+    overflow: 'hidden',
     zIndex: 10,
   },
   stickyChipsWrap: {
@@ -251,7 +268,11 @@ const styles = StyleSheet.create({
   },
   stickyChipsScrim: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: '#030303',
+    overflow: 'hidden',
+  },
+  frostedTint: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(10, 10, 12, 0.24)',
   },
   container: {
     flex: 1,
