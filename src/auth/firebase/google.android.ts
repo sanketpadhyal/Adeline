@@ -24,10 +24,14 @@ export function observeSession(update: (signedIn: boolean) => void, onSyncError:
   });
 }
 
-export async function signInWithGoogle() {
+export async function signInWithGoogle(onStage: (stage: string) => void) {
   if (!webClientId) return 'unavailable' as const;
 
-  const picker = requireNativeModule<{ choose(clientId: string): Promise<string | null> }>('AdelineAccountPicker');
-  const token = await picker.choose(webClientId);
-  if (token) await signInWithCredential(getAuth(), GoogleAuthProvider.credential(token));
+  const picker = requireNativeModule<{ choose(clientId: string): Promise<{ idToken: string; accessToken: string } | null> }>('AdelineAccountPicker');
+  const tokens = await picker.choose(webClientId);
+  if (!tokens) return;
+  onStage('Google token');
+  const credential = GoogleAuthProvider.credential(tokens.idToken, tokens.accessToken);
+  onStage('Firebase Auth');
+  await signInWithCredential(getAuth(), credential);
 }

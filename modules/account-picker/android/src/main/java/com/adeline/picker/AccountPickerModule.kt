@@ -1,5 +1,6 @@
 package com.adeline.picker
 
+import android.accounts.Account
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
@@ -7,6 +8,7 @@ import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.gms.auth.GoogleAuthUtil
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -32,7 +34,10 @@ class AccountPickerModule : Module() {
         }
         val credential = response.credential
         check(credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL)
-        GoogleIdTokenCredential.createFrom(credential.data).idToken
+        val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
+        val account = Account(googleCredential.id, "com.google")
+        val accessToken = GoogleAuthUtil.getToken(activity, account, "oauth2:openid email profile")
+        mapOf("idToken" to googleCredential.idToken, "accessToken" to accessToken)
       } catch (_: GetCredentialCancellationException) {
         null
       }
