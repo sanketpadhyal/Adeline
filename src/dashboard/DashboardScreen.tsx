@@ -11,7 +11,6 @@ import {
   ArtistCarouselSection,
   SongCarouselSection,
 } from './FeedSections';
-import MaterialMorphLoader from './MaterialMorphLoader';
 import MoodChips, { type MoodId } from './MoodChips';
 import { loadNewbieFeed, type NewbieFeedData } from './newbieData';
 import PopularAlbums from './PopularAlbums';
@@ -272,10 +271,10 @@ export default function DashboardScreen({
                     <RefreshControl
                       refreshing={refreshing}
                       onRefresh={triggerRefresh}
-                      progressBackgroundColor="transparent"
-                      colors={['transparent']}
-                      tintColor="transparent"
-                      progressViewOffset={-1000}
+                      progressBackgroundColor="#212121"
+                      colors={['#FFFFFF']}
+                      tintColor="#FFFFFF"
+                      progressViewOffset={insets.top + headerHeight + chipsHeight}
                     />
                   }
                   onScroll={Animated.event(
@@ -425,18 +424,6 @@ export default function DashboardScreen({
               />
             </Animated.View>
           </Animated.View>
-
-          {refreshing && (
-            <View
-              pointerEvents="none"
-              style={[
-                styles.morphLoaderWrap,
-                { top: insets.top + headerHeight + chipsHeight + 14 },
-              ]}
-            >
-              <MaterialMorphLoader active={refreshing} />
-            </View>
-          )}
         </>
       )}
 
@@ -534,14 +521,6 @@ const styles = StyleSheet.create({
   name: { fontWeight: '800' },
   tabContent: { flex: 1 },
   hiddenTab: { display: 'none' },
-  morphLoaderWrap: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    zIndex: 24,
-    elevation: 24,
-  },
   homeScroll: { paddingBottom: 120 },
   emptyTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   emptyTabTitle: { color: '#7A7A80', fontSize: 18, fontWeight: '600', letterSpacing: -0.3 },
