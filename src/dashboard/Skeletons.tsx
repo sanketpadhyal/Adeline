@@ -110,17 +110,17 @@ export const AlbumCarouselSkeleton = memo(function AlbumCarouselSkeleton({
 
 const styles = StyleSheet.create({
   heroWrap: {
-    marginTop: 18,
-    marginHorizontal: 10,
+    marginTop: 16,
+    marginHorizontal: 14,
     paddingTop: 22,
   },
   compactHeroWrap: {
-    marginTop: 14,
-    marginHorizontal: 8,
+    marginTop: 12,
+    marginHorizontal: 12,
     paddingTop: 18,
   },
   heroCard: {
-    height: 298,
+    height: 228,
     borderRadius: 24,
     backgroundColor: '#1E1E22',
     justifyContent: 'flex-end',
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   compactHeroCard: {
-    height: 256,
+    height: 198,
     borderRadius: 20,
   },
   heroTitle: {

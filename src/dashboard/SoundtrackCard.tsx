@@ -383,12 +383,12 @@ function SoundtrackCard({
 
 const styles = StyleSheet.create({
   wrap: {
-    marginTop: 18,
-    marginHorizontal: 10,
+    marginTop: 16,
+    marginHorizontal: 14,
   },
   compactWrap: {
-    marginTop: 14,
-    marginHorizontal: 8,
+    marginTop: 12,
+    marginHorizontal: 12,
   },
   stackOuter: {
     paddingTop: 22,
@@ -438,7 +438,7 @@ const styles = StyleSheet.create({
     transform: [{ scaleX: 0.945 }],
   },
   card: {
-    height: 298,
+    height: 228,
     borderRadius: 24,
     backgroundColor: '#141416',
     overflow: 'hidden',
@@ -450,7 +450,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 12 },
   },
   compactCard: {
-    height: 256,
+    height: 198,
     borderRadius: 20,
   },
   artWrap: {
