@@ -1,7 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
 import { memo, useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Animated,
   Easing,
   PanResponder,
@@ -12,7 +14,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fetchUpNextQueue } from '../youtube/queue';
+import { fetchUpNextQueue, searchYouTubeMusicSongs } from '../youtube/queue';
+import { resolveAudioStream } from '../youtube/streamResolver';
 
 export type TrackItem = {
   id: string;
@@ -24,7 +27,6 @@ export type TrackItem = {
 
 const M3_EASE = Easing.bezier(0.22, 1, 0.36, 1);
 const MINI_HEIGHT = 68;
-const MOCK_DURATION_SEC = 198;
 
 function formatTime(sec: number): string {
   const clamped = Math.max(0, Math.floor(sec));
@@ -44,49 +46,103 @@ function PlayerSheet({
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const player = useAudioPlayer(null, { updateInterval: 400 });
+  const status = useAudioPlayerStatus(player);
   const expand = useRef(new Animated.Value(0)).current;
   const isExpandedRef = useRef(false);
   const [expanded, setExpanded] = useState(false);
-  const [playing, setPlaying] = useState(true);
+  const [buffering, setBuffering] = useState(true);
   const [liked, setLiked] = useState(false);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [mode, setMode] = useState<'audio' | 'video'>('audio');
-  const [elapsed, setElapsed] = useState(0);
+  const [fallbackDuration, setFallbackDuration] = useState(0);
   const [queue, setQueue] = useState<TrackItem[]>([track]);
   const [trackBarWidth, setTrackBarWidth] = useState(width - 44);
+  const playing = status.playing;
+  const elapsed = status.currentTime ?? 0;
+  const duration = status.duration > 0 ? status.duration : fallbackDuration;
 
   useEffect(() => {
-    setPlaying(true);
-    setElapsed(0);
+    setAudioModeAsync({
+      playsInSilentMode: true,
+      shouldPlayInBackground: true,
+      interruptionMode: 'doNotMix',
+    }).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
     setLiked(false);
-    if (!track.videoId) return;
+    setBuffering(true);
+    setFallbackDuration(0);
     const controller = new AbortController();
-    fetchUpNextQueue(track.videoId, controller.signal)
-      .then(({ queue: fetched }) => {
-        if (!controller.signal.aborted && fetched.length > 0) {
-          setQueue(
-            fetched.map(s => ({
-              id: s.id,
-              videoId: s.videoId,
-              title: s.name,
-              artistName: s.artistName,
-              artworkUrl: s.artworkUrl,
-            })),
-          );
+
+    async function loadAndPlay() {
+      try {
+        let targetVideoId = track.videoId;
+        if (!targetVideoId) {
+          const results = await searchYouTubeMusicSongs(`${track.title} ${track.artistName}`, controller.signal);
+          targetVideoId = results[0]?.videoId;
         }
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [track]);
+        if (!targetVideoId || controller.signal.aborted) {
+          setBuffering(false);
+          return;
+        }
+
+        fetchUpNextQueue(targetVideoId, controller.signal)
+          .then(({ queue: fetched }) => {
+            if (!controller.signal.aborted && fetched.length > 0) {
+              setQueue(
+                fetched.map(s => ({
+                  id: s.id,
+                  videoId: s.videoId,
+                  title: s.name,
+                  artistName: s.artistName,
+                  artworkUrl: s.artworkUrl,
+                })),
+              );
+            }
+          })
+          .catch(() => undefined);
+
+        const resolved = await resolveAudioStream(targetVideoId, controller.signal);
+        if (!resolved || controller.signal.aborted) {
+          setBuffering(false);
+          return;
+        }
+        setFallbackDuration(resolved.durationSec);
+        player.replace({
+          uri: resolved.url,
+          headers: { 'User-Agent': resolved.userAgent },
+        });
+        player.loop = repeat;
+        player.play();
+      } catch {
+      } finally {
+        if (!controller.signal.aborted) setBuffering(false);
+      }
+    }
+
+    void loadAndPlay();
+    return () => {
+      controller.abort();
+    };
+  }, [track, player]);
 
   useEffect(() => {
-    if (!playing) return;
-    const timer = setInterval(() => {
-      setElapsed(prev => (prev >= MOCK_DURATION_SEC ? 0 : prev + 1));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [playing]);
+    player.loop = repeat;
+  }, [repeat, player]);
+
+  useEffect(() => {
+    if (status.didJustFinish && !repeat) {
+      skip(1);
+    }
+  }, [status.didJustFinish, repeat]);
+
+  function togglePlay() {
+    if (playing) player.pause();
+    else player.play();
+  }
 
   function openSheet() {
     isExpandedRef.current = true;
@@ -113,12 +169,14 @@ function PlayerSheet({
 
   function skip(delta: number) {
     if (queue.length < 2) {
-      setElapsed(0);
+      player.seekTo(0).catch(() => undefined);
       return;
     }
     const idx = queue.findIndex(q => q.id === track.id || (track.videoId && q.videoId === track.videoId));
     const current = idx >= 0 ? idx : 0;
-    const nextIdx = (current + delta + queue.length) % queue.length;
+    const nextIdx = shuffle
+      ? Math.floor(Math.random() * queue.length)
+      : (current + delta + queue.length) % queue.length;
     onChangeTrack(queue[nextIdx]);
   }
 
@@ -187,7 +245,8 @@ function PlayerSheet({
   });
 
   const artSize = Math.min(width - 44, height * 0.42);
-  const progressRatio = Math.min(1, Math.max(0, elapsed / MOCK_DURATION_SEC));
+  const progressRatio = duration > 0 ? Math.min(1, Math.max(0, elapsed / duration)) : 0;
+  const isBusy = buffering || status.isBuffering;
 
   return (
     <Animated.View
@@ -244,11 +303,15 @@ function PlayerSheet({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={playing ? 'Pause' : 'Play'}
-              onPress={() => setPlaying(prev => !prev)}
+              onPress={togglePlay}
               android_ripple={{ color: 'rgba(10,10,10,0.2)', borderless: false, foreground: true }}
               style={styles.miniPlayBtn}
             >
-              <Ionicons name={playing ? 'pause' : 'play'} size={18} color="#0A0A0A" />
+              {isBusy ? (
+                <ActivityIndicator size="small" color="#0A0A0A" />
+              ) : (
+                <Ionicons name={playing ? 'pause' : 'play'} size={18} color="#0A0A0A" />
+              )}
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -365,9 +428,9 @@ function PlayerSheet({
           <Pressable
             onLayout={e => setTrackBarWidth(e.nativeEvent.layout.width)}
             onPress={e => {
-              if (trackBarWidth <= 0) return;
+              if (trackBarWidth <= 0 || duration <= 0) return;
               const ratio = Math.max(0, Math.min(1, e.nativeEvent.locationX / trackBarWidth));
-              setElapsed(Math.round(ratio * MOCK_DURATION_SEC));
+              player.seekTo(ratio * duration).catch(() => undefined);
             }}
             style={styles.progressTouch}
           >
@@ -379,7 +442,7 @@ function PlayerSheet({
 
           <View style={styles.timeRow}>
             <Text style={styles.timeText}>{formatTime(elapsed)}</Text>
-            <Text style={styles.timeText}>{formatTime(MOCK_DURATION_SEC)}</Text>
+            <Text style={styles.timeText}>{formatTime(duration)}</Text>
           </View>
 
           <View style={styles.controlsRow}>
@@ -396,12 +459,16 @@ function PlayerSheet({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={playing ? 'Pause' : 'Play'}
-              onPress={() => setPlaying(prev => !prev)}
+              onPress={togglePlay}
               android_ripple={{ color: 'rgba(10,10,10,0.18)', borderless: false, foreground: true }}
               style={styles.heroPlayBtn}
             >
-              <Ionicons name={playing ? 'pause' : 'play'} size={24} color="#0A0A0A" />
-              <Text style={styles.heroPlayLabel}>{playing ? 'Pause' : 'Play'}</Text>
+              {isBusy ? (
+                <ActivityIndicator size="small" color="#0A0A0A" />
+              ) : (
+                <Ionicons name={playing ? 'pause' : 'play'} size={24} color="#0A0A0A" />
+              )}
+              <Text style={styles.heroPlayLabel}>{isBusy ? 'Loading' : playing ? 'Pause' : 'Play'}</Text>
             </Pressable>
 
             <Pressable
