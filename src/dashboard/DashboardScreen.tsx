@@ -224,8 +224,9 @@ export default function DashboardScreen({
             <BlurView
               blurTarget={blurTargetRef}
               blurMethod="dimezisBlurView"
-              intensity={95}
-              blurReductionFactor={2}
+              intensity={24}
+              blurReductionFactor={1}
+              tint="systemUltraThinMaterialDark"
               style={StyleSheet.absoluteFill}
             />
           </Animated.View>

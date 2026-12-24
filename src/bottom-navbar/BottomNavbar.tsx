@@ -1,7 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurView, type BlurTargetView } from 'expo-blur';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentRef, type RefObject, useEffect, useRef } from 'react';
 import {
   Animated,
@@ -211,17 +210,11 @@ export default function BottomNavbar({
       <BlurView
         blurTarget={blurTarget}
         blurMethod="dimezisBlurView"
-        intensity={90}
-        blurReductionFactor={2}
-        tint="dark"
+        intensity={24}
+        blurReductionFactor={1}
+        tint="systemUltraThinMaterialDark"
         style={[styles.outer, { paddingBottom: bottomPadding }]}
       >
-        <LinearGradient
-          pointerEvents="none"
-          colors={['rgba(3, 3, 3, 0.14)', 'rgba(3, 3, 3, 0.34)', 'rgba(3, 3, 3, 0.56)']}
-          locations={[0, 0.5, 1]}
-          style={StyleSheet.absoluteFill}
-        />
         <View style={[styles.bar, compact && styles.compactBar]}>
           {TABS.map(tab => (
             <NavItem
