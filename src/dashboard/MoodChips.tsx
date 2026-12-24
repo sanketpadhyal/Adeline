@@ -194,16 +194,18 @@ const styles = StyleSheet.create({
   },
   chipOuter: {
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
   },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     height: 36,
     paddingHorizontal: 18,
-    backgroundColor: '#2E2E2E',
+    backgroundColor: 'rgba(255, 255, 255, 0.09)',
   },
   hoveredChip: {
-    backgroundColor: '#3A3A3A',
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
   },
   compactChip: {
     height: 33,

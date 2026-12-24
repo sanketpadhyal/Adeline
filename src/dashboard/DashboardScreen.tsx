@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Searchbar } from 'react-native-paper';
@@ -10,6 +11,17 @@ import SoundtrackCard from './SoundtrackCard';
 import TrendingSongs from './TrendingSongs';
 import AlertPanel from '../panel/AlertPanel';
 import type { PanelName } from '../panel/config';
+
+const AMBIENT_PALETTES: readonly [string, string, string, string][] = [
+  ['#0F3D4C', '#0B242E', '#0A1014', '#131313'],
+  ['#4A1828', '#291019', '#140B0F', '#131313'],
+  ['#2B235A', '#1A1636', '#0F0E1B', '#131313'],
+  ['#1E3D20', '#132615', '#0B140C', '#131313'],
+  ['#472E16', '#2A1B0E', '#140F0A', '#131313'],
+];
+
+const SESSION_PALETTE =
+  AMBIENT_PALETTES[Math.floor(Math.random() * AMBIENT_PALETTES.length)];
 
 export default function DashboardScreen({
   profilePhoto,
@@ -92,6 +104,14 @@ export default function DashboardScreen({
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={SESSION_PALETTE}
+        locations={[0, 0.22, 0.45, 0.68]}
+        start={{ x: 0.25, y: 0 }}
+        end={{ x: 0.75, y: 0.65 }}
+        style={StyleSheet.absoluteFill}
+      />
       <View style={styles.container}>
       <Animated.View style={[styles.header, compact && styles.compactHeader, headerAnimStyle]}>
         <View style={styles.brand}>
@@ -279,11 +299,30 @@ const styles = StyleSheet.create({
   emptyTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   emptyTabTitle: { color: '#7A7A80', fontSize: 18, fontWeight: '600', letterSpacing: -0.3 },
   compactSearchRow: { marginTop: 14, marginHorizontal: 16, gap: 8 },
-  search: { flex: 1, height: 52, minHeight: 52, borderRadius: 16, backgroundColor: '#242424', alignItems: 'center' },
+  search: {
+    flex: 1,
+    height: 52,
+    minHeight: 52,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.09)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.10)',
+    alignItems: 'center',
+  },
   compactSearch: { height: 46, minHeight: 46, borderRadius: 14 },
   searchInput: { color: '#F3F3F3', fontSize: 15, minHeight: 0, paddingVertical: 0, includeFontPadding: false },
-  diceButton: { width: 52, height: 52, borderRadius: 16, backgroundColor: '#242424', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  diceHovered: { backgroundColor: '#2E2E2E' },
+  diceButton: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.09)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.10)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  diceHovered: { backgroundColor: 'rgba(255, 255, 255, 0.16)' },
   compactDiceButton: { width: 46, height: 46, borderRadius: 14 },
   diceIcon: { width: 28, height: 28 },
   compactDiceIcon: { width: 24, height: 24 },
