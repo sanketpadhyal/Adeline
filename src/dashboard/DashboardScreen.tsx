@@ -14,7 +14,7 @@ import TrendingSongs from './TrendingSongs';
 import AlertPanel from '../panel/AlertPanel';
 import type { PanelName } from '../panel/config';
 
-const PULL_THRESHOLD = 58;
+const PULL_THRESHOLD = 48;
 const PULL_MAX = 96;
 
 export default function DashboardScreen({
@@ -57,8 +57,11 @@ export default function DashboardScreen({
   const blurTargetRef = useRef<ComponentRef<typeof BlurTargetView> | null>(null);
 
   useEffect(() => {
+    refreshingRef.current = false;
+    currentPullRef.current = 0;
     return () => {
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      refreshingRef.current = false;
     };
   }, []);
 
@@ -75,8 +78,18 @@ export default function DashboardScreen({
   const loaderOpacity = useMemo(
     () =>
       pullY.interpolate({
-        inputRange: [0, 8, 22],
-        outputRange: [0, 1, 1],
+        inputRange: [0, 6, 20],
+        outputRange: [0, 0.9, 1],
+        extrapolate: 'clamp',
+      }),
+    [pullY],
+  );
+
+  const loaderScale = useMemo(
+    () =>
+      pullY.interpolate({
+        inputRange: [0, PULL_THRESHOLD * 0.6, PULL_THRESHOLD, PULL_MAX],
+        outputRange: [0.7, 0.95, 1, 1.06],
         extrapolate: 'clamp',
       }),
     [pullY],
@@ -86,7 +99,7 @@ export default function DashboardScreen({
     () =>
       pullY.interpolate({
         inputRange: [0, PULL_THRESHOLD, PULL_MAX],
-        outputRange: [-64, insets.top + headerHeight + 10, insets.top + headerHeight + 48],
+        outputRange: [-60, insets.top + headerHeight + 12, insets.top + headerHeight + 48],
         extrapolate: 'clamp',
       }),
     [pullY, insets.top, headerHeight],
@@ -95,12 +108,12 @@ export default function DashboardScreen({
   function handleTouchStart(event: GestureResponderEvent) {
     touchStartYRef.current = event.nativeEvent.pageY;
     touchStartXRef.current = event.nativeEvent.pageX;
-    touchCanPullRef.current = scrollOffsetRef.current <= 2 && !refreshingRef.current;
+    touchCanPullRef.current = scrollOffsetRef.current <= 12 && !refreshingRef.current;
   }
 
   function handleTouchMove(event: GestureResponderEvent) {
     if (!touchCanPullRef.current || refreshingRef.current) return;
-    if (scrollOffsetRef.current > 2) {
+    if (scrollOffsetRef.current > 12) {
       touchCanPullRef.current = false;
       currentPullRef.current = 0;
       pullY.setValue(0);
@@ -108,10 +121,24 @@ export default function DashboardScreen({
     }
     const dy = event.nativeEvent.pageY - touchStartYRef.current;
     const dx = event.nativeEvent.pageX - touchStartXRef.current;
-    if (dy <= 6 || Math.abs(dy) < Math.abs(dx) * 1.15) return;
-    const clamped = Math.max(0, Math.min(PULL_MAX, (dy - 6) * 0.58));
+    if (dy <= 2 || Math.abs(dy) < Math.abs(dx)) return;
+    const raw = dy - 2;
+    const clamped = Math.min(PULL_MAX, raw * 0.65);
     currentPullRef.current = clamped;
     pullY.setValue(clamped);
+  }
+
+  function finishRefresh() {
+    refreshTimerRef.current = null;
+    Animated.timing(pullY, {
+      toValue: 0,
+      duration: 420,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+      useNativeDriver: true,
+    }).start(() => {
+      refreshingRef.current = false;
+      setRefreshing(false);
+    });
   }
 
   function handleTouchEnd() {
@@ -123,27 +150,18 @@ export default function DashboardScreen({
       refreshingRef.current = true;
       setRefreshing(true);
       setRefreshKey(prev => prev + 1);
-      Animated.spring(pullY, {
+      Animated.timing(pullY, {
         toValue: PULL_THRESHOLD,
-        speed: 20,
-        bounciness: 6,
+        duration: 200,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
         useNativeDriver: true,
       }).start();
-      refreshTimerRef.current = setTimeout(() => {
-        Animated.timing(pullY, {
-          toValue: 0,
-          duration: 420,
-          easing: Easing.bezier(0.22, 1, 0.36, 1),
-          useNativeDriver: true,
-        }).start(() => {
-          refreshingRef.current = false;
-          setRefreshing(false);
-        });
-      }, 1200);
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(finishRefresh, 1200);
     } else if (dragged > 0) {
       Animated.timing(pullY, {
         toValue: 0,
-        duration: 320,
+        duration: 280,
         easing: Easing.bezier(0.22, 1, 0.36, 1),
         useNativeDriver: true,
       }).start();
@@ -418,7 +436,7 @@ export default function DashboardScreen({
               {
                 top: 0,
                 opacity: loaderOpacity,
-                transform: [{ translateY: loaderTranslateY }],
+                transform: [{ translateY: loaderTranslateY }, { scale: loaderScale }],
               },
             ]}
           >
@@ -524,7 +542,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: 'center',
-    zIndex: 20,
+    zIndex: 24,
+    elevation: 24,
   },
   homeScroll: { paddingBottom: 120 },
   emptyTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
