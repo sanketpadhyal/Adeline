@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import android.view.Gravity
 import android.widget.FrameLayout
+import com.google.android.material.loadingindicator.LoadingIndicator
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.modules.Module
@@ -49,6 +50,37 @@ class M3WavyProgressView(context: Context, appContext: AppContext) : ExpoView(co
   }
 }
 
+class M3LoadingIndicatorView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
+  private val density = context.resources.displayMetrics.density
+  private fun dp(v: Float): Int = (v * density).toInt().coerceAtLeast(1)
+
+  private val loader = LoadingIndicator(context).apply {
+    setIndicatorColor(Color.WHITE)
+    setContainerColor(Color.TRANSPARENT)
+    indicatorSize = dp(24f)
+    layoutParams = FrameLayout.LayoutParams(
+      LayoutParams.WRAP_CONTENT,
+      LayoutParams.WRAP_CONTENT,
+      Gravity.CENTER,
+    )
+  }
+
+  init {
+    addView(loader)
+  }
+
+  fun setColorValue(hex: String) {
+    try {
+      loader.setIndicatorColor(Color.parseColor(hex))
+    } catch (_: Exception) {
+    }
+  }
+
+  fun setSizeValue(sizeDp: Double) {
+    loader.indicatorSize = dp(sizeDp.toFloat())
+  }
+}
+
 class M3WavyProgressModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("M3WavyProgress")
@@ -59,6 +91,15 @@ class M3WavyProgressModule : Module() {
       }
       Prop("playing") { view: M3WavyProgressView, playing: Boolean ->
         view.setPlayingValue(playing)
+      }
+    }
+
+    View(M3LoadingIndicatorView::class) {
+      Prop("color") { view: M3LoadingIndicatorView, hex: String ->
+        view.setColorValue(hex)
+      }
+      Prop("size") { view: M3LoadingIndicatorView, sizeDp: Double ->
+        view.setSizeValue(sizeDp)
       }
     }
   }

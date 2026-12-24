@@ -3,7 +3,6 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-au
 import { Image } from 'expo-image';
 import { memo, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Animated,
   Easing,
   PanResponder,
@@ -14,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 import { getProxiedStreamUrl } from '../../modules/stream-proxy';
 import { fetchUpNextQueue, searchYouTubeMusicSongs } from '../youtube/queue';
 import { getCachedStream, invalidateStream, prefetchAudioStreams, resolveAudioStream } from '../youtube/streamResolver';
@@ -373,7 +373,7 @@ function PlayerSheet({
               style={styles.miniIconBtn}
             >
               {isBusy ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <M3LoadingIndicator size={24} color="#FFFFFF" />
               ) : (
                 <Ionicons name={playing ? 'pause' : 'play'} size={24} color="#FFFFFF" />
               )}
@@ -520,7 +520,7 @@ function PlayerSheet({
               style={styles.heroPlayBtn}
             >
               {isBusy ? (
-                <ActivityIndicator size="small" color="#0A0A0A" />
+                <M3LoadingIndicator size={24} color="#0A0A0A" />
               ) : (
                 <Ionicons name={playing ? 'pause' : 'play'} size={24} color="#0A0A0A" />
               )}
