@@ -1,8 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import {
   FlatList,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Pressable,
   StyleSheet,
   Text,
@@ -112,6 +114,7 @@ function TrendingSongs({
   onSelectOptions?: (song: TrendingSong) => void;
 }) {
   const { width } = useWindowDimensions();
+  const listRef = useRef<FlatList<TrendingSong[]>>(null);
   const [songs, setSongs] = useState<TrendingSong[]>(() => getCached<TrendingSong[]>('trending-songs') ?? []);
 
   useEffect(() => {
@@ -188,6 +191,17 @@ function TrendingSongs({
   const columnWidth = Math.min(Math.round(Math.min(width, 680) - sidePad - 36), 318);
   const snapStride = columnWidth + 14;
 
+  function snapOnRelease(event: NativeSyntheticEvent<NativeScrollEvent>) {
+    const x = event.nativeEvent.contentOffset.x;
+    const vx = event.nativeEvent.velocity?.x ?? 0;
+    const rawPage = x / snapStride;
+    let target = Math.round(rawPage);
+    if (vx > 0.12) target = Math.ceil(rawPage);
+    else if (vx < -0.12) target = Math.floor(rawPage);
+    target = Math.max(0, Math.min(columns.length - 1, target));
+    listRef.current?.scrollToOffset({ offset: target * snapStride, animated: true });
+  }
+
   return (
     <View style={[styles.section, compact && styles.compactSection]}>
       <View style={[styles.headerRow, { paddingHorizontal: sidePad }]}>
@@ -206,15 +220,15 @@ function TrendingSongs({
       </View>
 
       <FlatList
+        ref={listRef}
         horizontal
         nestedScrollEnabled
         overScrollMode="never"
         data={columns}
         keyExtractor={(_, idx) => `tr-${idx}`}
         showsHorizontalScrollIndicator={false}
-        decelerationRate="fast"
-        snapToInterval={snapStride}
-        snapToAlignment="start"
+        decelerationRate={0.86}
+        onScrollEndDrag={snapOnRelease}
         getItemLayout={(_, index) => ({
           length: snapStride,
           offset: snapStride * index,
