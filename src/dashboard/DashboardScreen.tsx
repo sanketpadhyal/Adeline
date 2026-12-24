@@ -1,5 +1,6 @@
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -228,7 +229,14 @@ export default function DashboardScreen({
               blurReductionFactor={1}
               tint="dark"
               style={StyleSheet.absoluteFill}
-            />
+            >
+              <LinearGradient
+                pointerEvents="none"
+                colors={['rgba(3, 3, 3, 0.98)', 'rgba(3, 3, 3, 0.95)', 'rgba(3, 3, 3, 0.88)']}
+                locations={[0, 0.5, 1]}
+                style={StyleSheet.absoluteFill}
+              />
+            </BlurView>
           </Animated.View>
 
           <Animated.View
