@@ -50,7 +50,7 @@ export default function MusicArtwork() {
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={styles.stage}
+      style={[styles.stage, { height: size + 16 }]}
     >
       {covers.map((cover, index) => {
         const { offset, scale, rotation, layer } = positions[index];
@@ -84,7 +84,7 @@ export default function MusicArtwork() {
 
 const styles = StyleSheet.create({
   stage: {
-    flex: 1,
+    marginTop: 24,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
