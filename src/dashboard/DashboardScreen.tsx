@@ -1,5 +1,6 @@
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -214,11 +215,8 @@ export default function DashboardScreen({
           <Animated.View
             pointerEvents="none"
             style={[
-              styles.continuousBlur,
-              {
-                height: insets.top + chipsHeight + 6,
-                opacity: blurOpacity,
-              },
+              styles.continuousBlurWrap,
+              { opacity: blurOpacity },
             ]}
           >
             <BlurView
@@ -226,8 +224,21 @@ export default function DashboardScreen({
               blurMethod="dimezisBlurView"
               intensity={24}
               blurReductionFactor={1}
-              tint="systemUltraThinMaterialDark"
-              style={StyleSheet.absoluteFill}
+              tint="dark"
+              style={[styles.continuousBlur, { height: insets.top + chipsHeight + 2 }]}
+            >
+              <LinearGradient
+                pointerEvents="none"
+                colors={['rgba(3, 3, 3, 0.78)', 'rgba(3, 3, 3, 0.62)', 'rgba(3, 3, 3, 0.50)']}
+                locations={[0, 0.55, 1]}
+                style={StyleSheet.absoluteFill}
+              />
+            </BlurView>
+            <LinearGradient
+              pointerEvents="none"
+              colors={['rgba(3, 3, 3, 0.50)', 'rgba(3, 3, 3, 0.22)', 'rgba(3, 3, 3, 0)']}
+              locations={[0, 0.48, 1]}
+              style={styles.topBottomFeather}
             />
           </Animated.View>
 
@@ -292,12 +303,20 @@ const styles = StyleSheet.create({
     maxWidth: 680,
     alignSelf: 'center',
   },
-  continuousBlur: {
+  continuousBlurWrap: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
+  },
+  continuousBlur: {
+    width: '100%',
     overflow: 'hidden',
+  },
+  topBottomFeather: {
+    width: '100%',
+    height: 36,
+    marginTop: -1,
   },
   floatingChips: {
     position: 'absolute',
