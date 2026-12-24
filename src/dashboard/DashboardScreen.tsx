@@ -12,6 +12,6 @@ export default function DashboardScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#090A09',
+    backgroundColor: '#131313',
   },
 });
