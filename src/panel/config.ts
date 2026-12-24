@@ -1,4 +1,9 @@
 export const panels = {
+  guestConfirmation: {
+    title: 'Continue as a guest?',
+    message: 'Your data will stay on this device. Guest mode does not use cloud storage.',
+    confirmLabel: 'Continue as guest',
+  },
   profileSyncFailed: {
     title: 'Couldn’t save your profile',
     message: 'You’re signed in. We’ll try again next time you open Adeline.',

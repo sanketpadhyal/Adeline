@@ -4,7 +4,9 @@ import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, StyleShee
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { panels, type PanelName } from './config';
 
-export default function AlertPanel({ name, onClose }: { name: PanelName; onClose: () => void }) {
+type Props = { name: PanelName; onClose: () => void; onConfirm?: () => void; diagnostic?: string };
+
+export default function AlertPanel({ name, onClose, onConfirm, diagnostic }: Props) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [offset] = useState(() => new Animated.Value(height));
@@ -61,9 +63,13 @@ export default function AlertPanel({ name, onClose }: { name: PanelName; onClose
               style={{ width: '100%', height: Math.min(190, height * 0.24) }}
             />
             <Text style={styles.message}>{message}</Text>
-            <Pressable accessibilityRole="button" onPress={close} style={styles.button}>
-              <Text style={styles.label}>OK</Text>
+            {__DEV__ && diagnostic ? <Text selectable style={styles.message}>{diagnostic}</Text> : null}
+            <Pressable accessibilityRole="button" onPress={onConfirm ? () => { close(); onConfirm(); } : close} style={styles.button}>
+              <Text style={styles.label}>{name === 'guestConfirmation' ? panels.guestConfirmation.confirmLabel : 'OK'}</Text>
             </Pressable>
+            {onConfirm && <Pressable accessibilityRole="button" onPress={close} style={styles.cancel}>
+              <Text style={styles.cancelLabel}>Cancel</Text>
+            </Pressable>}
           </ScrollView>
         </Animated.View>
       </View>
@@ -89,4 +95,6 @@ const styles = StyleSheet.create({
   message: { color: '#A6ABB0', fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 8, marginBottom: 22 },
   button: { backgroundColor: '#F7F9F9', borderRadius: 26, padding: 15, alignItems: 'center' },
   label: { fontSize: 16, fontWeight: '700', color: '#111316' },
+  cancel: { alignItems: 'center', padding: 14 },
+  cancelLabel: { color: '#F7F9F9', fontSize: 15, fontWeight: '600' },
 });

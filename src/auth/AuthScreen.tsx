@@ -19,17 +19,18 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
   const [guestHovered, setGuestHovered] = useState(false);
 
   async function enter(method: 'google' | 'guest') {
+    if (method === 'guest') {
+      setPanel('guestConfirmation');
+      return;
+    }
     if (pending) return;
     setPending(method);
     let stage = 'Account picker';
     setDiagnostic('');
     try {
       await new Promise<void>((resolve) => setTimeout(resolve, 350));
-      if (method === 'guest') onContinueAsGuest();
-      else {
-        const result = await signInWithGoogle(next => { stage = next; });
-        if (result === 'unavailable') setPanel('googleUnavailable');
-      }
+      const result = await signInWithGoogle(next => { stage = next; });
+      if (result === 'unavailable') setPanel('googleUnavailable');
     } catch (error) {
       if (__DEV__) {
         const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
@@ -105,7 +106,7 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
           )}
         </Pressable>
       </SafeAreaView>
-      {panel && <AlertPanel name={panel} diagnostic={diagnostic} onClose={() => setPanel(null)} />}
+      {panel && <AlertPanel name={panel} diagnostic={diagnostic} onClose={() => setPanel(null)} onConfirm={panel === 'guestConfirmation' ? onContinueAsGuest : undefined} />}
     </SafeAreaView>
   );
 }
