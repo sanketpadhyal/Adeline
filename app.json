@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "adeline",
+    "name": "Adeline",
     "slug": "adeline",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -11,12 +11,12 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#B8F22E",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.adeline.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"
