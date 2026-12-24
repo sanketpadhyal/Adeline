@@ -9,8 +9,10 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { getCached, setCached } from '../cache/cacheKeeper';
 import { fetchInnertubeBrowse } from './innertube';
 import { detectUserCountry } from './newbieData';
+import { SongCarouselSkeleton } from './Skeletons';
 
 const FALLBACK_COUNTRY = 'us';
 
@@ -110,7 +112,7 @@ function TrendingSongs({
   onSelectOptions?: (song: TrendingSong) => void;
 }) {
   const { width } = useWindowDimensions();
-  const [songs, setSongs] = useState<TrendingSong[]>([]);
+  const [songs, setSongs] = useState<TrendingSong[]>(() => getCached<TrendingSong[]>('trending-songs') ?? []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -119,18 +121,18 @@ function TrendingSongs({
     async function load() {
       try {
         const country = await detectUserCountry(controller.signal);
-        const explore = await fetchInnertubeBrowse('FEmusic_explore', controller.signal, country).catch(() => []);
+        const explore = await fetchInnertubeBrowse('FEmusic_explore', controller.signal, country, refreshKey > 0).catch(() => []);
         const ytTrending = explore.find(s => s.title.toLowerCase().includes('trending'))?.songs ?? [];
         if (!controller.signal.aborted && ytTrending.length > 0) {
-          setSongs(
-            ytTrending.map((s, idx) => ({
-              id: s.id,
-              rank: idx + 1,
-              name: s.name,
-              artistName: s.artistName,
-              artworkUrl: s.artworkUrl,
-            })),
-          );
+          const mapped = ytTrending.map((s, idx) => ({
+            id: s.id,
+            rank: idx + 1,
+            name: s.name,
+            artistName: s.artistName,
+            artworkUrl: s.artworkUrl,
+          }));
+          setCached('trending-songs', mapped);
+          setSongs(mapped);
           return;
         }
 
@@ -163,6 +165,7 @@ function TrendingSongs({
           }));
 
         if (!controller.signal.aborted && parsed.length > 0) {
+          setCached('trending-songs', parsed);
           setSongs(parsed);
         }
       } catch {
@@ -178,11 +181,12 @@ function TrendingSongs({
     };
   }, [refreshKey]);
 
-  if (songs.length === 0) return null;
+  if (songs.length === 0) return <SongCarouselSkeleton compact={compact} />;
 
   const columns = chunk(songs, 4);
   const sidePad = compact ? 16 : 20;
   const columnWidth = Math.min(Math.round(Math.min(width, 680) - sidePad - 36), 348);
+  const snapStride = columnWidth + 16;
 
   return (
     <View style={[styles.section, compact && styles.compactSection]}>
@@ -203,16 +207,23 @@ function TrendingSongs({
 
       <FlatList
         horizontal
+        nestedScrollEnabled
+        overScrollMode="never"
         data={columns}
         keyExtractor={(_, idx) => `tr-${idx}`}
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
-        snapToInterval={columnWidth + 16}
+        disableIntervalMomentum
+        snapToInterval={snapStride}
         snapToAlignment="start"
-        initialNumToRender={2}
-        maxToRenderPerBatch={2}
-        windowSize={3}
-        removeClippedSubviews
+        getItemLayout={(_, index) => ({
+          length: snapStride,
+          offset: snapStride * index,
+          index,
+        })}
+        initialNumToRender={3}
+        maxToRenderPerBatch={3}
+        windowSize={5}
         contentContainerStyle={[
           styles.carousel,
           { paddingHorizontal: sidePad, gap: 16 },

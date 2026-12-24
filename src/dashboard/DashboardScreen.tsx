@@ -15,6 +15,7 @@ import MaterialMorphLoader from './MaterialMorphLoader';
 import MoodChips, { type MoodId } from './MoodChips';
 import { loadNewbieFeed, type NewbieFeedData } from './newbieData';
 import PopularAlbums from './PopularAlbums';
+import { SongCarouselSkeleton } from './Skeletons';
 import SoundtrackCard from './SoundtrackCard';
 import TrendingSongs from './TrendingSongs';
 import AlertPanel from '../panel/AlertPanel';
@@ -75,7 +76,7 @@ export default function DashboardScreen({
     let timeout: ReturnType<typeof setTimeout> | null = null;
     const defer = setTimeout(() => {
       timeout = setTimeout(() => controller.abort(), 12000);
-      loadNewbieFeed(controller.signal)
+      loadNewbieFeed(controller.signal, refreshKey > 0)
         .then(data => {
           if (!controller.signal.aborted) setNewbieFeed(data);
         })
@@ -126,14 +127,22 @@ export default function DashboardScreen({
     }
     const dy = event.nativeEvent.pageY - touchStartYRef.current;
     const dx = event.nativeEvent.pageX - touchStartXRef.current;
-    if (dy <= 4 || Math.abs(dy) < Math.abs(dx)) {
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 6) {
+      canDragLoaderRef.current = false;
       if (dragProgressRef.current !== 0) {
         dragProgressRef.current = 0;
         loaderAnim.setValue(0);
       }
       return;
     }
-    const progress = Math.min(1, 1 - Math.exp(-(dy - 4) / 145));
+    if (dy <= 6) {
+      if (dragProgressRef.current !== 0) {
+        dragProgressRef.current = 0;
+        loaderAnim.setValue(0);
+      }
+      return;
+    }
+    const progress = Math.min(1, 1 - Math.exp(-(dy - 6) / 145));
     dragProgressRef.current = progress;
     loaderAnim.setValue(progress);
   }
@@ -372,7 +381,7 @@ export default function DashboardScreen({
                     />
                     <TrendingSongs compact={compact} refreshKey={refreshKey} />
                     <PopularAlbums compact={compact} refreshKey={refreshKey} />
-                    {newbieFeed && (
+                    {newbieFeed ? (
                       <>
                         <SongCarouselSection
                           title="Quick picks"
@@ -412,6 +421,8 @@ export default function DashboardScreen({
                           compact={compact}
                         />
                       </>
+                    ) : (
+                      <SongCarouselSkeleton compact={compact} />
                     )}
                   </Animated.View>
                 </Animated.ScrollView>

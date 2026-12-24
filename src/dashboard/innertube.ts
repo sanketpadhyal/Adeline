@@ -1,3 +1,4 @@
+import { getCached, setCached } from '../cache/cacheKeeper';
 import { detectUserCountry } from './newbieData';
 
 export type InnertubeSong = {
@@ -202,8 +203,15 @@ export async function fetchInnertubeBrowse(
   browseId: string,
   signal: AbortSignal,
   glOverride?: string,
+  forceRefresh = false,
 ): Promise<InnertubeSection[]> {
   const country = glOverride ?? (await detectUserCountry(signal));
+  const cacheKey = `yt-browse:${browseId}:${country}`;
+  if (!forceRefresh) {
+    const cached = getCached<InnertubeSection[]>(cacheKey);
+    if (cached) return cached;
+  }
+
   const res = await fetch(INNERTUBE_URL, {
     method: 'POST',
     signal,
@@ -269,5 +277,8 @@ export async function fetchInnertubeBrowse(
     }
   }
 
+  if (sections.length > 0) {
+    setCached(cacheKey, sections, 10 * 60 * 1000);
+  }
   return sections;
 }

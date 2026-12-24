@@ -7,8 +7,10 @@ import {
   Text,
   View,
 } from 'react-native';
+import { getCached, setCached } from '../cache/cacheKeeper';
 import { fetchInnertubeBrowse } from './innertube';
 import { detectUserCountry } from './newbieData';
+import { AlbumCarouselSkeleton } from './Skeletons';
 
 const FALLBACK_COUNTRY = 'us';
 
@@ -86,7 +88,7 @@ function PopularAlbums({
   refreshKey?: number;
   onSelectAlbum?: (album: PopularAlbum) => void;
 }) {
-  const [albums, setAlbums] = useState<PopularAlbum[]>([]);
+  const [albums, setAlbums] = useState<PopularAlbum[]>(() => getCached<PopularAlbum[]>('popular-albums') ?? []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -95,18 +97,18 @@ function PopularAlbums({
     async function load() {
       try {
         const country = await detectUserCountry(controller.signal);
-        const explore = await fetchInnertubeBrowse('FEmusic_explore', controller.signal, country).catch(() => []);
+        const explore = await fetchInnertubeBrowse('FEmusic_explore', controller.signal, country, refreshKey > 0).catch(() => []);
         const ytAlbums = explore.find(s => s.title.toLowerCase().includes('album'))?.albums ?? [];
         if (!controller.signal.aborted && ytAlbums.length > 0) {
-          setAlbums(
-            ytAlbums.map(a => ({
-              id: a.id,
-              title: a.title,
-              artistName: a.artistName,
-              kindLabel: a.kindLabel,
-              artworkUrl: a.artworkUrl,
-            })),
-          );
+          const mapped = ytAlbums.map(a => ({
+            id: a.id,
+            title: a.title,
+            artistName: a.artistName,
+            kindLabel: a.kindLabel,
+            artworkUrl: a.artworkUrl,
+          }));
+          setCached('popular-albums', mapped);
+          setAlbums(mapped);
           return;
         }
 
@@ -143,6 +145,7 @@ function PopularAlbums({
           });
 
         if (!controller.signal.aborted && parsed.length > 0) {
+          setCached('popular-albums', parsed);
           setAlbums(parsed);
         }
       } catch {
@@ -158,9 +161,10 @@ function PopularAlbums({
     };
   }, [refreshKey]);
 
-  if (albums.length === 0) return null;
+  if (albums.length === 0) return <AlbumCarouselSkeleton compact={compact} />;
 
-  const sidePad = compact ? 16 : 22;
+  const sidePad = compact ? 16 : 20;
+  const itemStride = (compact ? 136 : 156) + 22;
 
   return (
     <View style={[styles.section, compact && styles.compactSection]}>
@@ -172,13 +176,19 @@ function PopularAlbums({
 
       <FlatList
         horizontal
+        nestedScrollEnabled
+        overScrollMode="never"
         data={albums}
         keyExtractor={item => item.id}
         showsHorizontalScrollIndicator={false}
-        initialNumToRender={3}
-        maxToRenderPerBatch={3}
-        windowSize={3}
-        removeClippedSubviews
+        getItemLayout={(_, index) => ({
+          length: itemStride,
+          offset: itemStride * index,
+          index,
+        })}
+        initialNumToRender={4}
+        maxToRenderPerBatch={4}
+        windowSize={5}
         contentContainerStyle={[
           styles.carousel,
           { paddingHorizontal: sidePad, gap: 10 },

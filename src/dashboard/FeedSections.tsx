@@ -40,6 +40,7 @@ export const SongCarouselSection = memo(function SongCarouselSection({
   const columns = chunk(songs, 4);
   const sidePad = compact ? 16 : 20;
   const columnWidth = Math.min(Math.round(Math.min(width, 680) - sidePad - 36), 348);
+  const snapStride = columnWidth + 16;
 
   return (
     <View style={[styles.section, compact && styles.compactSection]}>
@@ -60,16 +61,23 @@ export const SongCarouselSection = memo(function SongCarouselSection({
 
       <FlatList
         horizontal
+        nestedScrollEnabled
+        overScrollMode="never"
         data={columns}
         keyExtractor={(_, idx) => `${title}-${idx}`}
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
-        snapToInterval={columnWidth + 16}
+        disableIntervalMomentum
+        snapToInterval={snapStride}
         snapToAlignment="start"
-        initialNumToRender={2}
-        maxToRenderPerBatch={2}
-        windowSize={3}
-        removeClippedSubviews
+        getItemLayout={(_, index) => ({
+          length: snapStride,
+          offset: snapStride * index,
+          index,
+        })}
+        initialNumToRender={3}
+        maxToRenderPerBatch={3}
+        windowSize={5}
         contentContainerStyle={[
           styles.carousel,
           { paddingHorizontal: sidePad, gap: 16 },
@@ -144,6 +152,7 @@ export const AlbumCarouselSection = memo(function AlbumCarouselSection({
 
   const sidePad = compact ? 16 : 20;
   const coverSize = compact ? 136 : 156;
+  const itemStride = coverSize + 22;
 
   return (
     <View style={[styles.section, compact && styles.compactSection]}>
@@ -156,13 +165,19 @@ export const AlbumCarouselSection = memo(function AlbumCarouselSection({
 
       <FlatList
         horizontal
+        nestedScrollEnabled
+        overScrollMode="never"
         data={albums}
         keyExtractor={item => item.id}
         showsHorizontalScrollIndicator={false}
-        initialNumToRender={3}
-        maxToRenderPerBatch={3}
-        windowSize={3}
-        removeClippedSubviews
+        getItemLayout={(_, index) => ({
+          length: itemStride,
+          offset: itemStride * index,
+          index,
+        })}
+        initialNumToRender={4}
+        maxToRenderPerBatch={4}
+        windowSize={5}
         contentContainerStyle={[
           styles.albumCarousel,
           { paddingHorizontal: sidePad, gap: 10 },
@@ -224,6 +239,7 @@ export const ArtistCarouselSection = memo(function ArtistCarouselSection({
 
   const sidePad = compact ? 16 : 20;
   const avatarSize = compact ? 98 : 114;
+  const artistStride = avatarSize + 22;
 
   return (
     <View style={[styles.section, compact && styles.compactSection]}>
@@ -235,13 +251,19 @@ export const ArtistCarouselSection = memo(function ArtistCarouselSection({
 
       <FlatList
         horizontal
+        nestedScrollEnabled
+        overScrollMode="never"
         data={artists}
         keyExtractor={item => item.id}
         showsHorizontalScrollIndicator={false}
-        initialNumToRender={4}
-        maxToRenderPerBatch={3}
-        windowSize={3}
-        removeClippedSubviews
+        getItemLayout={(_, index) => ({
+          length: artistStride,
+          offset: artistStride * index,
+          index,
+        })}
+        initialNumToRender={5}
+        maxToRenderPerBatch={4}
+        windowSize={5}
         contentContainerStyle={[
           styles.carousel,
           { paddingHorizontal: sidePad, gap: 14 },

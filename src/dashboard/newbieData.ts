@@ -1,3 +1,4 @@
+import { getCached, setCached } from '../cache/cacheKeeper';
 import { fetchInnertubeBrowse } from './innertube';
 
 const FALLBACK_COUNTRY = 'us';
@@ -185,15 +186,23 @@ function itunesToFeedAlbums(items: RawItunesItem[], prefix: string): FeedAlbum[]
   return out;
 }
 
-export async function loadNewbieFeed(signal: AbortSignal): Promise<NewbieFeedData> {
+export async function loadNewbieFeed(
+  signal: AbortSignal,
+  forceRefresh = false,
+): Promise<NewbieFeedData> {
   const country = await detectUserCountry(signal);
+  const feedKey = `newbie-feed:${country}`;
+  if (!forceRefresh) {
+    const cached = getCached<NewbieFeedData>(feedKey);
+    if (cached) return cached;
+  }
   const globalCountry = country === 'us' ? 'gb' : 'us';
 
   const [homeShelves, exploreShelves, chartShelves, globalExplore] = await Promise.all([
-    fetchInnertubeBrowse('FEmusic_home', signal, country).catch(() => []),
-    fetchInnertubeBrowse('FEmusic_explore', signal, country).catch(() => []),
-    fetchInnertubeBrowse('FEmusic_charts', signal, country).catch(() => []),
-    fetchInnertubeBrowse('FEmusic_explore', signal, globalCountry).catch(() => []),
+    fetchInnertubeBrowse('FEmusic_home', signal, country, forceRefresh).catch(() => []),
+    fetchInnertubeBrowse('FEmusic_explore', signal, country, forceRefresh).catch(() => []),
+    fetchInnertubeBrowse('FEmusic_charts', signal, country, forceRefresh).catch(() => []),
+    fetchInnertubeBrowse('FEmusic_explore', signal, globalCountry, forceRefresh).catch(() => []),
   ]);
 
   const ytTrending =
@@ -210,7 +219,7 @@ export async function loadNewbieFeed(signal: AbortSignal): Promise<NewbieFeedDat
   const ytHomeSongs = homeShelves.flatMap(s => s.songs);
 
   if (ytTrending.length > 0 || ytNewAlbums.length > 0 || ytArtists.length > 0) {
-    return {
+    const result: NewbieFeedData = {
       quickPicks: shuffle([...ytTrending, ...ytHomeSongs]).slice(0, 16),
       topArtists: ytArtists.slice(0, 14),
       globalHits: ytGlobalTrending.slice(0, 16),
@@ -219,6 +228,8 @@ export async function loadNewbieFeed(signal: AbortSignal): Promise<NewbieFeedDat
       freshAlbums: ytNewAlbums.slice(0, 12),
       classics: shuffle(ytNewVideos).slice(0, 16),
     };
+    setCached(feedKey, result, 10 * 60 * 1000);
+    return result;
   }
 
   const [
