@@ -1,5 +1,5 @@
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithCredential } from '@react-native-firebase/auth';
-import { GoogleSignin, isSuccessResponse } from '@react-native-google-signin/google-signin';
+import { requireNativeModule } from 'expo';
 import { syncGoogleProfile } from './profile.android';
 
 const config: {
@@ -27,10 +27,7 @@ export function observeSession(update: (signedIn: boolean) => void, onSyncError:
 export async function signInWithGoogle() {
   if (!webClientId) return 'unavailable' as const;
 
-  GoogleSignin.configure({ webClientId });
-  await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-  const result = await GoogleSignin.signIn();
-  if (!isSuccessResponse(result)) return;
-  if (!result.data.idToken) throw new Error('Missing Google ID token');
-  await signInWithCredential(getAuth(), GoogleAuthProvider.credential(result.data.idToken));
+  const picker = requireNativeModule<{ choose(clientId: string): Promise<string | null> }>('AdelineAccountPicker');
+  const token = await picker.choose(webClientId);
+  if (token) await signInWithCredential(getAuth(), GoogleAuthProvider.credential(token));
 }
