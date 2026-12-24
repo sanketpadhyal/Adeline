@@ -2,8 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { memo, useEffect, useState } from 'react';
 import {
+  FlatList,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -61,6 +61,7 @@ function TrendingSongRow({
             source={{ uri: song.artworkUrl }}
             contentFit="cover"
             cachePolicy="memory-disk"
+            allowDownscaling
             transition={0}
             style={styles.cover}
           />
@@ -142,7 +143,7 @@ function TrendingSongs({
             rank: idx + 1,
             name: s.name,
             artistName: s.artistName,
-            artworkUrl: s.artworkUrl100.replace('100x100bb', '240x240bb'),
+            artworkUrl: s.artworkUrl100.replace('100x100bb', '120x120bb'),
           }));
 
         if (!controller.signal.aborted && parsed.length > 0) {
@@ -184,19 +185,24 @@ function TrendingSongs({
         </Pressable>
       </View>
 
-      <ScrollView
+      <FlatList
         horizontal
+        data={columns}
+        keyExtractor={(_, idx) => `tr-${idx}`}
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
         snapToInterval={columnWidth + 16}
         snapToAlignment="start"
+        initialNumToRender={2}
+        maxToRenderPerBatch={2}
+        windowSize={3}
+        removeClippedSubviews
         contentContainerStyle={[
           styles.carousel,
           { paddingHorizontal: sidePad, gap: 16 },
         ]}
-      >
-        {columns.map((group, colIdx) => (
-          <View key={colIdx} style={[styles.column, { width: columnWidth }]}>
+        renderItem={({ item: group }) => (
+          <View style={[styles.column, { width: columnWidth }]}>
             {group.map(song => (
               <TrendingSongRow
                 key={song.id}
@@ -207,8 +213,8 @@ function TrendingSongs({
               />
             ))}
           </View>
-        ))}
-      </ScrollView>
+        )}
+      />
     </View>
   );
 }

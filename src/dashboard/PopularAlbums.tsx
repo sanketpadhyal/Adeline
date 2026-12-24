@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import { memo, useEffect, useState } from 'react';
 import {
+  FlatList,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -57,6 +57,7 @@ function AlbumCard({
             source={{ uri: album.artworkUrl }}
             contentFit="cover"
             cachePolicy="memory-disk"
+            allowDownscaling
             transition={0}
             style={styles.cover}
           />
@@ -121,7 +122,7 @@ function PopularAlbums({
               title: cleanTitle,
               artistName: a.artistName,
               kindLabel: isSingle ? 'Single' : 'Album',
-              artworkUrl: a.artworkUrl100.replace('100x100bb', '400x400bb'),
+              artworkUrl: a.artworkUrl100.replace('100x100bb', '240x240bb'),
             };
           });
 
@@ -153,23 +154,27 @@ function PopularAlbums({
         </Text>
       </View>
 
-      <ScrollView
+      <FlatList
         horizontal
+        data={albums}
+        keyExtractor={item => item.id}
         showsHorizontalScrollIndicator={false}
+        initialNumToRender={3}
+        maxToRenderPerBatch={3}
+        windowSize={3}
+        removeClippedSubviews
         contentContainerStyle={[
           styles.carousel,
           { paddingHorizontal: sidePad, gap: 10 },
         ]}
-      >
-        {albums.map(album => (
+        renderItem={({ item: album }) => (
           <AlbumCard
-            key={album.id}
             album={album}
             compact={compact}
             onPress={() => onSelectAlbum?.(album)}
           />
-        ))}
-      </ScrollView>
+        )}
+      />
     </View>
   );
 }

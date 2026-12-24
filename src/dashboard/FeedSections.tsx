@@ -2,8 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { memo } from 'react';
 import {
+  FlatList,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -58,19 +58,24 @@ export const SongCarouselSection = memo(function SongCarouselSection({
         </Pressable>
       </View>
 
-      <ScrollView
+      <FlatList
         horizontal
+        data={columns}
+        keyExtractor={(_, idx) => `${title}-${idx}`}
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
         snapToInterval={columnWidth + 16}
         snapToAlignment="start"
+        initialNumToRender={2}
+        maxToRenderPerBatch={2}
+        windowSize={3}
+        removeClippedSubviews
         contentContainerStyle={[
           styles.carousel,
           { paddingHorizontal: sidePad, gap: 16 },
         ]}
-      >
-        {columns.map((group, colIdx) => (
-          <View key={colIdx} style={[styles.column, { width: columnWidth }]}>
+        renderItem={({ item: group }) => (
+          <View style={[styles.column, { width: columnWidth }]}>
             {group.map(song => (
               <View key={song.id} style={styles.songRowOuter}>
                 <Pressable
@@ -85,6 +90,7 @@ export const SongCarouselSection = memo(function SongCarouselSection({
                       source={{ uri: song.artworkUrl }}
                       contentFit="cover"
                       cachePolicy="memory-disk"
+                      allowDownscaling
                       transition={0}
                       style={styles.image}
                     />
@@ -115,8 +121,8 @@ export const SongCarouselSection = memo(function SongCarouselSection({
               </View>
             ))}
           </View>
-        ))}
-      </ScrollView>
+        )}
+      />
     </View>
   );
 });
@@ -148,17 +154,21 @@ export const AlbumCarouselSection = memo(function AlbumCarouselSection({
         </Text>
       </View>
 
-      <ScrollView
+      <FlatList
         horizontal
+        data={albums}
+        keyExtractor={item => item.id}
         showsHorizontalScrollIndicator={false}
+        initialNumToRender={3}
+        maxToRenderPerBatch={3}
+        windowSize={3}
+        removeClippedSubviews
         contentContainerStyle={[
           styles.albumCarousel,
           { paddingHorizontal: sidePad, gap: 10 },
         ]}
-      >
-        {albums.map(album => (
+        renderItem={({ item: album }) => (
           <View
-            key={album.id}
             style={[
               styles.cardOuter,
               compact && styles.compactCardOuter,
@@ -177,6 +187,7 @@ export const AlbumCarouselSection = memo(function AlbumCarouselSection({
                   source={{ uri: album.artworkUrl }}
                   contentFit="cover"
                   cachePolicy="memory-disk"
+                  allowDownscaling
                   transition={0}
                   style={styles.image}
                 />
@@ -192,8 +203,8 @@ export const AlbumCarouselSection = memo(function AlbumCarouselSection({
               </View>
             </Pressable>
           </View>
-        ))}
-      </ScrollView>
+        )}
+      />
     </View>
   );
 });
@@ -222,16 +233,21 @@ export const ArtistCarouselSection = memo(function ArtistCarouselSection({
         </Text>
       </View>
 
-      <ScrollView
+      <FlatList
         horizontal
+        data={artists}
+        keyExtractor={item => item.id}
         showsHorizontalScrollIndicator={false}
+        initialNumToRender={4}
+        maxToRenderPerBatch={3}
+        windowSize={3}
+        removeClippedSubviews
         contentContainerStyle={[
           styles.carousel,
           { paddingHorizontal: sidePad, gap: 14 },
         ]}
-      >
-        {artists.map(artist => (
-          <View key={artist.id} style={[styles.artistOuter, { width: avatarSize + 8 }]}>
+        renderItem={({ item: artist }) => (
+          <View style={[styles.artistOuter, { width: avatarSize + 8 }]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={artist.name}
@@ -249,6 +265,7 @@ export const ArtistCarouselSection = memo(function ArtistCarouselSection({
                   source={{ uri: artist.artworkUrl }}
                   contentFit="cover"
                   cachePolicy="memory-disk"
+                  allowDownscaling
                   transition={0}
                   style={styles.image}
                 />
@@ -261,8 +278,8 @@ export const ArtistCarouselSection = memo(function ArtistCarouselSection({
               </Text>
             </Pressable>
           </View>
-        ))}
-      </ScrollView>
+        )}
+      />
     </View>
   );
 });

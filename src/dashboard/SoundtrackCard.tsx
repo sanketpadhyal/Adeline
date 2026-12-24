@@ -146,7 +146,7 @@ function SoundtrackCard({
         for (const item of shuffle([...songFeed, ...albumFeed])) {
           if (typeof item.artistName !== 'string' || typeof item.artworkUrl100 !== 'string') continue;
           const artist = item.artistName.split(',')[0].split('&')[0].trim();
-          const art = item.artworkUrl100.replace('100x100bb', '600x600bb');
+          const art = item.artworkUrl100.replace('100x100bb', '400x400bb');
           const artistKey = artist.toLowerCase();
           if (!artist || seenArt.has(art) || seenLead.has(artistKey)) continue;
           seenArt.add(art);
@@ -156,7 +156,7 @@ function SoundtrackCard({
 
         if (uniqueEntries.length === 0 || controller.signal.aborted) return;
 
-        const slideCount = Math.min(10, uniqueEntries.length);
+        const slideCount = Math.min(6, uniqueEntries.length);
         const built: SoundtrackSlide[] = [];
         for (let i = 0; i < slideCount; i += 1) {
           const lead = uniqueEntries[i];
@@ -245,8 +245,10 @@ function SoundtrackCard({
               style={[StyleSheet.absoluteFill, { opacity: slotOpacity(progress, idx, 2, total) }]}
             >
               <Image
-                source={{ uri: slide.artworkUrl }}
+                source={{ uri: slide.artworkUrl.replace('400x400bb', '100x100bb') }}
                 contentFit="cover"
+                cachePolicy="memory-disk"
+                allowDownscaling
                 transition={0}
                 style={StyleSheet.absoluteFill}
               />
@@ -265,8 +267,10 @@ function SoundtrackCard({
               style={[StyleSheet.absoluteFill, { opacity: slotOpacity(progress, idx, 1, total) }]}
             >
               <Image
-                source={{ uri: slide.artworkUrl }}
+                source={{ uri: slide.artworkUrl.replace('400x400bb', '100x100bb') }}
                 contentFit="cover"
+                cachePolicy="memory-disk"
+                allowDownscaling
                 transition={0}
                 style={StyleSheet.absoluteFill}
               />
@@ -292,6 +296,8 @@ function SoundtrackCard({
                   source={{ uri: slide.artworkUrl }}
                   contentFit="contain"
                   contentPosition="right"
+                  cachePolicy="memory-disk"
+                  allowDownscaling
                   transition={0}
                   style={styles.artwork}
                 />

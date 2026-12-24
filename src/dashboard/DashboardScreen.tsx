@@ -72,15 +72,21 @@ export default function DashboardScreen({
 
   useEffect(() => {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
-    loadNewbieFeed(controller.signal)
-      .then(data => {
-        if (!controller.signal.aborted) setNewbieFeed(data);
-      })
-      .catch(() => undefined)
-      .finally(() => clearTimeout(timeout));
+    let timeout: ReturnType<typeof setTimeout> | null = null;
+    const defer = setTimeout(() => {
+      timeout = setTimeout(() => controller.abort(), 12000);
+      loadNewbieFeed(controller.signal)
+        .then(data => {
+          if (!controller.signal.aborted) setNewbieFeed(data);
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (timeout) clearTimeout(timeout);
+        });
+    }, refreshKey === 0 ? 450 : 0);
     return () => {
-      clearTimeout(timeout);
+      clearTimeout(defer);
+      if (timeout) clearTimeout(timeout);
       controller.abort();
     };
   }, [refreshKey]);

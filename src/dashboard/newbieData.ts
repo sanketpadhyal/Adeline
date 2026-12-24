@@ -125,7 +125,7 @@ async function fetchItunesSearch(
   }
 }
 
-function toFeedSongs(items: RawRssItem[], prefix: string, size = '240x240bb'): FeedSong[] {
+function toFeedSongs(items: RawRssItem[], prefix: string, size = '120x120bb'): FeedSong[] {
   return items
     .filter(
       (s): s is { id?: string; name: string; artistName: string; artworkUrl100: string } =>
@@ -154,7 +154,7 @@ function itunesToFeedSongs(items: RawItunesItem[], prefix: string): FeedSong[] {
       id: `${prefix}-${item.trackId ?? i}`,
       name: item.trackName,
       artistName: item.artistName,
-      artworkUrl: item.artworkUrl100.replace('100x100bb', '240x240bb'),
+      artworkUrl: item.artworkUrl100.replace('100x100bb', '120x120bb'),
     });
   }
   return out;
@@ -177,7 +177,7 @@ function itunesToFeedAlbums(items: RawItunesItem[], prefix: string): FeedAlbum[]
       title: cleanTitle,
       artistName: item.artistName,
       kindLabel: isSingle ? 'Single' : 'Album',
-      artworkUrl: item.artworkUrl100.replace('100x100bb', '400x400bb'),
+      artworkUrl: item.artworkUrl100.replace('100x100bb', '240x240bb'),
     });
   }
   return out;
@@ -218,13 +218,13 @@ export async function loadNewbieFeed(signal: AbortSignal): Promise<NewbieFeedDat
       id: `artist-${key}`,
       name: primary,
       genre: item.genres?.[0]?.name ?? 'Music',
-      artworkUrl: item.artworkUrl100.replace('100x100bb', '400x400bb'),
+      artworkUrl: item.artworkUrl100.replace('100x100bb', '240x240bb'),
     });
-    if (topArtists.length >= 16) break;
+    if (topArtists.length >= 12) break;
   }
 
   const freshAlbums: FeedAlbum[] = localAlbums
-    .slice(12, 36)
+    .slice(12, 28)
     .filter(
       (a): a is { id?: string; name: string; artistName: string; artworkUrl100: string } =>
         typeof a.name === 'string' &&
@@ -239,17 +239,17 @@ export async function loadNewbieFeed(signal: AbortSignal): Promise<NewbieFeedDat
         title: cleanTitle,
         artistName: a.artistName,
         kindLabel: isSingle ? 'Single' : 'Album',
-        artworkUrl: a.artworkUrl100.replace('100x100bb', '400x400bb'),
+        artworkUrl: a.artworkUrl100.replace('100x100bb', '240x240bb'),
       };
     });
 
   return {
-    quickPicks,
+    quickPicks: quickPicks.slice(0, 16),
     topArtists,
-    globalHits: toFeedSongs(globalSongs, 'global').slice(0, 20),
-    lateNight: itunesToFeedAlbums(chillAlbums, 'chill').slice(0, 14),
-    energyBoost: itunesToFeedSongs(energySongs, 'energy').slice(0, 20),
-    freshAlbums,
-    classics: itunesToFeedSongs(classicSongs, 'classic').slice(0, 20),
+    globalHits: toFeedSongs(globalSongs, 'global').slice(0, 16),
+    lateNight: itunesToFeedAlbums(chillAlbums, 'chill').slice(0, 10),
+    energyBoost: itunesToFeedSongs(energySongs, 'energy').slice(0, 16),
+    freshAlbums: freshAlbums.slice(0, 10),
+    classics: itunesToFeedSongs(classicSongs, 'classic').slice(0, 16),
   };
 }
