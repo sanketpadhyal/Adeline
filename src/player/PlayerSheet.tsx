@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getProxiedStreamUrl } from '../../modules/stream-proxy';
 import { fetchUpNextQueue, searchYouTubeMusicSongs } from '../youtube/queue';
 import { getCachedStream, prefetchAudioStreams, resolveAudioStream } from '../youtube/streamResolver';
+import WavyProgressBar from './WavyProgressBar';
 
 export type TrackItem = {
   id: string;
@@ -303,13 +304,7 @@ function PlayerSheet({
         pointerEvents={expanded ? 'none' : 'auto'}
         style={[styles.miniLayer, { opacity: miniOpacity }]}
       >
-        <View style={styles.miniProgressTrack}>
-          {progressRatio > 0 && (
-            <View style={[styles.miniProgressFill, { width: `${progressRatio * 100}%` }]} />
-          )}
-          <View style={styles.miniProgressRemainder} />
-          <View style={styles.miniProgressStopDot} />
-        </View>
+        <WavyProgressBar progress={progressRatio} playing={playing} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Open player for ${track.title}`}
@@ -559,37 +554,6 @@ const styles = StyleSheet.create({
   },
   miniLayer: {
     ...StyleSheet.absoluteFill,
-  },
-  miniProgressTrack: {
-    height: 4,
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 2,
-    paddingTop: 1,
-    position: 'relative',
-  },
-  miniProgressFill: {
-    height: 3.5,
-    maxWidth: '98%',
-    borderRadius: 2,
-    backgroundColor: '#FFFFFF',
-  },
-  miniProgressRemainder: {
-    flex: 1,
-    height: 3.5,
-    borderRadius: 2,
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
-  },
-  miniProgressStopDot: {
-    position: 'absolute',
-    right: 2,
-    top: 1.25,
-    width: 3.5,
-    height: 3.5,
-    borderRadius: 2,
-    backgroundColor: '#FFFFFF',
   },
   miniRow: {
     flex: 1,
