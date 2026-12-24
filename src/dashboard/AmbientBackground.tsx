@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 const AMBIENT_IMAGES = [
   require('../../assets/ambient/ambient-1.png'),
@@ -11,6 +12,7 @@ const AMBIENT_IMAGES = [
 ] as const;
 
 const SESSION_IMAGE = AMBIENT_IMAGES[Math.floor(Math.random() * AMBIENT_IMAGES.length)];
+const FADE_EASE = Easing.bezier(0.22, 1, 0.36, 1);
 
 function slideOpacity(progress: Animated.Value, index: number, total: number) {
   if (total <= 1) return 1;
@@ -41,6 +43,28 @@ export default function AmbientBackground({
 }) {
   const { height } = useWindowDimensions();
   const meshHeight = Math.max(height, 760);
+  const showDynamic = syncEnabled && artworkUrls.length > 0;
+  const total = artworkUrls.length;
+  const dynamicReveal = useRef(new Animated.Value(showDynamic ? 1 : 0)).current;
+  const staticReveal = useRef(new Animated.Value(syncEnabled ? 0 : 1)).current;
+
+  useEffect(() => {
+    Animated.timing(dynamicReveal, {
+      toValue: showDynamic ? 1 : 0,
+      duration: showDynamic ? 950 : 650,
+      easing: FADE_EASE,
+      useNativeDriver: true,
+    }).start();
+  }, [showDynamic, dynamicReveal]);
+
+  useEffect(() => {
+    Animated.timing(staticReveal, {
+      toValue: syncEnabled ? 0 : 1,
+      duration: 650,
+      easing: FADE_EASE,
+      useNativeDriver: true,
+    }).start();
+  }, [syncEnabled, staticReveal]);
 
   const translateY = scrollY.interpolate({
     inputRange: [0, meshHeight],
@@ -54,9 +78,6 @@ export default function AmbientBackground({
     extrapolate: 'clamp',
   });
 
-  const showDynamic = syncEnabled && artworkUrls.length > 0;
-  const total = artworkUrls.length;
-
   return (
     <View pointerEvents="none" style={styles.container}>
       <Animated.View
@@ -69,23 +90,26 @@ export default function AmbientBackground({
           },
         ]}
       >
-        {showDynamic ? (
-          artworkUrls.map((url, idx) => (
-            <Animated.View
-              key={`bg-${idx}-${url}`}
-              style={[StyleSheet.absoluteFill, { opacity: slideOpacity(progress, idx, total) }]}
-            >
-              <Image
-                source={{ uri: url }}
-                contentFit="cover"
-                blurRadius={70}
-                transition={0}
-                style={styles.meshImage}
-              />
-            </Animated.View>
-          ))
-        ) : (
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: staticReveal }]}>
           <Image source={SESSION_IMAGE} contentFit="cover" style={styles.meshImage} />
+        </Animated.View>
+        {artworkUrls.length > 0 && (
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: dynamicReveal }]}>
+            {artworkUrls.map((url, idx) => (
+              <Animated.View
+                key={`bg-${idx}-${url}`}
+                style={[StyleSheet.absoluteFill, { opacity: slideOpacity(progress, idx, total) }]}
+              >
+                <Image
+                  source={{ uri: url }}
+                  contentFit="cover"
+                  blurRadius={70}
+                  transition={0}
+                  style={styles.meshImage}
+                />
+              </Animated.View>
+            ))}
+          </Animated.View>
         )}
       </Animated.View>
       <LinearGradient
