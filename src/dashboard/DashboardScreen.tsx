@@ -1,8 +1,7 @@
-import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
 import AmbientBackground from './AmbientBackground';
 import MoodChips, { type MoodId } from './MoodChips';
@@ -20,7 +19,6 @@ export default function DashboardScreen({
   ready?: boolean;
 }) {
   const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const compact = height < 720 || width < 360;
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
@@ -31,12 +29,6 @@ export default function DashboardScreen({
   const navProgress = useRef(new Animated.Value(0)).current;
   const tabFade = useRef(new Animated.Value(1)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
-
-  const chipsScrimOpacity = scrollY.interpolate({
-    inputRange: [24, 90],
-    outputRange: [0, 1],
-    extrapolate: 'clamp',
-  });
 
   useEffect(() => {
     tabFade.setValue(0);
@@ -159,21 +151,6 @@ export default function DashboardScreen({
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <AmbientBackground scrollY={scrollY} />
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.statusBarScrim,
-          { height: insets.top + 2, opacity: chipsScrimOpacity },
-        ]}
-      >
-        <BlurView
-          intensity={65}
-          tint="dark"
-          experimentalBlurMethod="dimezisBlurView"
-          style={StyleSheet.absoluteFill}
-        />
-        <View style={styles.frostedTint} />
-      </Animated.View>
       <View style={styles.container}>
       {activeTab !== 'home' && headerNode}
       <Animated.View style={[styles.tabContent, { opacity: tabFade, transform: [{ translateY: tabFade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
@@ -190,18 +167,6 @@ export default function DashboardScreen({
           >
             <View>{headerNode}</View>
             <View style={styles.stickyChipsWrap}>
-              <Animated.View
-                pointerEvents="none"
-                style={[styles.stickyChipsScrim, { opacity: chipsScrimOpacity }]}
-              >
-                <BlurView
-                  intensity={65}
-                  tint="dark"
-                  experimentalBlurMethod="dimezisBlurView"
-                  style={StyleSheet.absoluteFill}
-                />
-                <View style={styles.frostedTint} />
-              </Animated.View>
               <Animated.View style={searchAnimStyle}>
                 <MoodChips
                   compact={compact}
@@ -255,24 +220,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#030303',
   },
-  statusBarScrim: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    overflow: 'hidden',
-    zIndex: 10,
-  },
   stickyChipsWrap: {
     paddingBottom: 10,
-  },
-  stickyChipsScrim: {
-    ...StyleSheet.absoluteFill,
-    overflow: 'hidden',
-  },
-  frostedTint: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(10, 10, 12, 0.24)',
+    backgroundColor: 'transparent',
   },
   container: {
     flex: 1,
