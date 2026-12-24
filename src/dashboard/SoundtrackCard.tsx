@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -12,7 +12,8 @@ import {
 } from 'react-native';
 
 const FALLBACK_COUNTRY = 'us';
-const ROTATE_MS = 5000;
+const ROTATE_MS = 4800;
+const TRANSITION_MS = 650;
 
 type ChartSong = {
   name?: string;
@@ -21,8 +22,9 @@ type ChartSong = {
 };
 
 type SoundtrackSlide = {
+  id: string;
   artworkUrl: string;
-  artists: string[];
+  artists: string;
 };
 
 function shuffle<T>(items: T[]): T[] {
@@ -47,6 +49,28 @@ async function detectCountry(signal: AbortSignal): Promise<string> {
   return FALLBACK_COUNTRY;
 }
 
+function slideOpacity(progress: Animated.Value, index: number, total: number) {
+  if (total <= 1) return 1;
+  if (index === 0) {
+    return progress.interpolate({
+      inputRange: [0, 1, total - 1, total],
+      outputRange: [1, 0, 0, 1],
+      extrapolate: 'clamp',
+    });
+  }
+  return progress.interpolate({
+    inputRange: [index - 1, index, index + 1],
+    outputRange: [0, 1, 0],
+    extrapolate: 'clamp',
+  });
+}
+
+function slotOpacity(progress: Animated.Value, index: number, offset: number, total: number) {
+  if (total <= 1) return 1;
+  const target = (index - offset + total) % total;
+  return slideOpacity(progress, target, total);
+}
+
 export default function SoundtrackCard({
   compact = false,
   onPress,
@@ -55,11 +79,10 @@ export default function SoundtrackCard({
   onPress?: () => void;
 }) {
   const [slides, setSlides] = useState<SoundtrackSlide[]>([]);
-  const [slideIndex, setSlideIndex] = useState(0);
+  const progress = useRef(new Animated.Value(0)).current;
+  const currentStep = useRef(0);
   const scale = useRef(new Animated.Value(1)).current;
   const morph = useRef(new Animated.Value(0)).current;
-  const swap = useRef(new Animated.Value(0)).current;
-  const swapping = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -90,18 +113,23 @@ export default function SoundtrackCard({
         if (songs.length === 0 || controller.signal.aborted) return;
 
         const picked = shuffle(songs);
-        const built: SoundtrackSlide[] = picked.slice(0, 10).map((lead, idx) => {
-          const artists: string[] = [];
-          for (let offset = 0; offset < picked.length && artists.length < 3; offset += 1) {
+        const built: SoundtrackSlide[] = picked.slice(0, 8).map((lead, idx) => {
+          const names: string[] = [];
+          for (let offset = 0; offset < picked.length && names.length < 3; offset += 1) {
             const candidate = picked[(idx + offset) % picked.length];
             const clean = candidate.artistName.split(',')[0].split('&')[0].trim();
-            if (clean && !artists.includes(clean)) {
-              artists.push(clean);
+            if (clean && !names.includes(clean)) {
+              names.push(clean);
             }
           }
+          const formatted =
+            names.length >= 3
+              ? `${names[0]}, ${names[1]} and ${names[2]}`
+              : names.join(', ');
           return {
+            id: `${idx}-${lead.name}`,
             artworkUrl: lead.artworkUrl100.replace('100x100bb', '600x600bb'),
-            artists,
+            artists: formatted,
           };
         });
 
@@ -111,8 +139,9 @@ export default function SoundtrackCard({
         ).catch(() => undefined);
 
         if (!controller.signal.aborted) {
+          currentStep.current = 0;
+          progress.setValue(0);
           setSlides(built);
-          setSlideIndex(0);
         }
       } catch {
       } finally {
@@ -125,65 +154,35 @@ export default function SoundtrackCard({
       clearTimeout(timeout);
       controller.abort();
     };
-  }, []);
-
-  useLayoutEffect(() => {
-    swap.setValue(0);
-  }, [slideIndex, swap]);
+  }, [progress]);
 
   useEffect(() => {
-    if (slides.length < 2) return;
+    const count = slides.length;
+    if (count < 2) return;
+
     const timer = setInterval(() => {
-      if (swapping.current) return;
-      swapping.current = true;
-      Animated.timing(swap, {
-        toValue: 1,
-        duration: 580,
+      const next = currentStep.current + 1;
+      Animated.timing(progress, {
+        toValue: next,
+        duration: TRANSITION_MS,
         easing: Easing.bezier(0.22, 1, 0.36, 1),
         useNativeDriver: true,
       }).start(({ finished }) => {
-        if (finished) {
-          setSlideIndex(prev => (prev + 1) % slides.length);
+        if (!finished) return;
+        if (next >= count) {
+          currentStep.current = 0;
+          progress.setValue(0);
+        } else {
+          currentStep.current = next;
         }
-        swapping.current = false;
       });
     }, ROTATE_MS);
+
     return () => {
       clearInterval(timer);
-      swap.stopAnimation();
-      swapping.current = false;
+      progress.stopAnimation();
     };
-  }, [slides.length, swap]);
-
-  const data = slides[slideIndex] ?? null;
-  const nextData = slides.length > 1 ? slides[(slideIndex + 1) % slides.length] : null;
-  const farData = slides.length > 2 ? slides[(slideIndex + 2) % slides.length] : nextData;
-  const afterFarData = slides.length > 3 ? slides[(slideIndex + 3) % slides.length] : farData;
-
-  const currentArtOpacity = swap.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1, 0],
-  });
-  const nextArtOpacity = swap.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 1],
-  });
-  const currentTextOpacity = swap.interpolate({
-    inputRange: [0, 0.45, 1],
-    outputRange: [1, 0, 0],
-  });
-  const currentTextY = swap.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 8],
-  });
-  const nextTextOpacity = swap.interpolate({
-    inputRange: [0, 0.38, 1],
-    outputRange: [0, 0, 1],
-  });
-  const nextTextY = swap.interpolate({
-    inputRange: [0, 1],
-    outputRange: [-6, 0],
-  });
+  }, [slides.length, progress]);
 
   function onPressIn() {
     Animated.parallel([
@@ -224,15 +223,7 @@ export default function SoundtrackCard({
     outputRange: compact ? [16, 24] : [18, 28],
   });
 
-  const formatArtists = (slide: SoundtrackSlide | null) =>
-    slide && slide.artists.length > 0
-      ? slide.artists.length >= 3
-        ? `${slide.artists[0]}, ${slide.artists[1]} and ${slide.artists[2]}`
-        : slide.artists.join(', ')
-      : null;
-
-  const currentArtists = formatArtists(data);
-  const nextArtists = formatArtists(nextData);
+  const total = slides.length;
 
   return (
     <View style={[styles.wrap, compact && styles.compactWrap]}>
@@ -241,83 +232,59 @@ export default function SoundtrackCard({
           pointerEvents="none"
           style={[styles.backCard, styles.backCardFar, compact && styles.compactBackCardFar]}
         >
-          {farData?.artworkUrl && (
-            <Animated.View style={[StyleSheet.absoluteFill, { opacity: currentArtOpacity }]}>
+          {slides.map((slide, idx) => (
+            <Animated.View
+              key={`far-${slide.id}`}
+              style={[StyleSheet.absoluteFill, { opacity: slotOpacity(progress, idx, 2, total) }]}
+            >
               <Image
-                source={{ uri: farData.artworkUrl }}
+                source={{ uri: slide.artworkUrl }}
                 contentFit="cover"
                 transition={0}
                 style={StyleSheet.absoluteFill}
               />
             </Animated.View>
-          )}
-          {afterFarData?.artworkUrl && (
-            <Animated.View style={[StyleSheet.absoluteFill, { opacity: nextArtOpacity }]}>
-              <Image
-                source={{ uri: afterFarData.artworkUrl }}
-                contentFit="cover"
-                transition={0}
-                style={StyleSheet.absoluteFill}
-              />
-            </Animated.View>
-          )}
+          ))}
           <View style={styles.backScrimFar} />
         </View>
+
         <View
           pointerEvents="none"
           style={[styles.backCard, styles.backCardMid, compact && styles.compactBackCardMid]}
         >
-          {nextData?.artworkUrl && (
-            <Animated.View style={[StyleSheet.absoluteFill, { opacity: currentArtOpacity }]}>
+          {slides.map((slide, idx) => (
+            <Animated.View
+              key={`mid-${slide.id}`}
+              style={[StyleSheet.absoluteFill, { opacity: slotOpacity(progress, idx, 1, total) }]}
+            >
               <Image
-                source={{ uri: nextData.artworkUrl }}
+                source={{ uri: slide.artworkUrl }}
                 contentFit="cover"
                 transition={0}
                 style={StyleSheet.absoluteFill}
               />
             </Animated.View>
-          )}
-          {farData?.artworkUrl && (
-            <Animated.View style={[StyleSheet.absoluteFill, { opacity: nextArtOpacity }]}>
-              <Image
-                source={{ uri: farData.artworkUrl }}
-                contentFit="cover"
-                transition={0}
-                style={StyleSheet.absoluteFill}
-              />
-            </Animated.View>
-          )}
+          ))}
           <View style={styles.backScrimMid} />
         </View>
+
         <View style={[styles.card, compact && styles.compactCard]}>
-          {data?.artworkUrl && (
-            <Animated.View
-              style={[styles.artWrap, { opacity: currentArtOpacity }]}
-              pointerEvents="none"
-            >
-              <Image
-                source={{ uri: data.artworkUrl }}
-                contentFit="contain"
-                contentPosition="right"
-                transition={0}
-                style={styles.artwork}
-              />
-            </Animated.View>
-          )}
-          {nextData?.artworkUrl && (
-            <Animated.View
-              style={[styles.artWrap, { opacity: nextArtOpacity }]}
-              pointerEvents="none"
-            >
-              <Image
-                source={{ uri: nextData.artworkUrl }}
-                contentFit="contain"
-                contentPosition="right"
-                transition={0}
-                style={styles.artwork}
-              />
-            </Animated.View>
-          )}
+          <View style={styles.artWrap} pointerEvents="none">
+            {slides.map((slide, idx) => (
+              <Animated.View
+                key={`front-${slide.id}`}
+                style={[StyleSheet.absoluteFill, { opacity: slideOpacity(progress, idx, total) }]}
+              >
+                <Image
+                  source={{ uri: slide.artworkUrl }}
+                  contentFit="contain"
+                  contentPosition="right"
+                  transition={0}
+                  style={styles.artwork}
+                />
+              </Animated.View>
+            ))}
+          </View>
 
           <LinearGradient
             pointerEvents="none"
@@ -341,64 +308,54 @@ export default function SoundtrackCard({
               My <Text style={styles.titleBold}>Soundtrack</Text>
             </Text>
             <View style={styles.subtitleSlot}>
-              <Animated.Text
-                numberOfLines={2}
-                style={[
-                  styles.subtitle,
-                  compact && styles.compactSubtitle,
-                  { opacity: currentTextOpacity, transform: [{ translateY: currentTextY }] },
-                ]}
-              >
-                {currentArtists ? (
-                  <>
+              {total === 0 ? (
+                <Text numberOfLines={2} style={[styles.subtitle, compact && styles.compactSubtitle]}>
+                  Picked fresh for you
+                </Text>
+              ) : (
+                slides.map((slide, idx) => (
+                  <Animated.Text
+                    key={`text-${slide.id}`}
+                    numberOfLines={2}
+                    style={[
+                      styles.subtitle,
+                      styles.subtitleOverlay,
+                      compact && styles.compactSubtitle,
+                      { opacity: slideOpacity(progress, idx, total) },
+                    ]}
+                  >
                     {'Starting with '}
-                    <Text style={styles.artistNames}>{currentArtists}</Text>
-                  </>
-                ) : (
-                  'Picked fresh for you'
-                )}
-              </Animated.Text>
-              {nextArtists && (
-                <Animated.Text
-                  numberOfLines={2}
-                  style={[
-                    styles.subtitle,
-                    styles.subtitleOverlay,
-                    compact && styles.compactSubtitle,
-                    { opacity: nextTextOpacity, transform: [{ translateY: nextTextY }] },
-                  ]}
-                >
-                  {'Starting with '}
-                  <Text style={styles.artistNames}>{nextArtists}</Text>
-                </Animated.Text>
+                    <Text style={styles.artistNames}>{slide.artists}</Text>
+                  </Animated.Text>
+                ))
               )}
             </View>
           </View>
 
-        <Animated.View
-          style={[
-            styles.playWrap,
-            compact && styles.compactPlayWrap,
-            { borderRadius: fabRadius, transform: [{ scale }] },
-          ]}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Play My Soundtrack"
-            onPress={onPress}
-            onPressIn={onPressIn}
-            onPressOut={onPressOut}
-            android_ripple={{ color: 'rgba(13, 13, 15, 0.22)', borderless: false, foreground: true }}
-            style={[styles.playButton, compact && styles.compactPlayButton]}
+          <Animated.View
+            style={[
+              styles.playWrap,
+              compact && styles.compactPlayWrap,
+              { borderRadius: fabRadius, transform: [{ scale }] },
+            ]}
           >
-            <Ionicons
-              name="play"
-              size={compact ? 22 : 25}
-              color="#0D0D0F"
-              style={styles.playGlyph}
-            />
-          </Pressable>
-        </Animated.View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Play My Soundtrack"
+              onPress={onPress}
+              onPressIn={onPressIn}
+              onPressOut={onPressOut}
+              android_ripple={{ color: 'rgba(13, 13, 15, 0.22)', borderless: false, foreground: true }}
+              style={[styles.playButton, compact && styles.compactPlayButton]}
+            >
+              <Ionicons
+                name="play"
+                size={compact ? 22 : 25}
+                color="#0D0D0F"
+                style={styles.playGlyph}
+              />
+            </Pressable>
+          </Animated.View>
         </View>
       </View>
     </View>
@@ -457,16 +414,6 @@ const styles = StyleSheet.create({
     top: 7,
     borderRadius: 20,
     transform: [{ scaleX: 0.945 }],
-  },
-  rippleWrap: {
-    borderRadius: 24,
-    overflow: 'hidden',
-  },
-  compactRippleWrap: {
-    borderRadius: 20,
-  },
-  cardHovered: {
-    opacity: 0.94,
   },
   card: {
     height: 222,
@@ -540,7 +487,6 @@ const styles = StyleSheet.create({
   compactSubtitle: {
     fontSize: 13,
     lineHeight: 18,
-    marginTop: 2,
   },
   playWrap: {
     position: 'absolute',
