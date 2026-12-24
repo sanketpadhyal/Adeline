@@ -210,8 +210,8 @@ export default function BottomNavbar({
     <View style={styles.wrapper} pointerEvents="box-none">
       <LinearGradient
         pointerEvents="none"
-        colors={['rgba(3, 3, 3, 0)', 'rgba(3, 3, 3, 0.48)', 'rgba(3, 3, 3, 0.85)']}
-        locations={[0, 0.55, 1]}
+        colors={['rgba(3, 3, 3, 0)', 'rgba(3, 3, 3, 0.22)', 'rgba(3, 3, 3, 0.62)', 'rgba(3, 3, 3, 0.88)']}
+        locations={[0, 0.35, 0.72, 1]}
         style={styles.topFeather}
       />
       <BlurView
@@ -224,8 +224,8 @@ export default function BottomNavbar({
       >
         <LinearGradient
           pointerEvents="none"
-          colors={['rgba(3, 3, 3, 0.72)', 'rgba(3, 3, 3, 0.92)', 'rgba(3, 3, 3, 0.97)']}
-          locations={[0, 0.45, 1]}
+          colors={['rgba(3, 3, 3, 0.88)', 'rgba(3, 3, 3, 0.95)', 'rgba(3, 3, 3, 0.98)']}
+          locations={[0, 0.5, 1]}
           style={StyleSheet.absoluteFill}
         />
         <View style={[styles.bar, compact && styles.compactBar]}>
@@ -252,15 +252,16 @@ const styles = StyleSheet.create({
   },
   topFeather: {
     width: '100%',
-    height: 36,
+    height: 52,
+    marginBottom: -1,
   },
   outer: {
     width: '100%',
     alignItems: 'center',
     overflow: 'hidden',
-    backgroundColor: 'rgba(3, 3, 3, 0.72)',
+    backgroundColor: 'rgba(3, 3, 3, 0.88)',
     paddingHorizontal: 14,
-    paddingTop: 8,
+    paddingTop: 6,
   },
   bar: {
     width: '100%',
