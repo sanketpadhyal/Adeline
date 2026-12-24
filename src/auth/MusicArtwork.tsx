@@ -1,7 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useTheme } from 'react-native-paper';
 
 const chartUrl = 'https://rss.marketingtools.apple.com/api/v2/in/music/most-played/10/songs.json';
 
@@ -16,7 +15,6 @@ const positions = [
 ] as const;
 
 export default function MusicArtwork() {
-  const { colors } = useTheme();
   const { width, height } = useWindowDimensions();
   const size = Math.min(width * 0.39, height * 0.4, 224);
   const [covers, setCovers] = useState<Song[]>([]);
@@ -97,8 +95,6 @@ export default function MusicArtwork() {
   }, [covers.length, index, loading, slide]);
 
   const transition = { inputRange: [index, index + 1], extrapolate: 'clamp' as const };
-  const currentSong = covers[index % covers.length];
-
   return (
     <View>
       <View
@@ -149,63 +145,6 @@ export default function MusicArtwork() {
           </View>
         )}
       </View>
-      {!loading && currentSong && (
-        <View accessible accessibilityLabel={currentSong.name} style={styles.caption}>
-          {[0, 1].slice(0, covers.length).map((offset) => {
-            const ordinal = index + offset;
-            const name = covers[ordinal % covers.length].name;
-            const timing = {
-              inputRange: [index, index + 0.3, index + 0.7, index + 1],
-              extrapolate: 'clamp' as const,
-            };
-            const transform = [{
-              translateX: slide.interpolate({
-                ...transition,
-                outputRange: [24 * offset, 24 * (offset - 1)],
-              }),
-            }];
-
-            return (
-              <Animated.View key={ordinal} style={[styles.titleLayer, { transform }]}>
-                <Animated.Text
-                  numberOfLines={1}
-                  importantForAccessibility="no"
-                  style={[
-                    styles.title,
-                    styles.softTitle,
-                    {
-                      color: colors.onSurface,
-                      textShadowColor: colors.onSurface,
-                      opacity: slide.interpolate({
-                        ...timing,
-                        outputRange: offset === 0 ? [0, 0.68, 0, 0] : [0, 0, 0.68, 0],
-                      }),
-                    },
-                  ]}
-                >
-                  {name}
-                </Animated.Text>
-                <Animated.Text
-                  numberOfLines={1}
-                  importantForAccessibility="no"
-                  style={[
-                    styles.title,
-                    {
-                      color: colors.onSurface,
-                      opacity: slide.interpolate({
-                        ...timing,
-                        outputRange: offset === 0 ? [1, 0.12, 0, 0] : [0, 0, 0.12, 1],
-                      }),
-                    },
-                  ]}
-                >
-                  {name}
-                </Animated.Text>
-              </Animated.View>
-            );
-          })}
-        </View>
-      )}
     </View>
   );
 }
@@ -221,28 +160,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  caption: {
-    height: 30,
-    marginTop: 6,
-    marginHorizontal: 24,
-    overflow: 'hidden',
-    justifyContent: 'center',
-  },
-  titleLayer: {
-    ...StyleSheet.absoluteFill,
-    justifyContent: 'center',
-  },
-  title: {
-    position: 'absolute',
-    width: '100%',
-    textAlign: 'center',
-    fontSize: 17,
-    fontWeight: '600',
-  },
-  softTitle: {
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 7,
   },
   cover: {
     position: 'absolute',
