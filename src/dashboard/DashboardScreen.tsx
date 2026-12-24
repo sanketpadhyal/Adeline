@@ -58,7 +58,7 @@ export default function DashboardScreen({
 
   const loaderTranslateY = loaderAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [-56, insets.top + headerHeight + chipsHeight + 10],
+    outputRange: [-56, insets.top + headerHeight + chipsHeight + 54],
   });
 
   const loaderScale = loaderAnim.interpolate({
