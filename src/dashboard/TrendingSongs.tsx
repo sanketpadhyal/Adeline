@@ -107,11 +107,13 @@ function TrendingSongRow({
 
 export default function TrendingSongs({
   compact = false,
+  refreshKey = 0,
   onSelectSong,
   onPlayAll,
   onSelectOptions,
 }: {
   compact?: boolean;
+  refreshKey?: number;
   onSelectSong?: (song: TrendingSong) => void;
   onPlayAll?: (songs: TrendingSong[]) => void;
   onSelectOptions?: (song: TrendingSong) => void;
@@ -168,7 +170,7 @@ export default function TrendingSongs({
       clearTimeout(timeout);
       controller.abort();
     };
-  }, []);
+  }, [refreshKey]);
 
   if (songs.length === 0) return null;
 

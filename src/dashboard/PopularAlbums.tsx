@@ -88,9 +88,11 @@ function AlbumCard({
 
 export default function PopularAlbums({
   compact = false,
+  refreshKey = 0,
   onSelectAlbum,
 }: {
   compact?: boolean;
+  refreshKey?: number;
   onSelectAlbum?: (album: PopularAlbum) => void;
 }) {
   const [albums, setAlbums] = useState<PopularAlbum[]>([]);
@@ -148,7 +150,7 @@ export default function PopularAlbums({
       clearTimeout(timeout);
       controller.abort();
     };
-  }, []);
+  }, [refreshKey]);
 
   if (albums.length === 0) return null;
 

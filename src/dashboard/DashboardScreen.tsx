@@ -1,17 +1,21 @@
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
 import AmbientBackground from './AmbientBackground';
+import MaterialMorphLoader from './MaterialMorphLoader';
 import MoodChips, { type MoodId } from './MoodChips';
 import PopularAlbums from './PopularAlbums';
 import SoundtrackCard from './SoundtrackCard';
 import TrendingSongs from './TrendingSongs';
 import AlertPanel from '../panel/AlertPanel';
 import type { PanelName } from '../panel/config';
+
+const PULL_THRESHOLD = 58;
+const PULL_MAX = 96;
 
 export default function DashboardScreen({
   profilePhoto,
@@ -34,13 +38,113 @@ export default function DashboardScreen({
   const isNewbie = true;
   const [selectedMood, setSelectedMood] = useState<MoodId | null>(isNewbie ? 'newbie' : null);
   const [soundtrackArtUrls, setSoundtrackArtUrls] = useState<string[]>([]);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
   const soundtrackProgress = useRef(new Animated.Value(0)).current;
   const headerProgress = useRef(new Animated.Value(0)).current;
   const searchProgress = useRef(new Animated.Value(0)).current;
   const navProgress = useRef(new Animated.Value(0)).current;
   const tabFade = useRef(new Animated.Value(1)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
+  const scrollOffsetRef = useRef(0);
+  const pullY = useRef(new Animated.Value(0)).current;
+  const refreshingRef = useRef(false);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blurTargetRef = useRef<ComponentRef<typeof BlurTargetView> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    };
+  }, []);
+
+  const pullProgress = useMemo(
+    () =>
+      pullY.interpolate({
+        inputRange: [0, PULL_THRESHOLD],
+        outputRange: [0, 1],
+        extrapolate: 'clamp',
+      }),
+    [pullY],
+  );
+
+  const loaderOpacity = useMemo(
+    () =>
+      pullY.interpolate({
+        inputRange: [0, 16, PULL_THRESHOLD],
+        outputRange: [0, 0.7, 1],
+        extrapolate: 'clamp',
+      }),
+    [pullY],
+  );
+
+  const loaderTranslateY = useMemo(
+    () =>
+      pullY.interpolate({
+        inputRange: [0, PULL_MAX],
+        outputRange: [-54, 18],
+        extrapolate: 'clamp',
+      }),
+    [pullY],
+  );
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: (_, gesture) =>
+          scrollOffsetRef.current <= 2 &&
+          !refreshingRef.current &&
+          gesture.dy > 10 &&
+          Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.4,
+        onPanResponderMove: (_, gesture) => {
+          const clamped = Math.max(0, Math.min(PULL_MAX, gesture.dy * 0.52));
+          pullY.setValue(clamped);
+        },
+        onPanResponderRelease: (_, gesture) => {
+          const dragged = Math.max(0, Math.min(PULL_MAX, gesture.dy * 0.52));
+          if (dragged >= PULL_THRESHOLD && !refreshingRef.current) {
+            refreshingRef.current = true;
+            setRefreshing(true);
+            setRefreshKey(prev => prev + 1);
+            Animated.spring(pullY, {
+              toValue: PULL_THRESHOLD,
+              speed: 20,
+              bounciness: 6,
+              useNativeDriver: true,
+            }).start();
+            refreshTimerRef.current = setTimeout(() => {
+              Animated.timing(pullY, {
+                toValue: 0,
+                duration: 340,
+                easing: Easing.bezier(0.22, 1, 0.36, 1),
+                useNativeDriver: true,
+              }).start(() => {
+                refreshingRef.current = false;
+                setRefreshing(false);
+              });
+            }, 1150);
+          } else {
+            Animated.spring(pullY, {
+              toValue: 0,
+              speed: 22,
+              bounciness: 5,
+              useNativeDriver: true,
+            }).start();
+          }
+        },
+        onPanResponderTerminate: () => {
+          if (!refreshingRef.current) {
+            Animated.spring(pullY, {
+              toValue: 0,
+              speed: 22,
+              bounciness: 5,
+              useNativeDriver: true,
+            }).start();
+          }
+        },
+      }),
+    [pullY],
+  );
 
   const pinnedTranslateY = scrollY.interpolate({
     inputRange: [0, headerHeight],
@@ -186,27 +290,50 @@ export default function DashboardScreen({
             {activeTab !== 'home' && headerNode}
             <Animated.View style={[styles.tabContent, { opacity: tabFade, transform: [{ translateY: tabFade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
               {activeTab === 'home' ? (
-                <Animated.ScrollView
-                  showsVerticalScrollIndicator={false}
-                  scrollEventThrottle={16}
-                  onScroll={Animated.event(
-                    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-                    { useNativeDriver: true },
-                  )}
-                  contentContainerStyle={styles.homeScroll}
-                >
-                  <View style={{ height: headerHeight }}>{headerNode}</View>
-                  <View style={{ height: chipsHeight }} />
-                  <Animated.View style={searchAnimStyle}>
-                    <SoundtrackCard
-                      compact={compact}
-                      progress={soundtrackProgress}
-                      onSlidesLoaded={setSoundtrackArtUrls}
-                    />
-                    <TrendingSongs compact={compact} />
-                    <PopularAlbums compact={compact} />
+                <View style={styles.tabContent} {...panResponder.panHandlers}>
+                  <Animated.ScrollView
+                    showsVerticalScrollIndicator={false}
+                    overScrollMode="never"
+                    bounces={false}
+                    scrollEventThrottle={16}
+                    onScroll={Animated.event(
+                      [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+                      {
+                        useNativeDriver: true,
+                        listener: (event: { nativeEvent: { contentOffset: { y: number } } }) => {
+                          scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
+                        },
+                      },
+                    )}
+                    contentContainerStyle={styles.homeScroll}
+                  >
+                    <View style={{ height: headerHeight }}>{headerNode}</View>
+                    <View style={{ height: chipsHeight }} />
+                    <Animated.View style={searchAnimStyle}>
+                      <SoundtrackCard
+                        compact={compact}
+                        progress={soundtrackProgress}
+                        refreshKey={refreshKey}
+                        onSlidesLoaded={setSoundtrackArtUrls}
+                      />
+                      <TrendingSongs compact={compact} refreshKey={refreshKey} />
+                      <PopularAlbums compact={compact} refreshKey={refreshKey} />
+                    </Animated.View>
+                  </Animated.ScrollView>
+                  <Animated.View
+                    pointerEvents="none"
+                    style={[
+                      styles.loaderWrap,
+                      {
+                        top: headerHeight + chipsHeight - 6,
+                        opacity: loaderOpacity,
+                        transform: [{ translateY: loaderTranslateY }],
+                      },
+                    ]}
+                  >
+                    <MaterialMorphLoader active={refreshing} pullProgress={pullProgress} />
                   </Animated.View>
-                </Animated.ScrollView>
+                </View>
               ) : (
                 <View style={styles.emptyTab}>
                   <Text style={styles.emptyTabTitle}>
@@ -381,6 +508,13 @@ const styles = StyleSheet.create({
   compactWordmark: { fontSize: 21 },
   name: { fontWeight: '800' },
   tabContent: { flex: 1 },
+  loaderWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 10,
+  },
   homeScroll: { paddingBottom: 120 },
   emptyTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   emptyTabTitle: { color: '#7A7A80', fontSize: 18, fontWeight: '600', letterSpacing: -0.3 },

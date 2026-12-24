@@ -106,11 +106,13 @@ function slotOpacity(progress: Animated.Value, index: number, offset: number, to
 export default function SoundtrackCard({
   compact = false,
   progress: externalProgress,
+  refreshKey = 0,
   onSlidesLoaded,
   onPress,
 }: {
   compact?: boolean;
   progress?: Animated.Value;
+  refreshKey?: number;
   onSlidesLoaded?: (artworkUrls: string[]) => void;
   onPress?: () => void;
 }) {
@@ -210,7 +212,7 @@ export default function SoundtrackCard({
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [progress]);
+  }, [progress, refreshKey]);
 
   useEffect(() => {
     const count = slides.length;
