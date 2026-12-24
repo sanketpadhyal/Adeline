@@ -327,23 +327,6 @@ export default function SoundtrackCard({
         </View>
 
         <View style={[styles.card, compact && styles.compactCard]}>
-          <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            {slides.map((slide, idx) => (
-              <Animated.View
-                key={`backdrop-${slide.id}`}
-                style={[StyleSheet.absoluteFill, { opacity: slideOpacity(progress, idx, total) }]}
-              >
-                <Image
-                  source={{ uri: slide.artworkUrl }}
-                  contentFit="cover"
-                  blurRadius={45}
-                  transition={0}
-                  style={styles.artwork}
-                />
-              </Animated.View>
-            ))}
-          </View>
-
           <View style={styles.artWrap} pointerEvents="none">
             {slides.map((slide, idx) => (
               <Animated.View
@@ -369,8 +352,8 @@ export default function SoundtrackCard({
 
           <LinearGradient
             pointerEvents="none"
-            colors={['rgba(12, 12, 14, 0.56)', 'rgba(12, 12, 14, 0.34)', 'rgba(12, 12, 14, 0.08)', 'rgba(12, 12, 14, 0)']}
-            locations={[0, 0.32, 0.54, 0.78]}
+            colors={['#141416', '#141416', 'rgba(20, 20, 22, 0.85)', 'rgba(20, 20, 22, 0.16)', 'rgba(20, 20, 22, 0)']}
+            locations={[0, 0.36, 0.52, 0.72, 1]}
             start={{ x: 0, y: 0.5 }}
             end={{ x: 1, y: 0.5 }}
             style={StyleSheet.absoluteFill}
@@ -378,8 +361,8 @@ export default function SoundtrackCard({
 
           <LinearGradient
             pointerEvents="none"
-            colors={['rgba(12, 12, 14, 0)', 'rgba(12, 12, 14, 0.45)']}
-            start={{ x: 0.5, y: 0.48 }}
+            colors={['rgba(20, 20, 22, 0)', 'rgba(20, 20, 22, 0.42)']}
+            start={{ x: 0.5, y: 0.58 }}
             end={{ x: 0.5, y: 1 }}
             style={StyleSheet.absoluteFill}
           />
