@@ -1,8 +1,9 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { observeSession } from './src/auth/firebase/google';
-import { MD3DarkTheme, PaperProvider, Surface, Text } from 'react-native-paper';
+import { MD3DarkTheme, PaperProvider } from 'react-native-paper';
 import AuthScreen from './src/auth/AuthScreen';
+import DashboardScreen from './src/dashboard/DashboardScreen';
 import AlertPanel from './src/panel/AlertPanel';
 import LaunchAnimation from './src/LaunchAnimation';
 
@@ -26,9 +27,7 @@ export default function App() {
   return (
     <PaperProvider theme={theme}>
       {isGuest || signedIn ? (
-        <Surface elevation={0} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <Text variant="headlineMedium">Adeline</Text>
-        </Surface>
+        <DashboardScreen />
       ) : (
         <AuthScreen onContinueAsGuest={() => setIsGuest(true)} />
       )}
