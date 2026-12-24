@@ -65,9 +65,14 @@ function PlayerSheet({
   const queueRef = useRef<TrackItem[]>([track]);
   const requestIdRef = useRef(0);
   const resumePosRef = useRef(0);
+  const lastPosRef = useRef(0);
   const playing = status.playing;
   const elapsed = status.currentTime ?? 0;
   const duration = status.duration > 0 ? status.duration : fallbackDuration;
+
+  useEffect(() => {
+    if (elapsed > 0) lastPosRef.current = elapsed;
+  }, [elapsed]);
 
   useEffect(() => {
     queueRef.current = queue;
@@ -201,7 +206,7 @@ function PlayerSheet({
     }
     if (!status.isLoaded || status.duration <= 0) {
       if (track.videoId) invalidateStream(track.videoId);
-      resumePosRef.current = elapsed;
+      resumePosRef.current = lastPosRef.current;
       setReloadNonce(n => n + 1);
       return;
     }
@@ -486,7 +491,15 @@ function PlayerSheet({
             onPress={e => {
               if (trackBarWidth <= 0 || duration <= 0) return;
               const ratio = Math.max(0, Math.min(1, e.nativeEvent.locationX / trackBarWidth));
-              player.seekTo(ratio * duration).catch(() => undefined);
+              const target = ratio * duration;
+              lastPosRef.current = target;
+              if (!status.isLoaded || status.duration <= 0) {
+                if (track.videoId) invalidateStream(track.videoId);
+                resumePosRef.current = target;
+                setReloadNonce(n => n + 1);
+                return;
+              }
+              player.seekTo(target).catch(() => undefined);
             }}
             style={styles.progressTouch}
           >

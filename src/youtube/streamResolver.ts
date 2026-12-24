@@ -76,6 +76,16 @@ export type ResolvedStream = {
 const MAX_CACHE_ENTRIES = 64;
 const streamCache = new Map<string, ResolvedStream>();
 const inFlight = new Map<string, Promise<ResolvedStream | null>>();
+let cachedPoBundle: PoTokenResult | null = null;
+let poWarmStarted = false;
+
+function warmPoToken() {
+  if (poWarmStarted) return;
+  poWarmStarted = true;
+  void getPoToken('dQw4w9WgXcQ').then(bundle => {
+    if (bundle?.poToken) cachedPoBundle = bundle;
+  });
+}
 
 function cacheStream(videoId: string, resolved: ResolvedStream) {
   if (streamCache.has(videoId)) {
@@ -223,6 +233,7 @@ export async function resolveAudioStream(
   videoId: string,
   signal?: AbortSignal,
 ): Promise<ResolvedStream | null> {
+  warmPoToken();
   const cached = getCachedStream(videoId);
   if (cached) return cached;
 
@@ -231,10 +242,7 @@ export async function resolveAudioStream(
 
   const promise = (async () => {
     try {
-      const poBundle = await Promise.race([
-        getPoToken(videoId),
-        new Promise<null>(resolve => setTimeout(() => resolve(null), 3500)),
-      ]);
+      const poBundle = cachedPoBundle;
       const fast = await raceClients(videoId, FAST_CLIENTS, poBundle, signal);
       if (fast) {
         cacheStream(videoId, fast);
