@@ -154,6 +154,7 @@ export default function SoundtrackCard({
 
   const data = slides[slideIndex] ?? null;
   const nextData = slides.length > 1 ? slides[(slideIndex + 1) % slides.length] : null;
+  const farData = slides.length > 2 ? slides[(slideIndex + 2) % slides.length] : nextData;
 
   const currentArtOpacity = swap.interpolate({
     inputRange: [0, 1],
@@ -264,7 +265,16 @@ export default function SoundtrackCard({
             compact && styles.compactBackCardFar,
             { transform: [{ translateY: backFarY }, { scaleX: backFarScale }] },
           ]}
-        />
+        >
+          {farData?.artworkUrl && (
+            <Image
+              source={{ uri: farData.artworkUrl }}
+              contentFit="cover"
+              style={StyleSheet.absoluteFill}
+            />
+          )}
+          <View style={styles.backScrimFar} />
+        </Animated.View>
         <Animated.View
           pointerEvents="none"
           style={[
@@ -273,7 +283,16 @@ export default function SoundtrackCard({
             compact && styles.compactBackCardMid,
             { opacity: backMidOpacity, transform: [{ translateY: backMidY }, { scaleX: backMidScale }] },
           ]}
-        />
+        >
+          {nextData?.artworkUrl && (
+            <Image
+              source={{ uri: nextData.artworkUrl }}
+              contentFit="cover"
+              style={StyleSheet.absoluteFill}
+            />
+          )}
+          <View style={styles.backScrimMid} />
+        </Animated.View>
         <View style={[styles.card, compact && styles.compactCard]}>
           {data?.artworkUrl && (
             <Animated.View
@@ -414,11 +433,20 @@ const styles = StyleSheet.create({
     bottom: 12,
     borderRadius: 24,
     borderWidth: 1,
+    overflow: 'hidden',
+    backgroundColor: '#18181B',
+  },
+  backScrimFar: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(14, 14, 18, 0.56)',
+  },
+  backScrimMid: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(14, 14, 18, 0.34)',
   },
   backCardFar: {
     top: 0,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: 'rgba(255, 255, 255, 0.14)',
     transform: [{ scaleX: 0.88 }],
   },
   compactBackCardFar: {
@@ -427,8 +455,7 @@ const styles = StyleSheet.create({
   },
   backCardMid: {
     top: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    borderColor: 'rgba(255, 255, 255, 0.18)',
+    borderColor: 'rgba(255, 255, 255, 0.20)',
     transform: [{ scaleX: 0.94 }],
   },
   compactBackCardMid: {
