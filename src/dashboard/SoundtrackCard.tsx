@@ -123,47 +123,65 @@ export default function SoundtrackCard({
     async function load() {
       try {
         const country = await detectCountry(controller.signal);
-        let res = await fetch(
-          `https://rss.marketingtools.apple.com/api/v2/${country}/music/most-played/25/songs.json`,
-          { signal: controller.signal },
-        );
-        if (!res.ok && country !== FALLBACK_COUNTRY) {
-          res = await fetch(
-            `https://rss.marketingtools.apple.com/api/v2/${FALLBACK_COUNTRY}/music/most-played/25/songs.json`,
+        const fetchFeed = async (target: string, kind: 'songs' | 'albums', limit: number) => {
+          let res = await fetch(
+            `https://rss.marketingtools.apple.com/api/v2/${target}/music/most-played/${limit}/${kind}.json`,
             { signal: controller.signal },
           );
+          if (!res.ok && target !== FALLBACK_COUNTRY) {
+            res = await fetch(
+              `https://rss.marketingtools.apple.com/api/v2/${FALLBACK_COUNTRY}/music/most-played/${limit}/${kind}.json`,
+              { signal: controller.signal },
+            );
+          }
+          if (!res.ok) return [] as ChartSong[];
+          const json: { feed?: { results?: ChartSong[] } } = await res.json();
+          return json.feed?.results ?? [];
+        };
+
+        const [songFeed, albumFeed] = await Promise.all([
+          fetchFeed(country, 'songs', 50),
+          fetchFeed(country, 'albums', 25),
+        ]);
+
+        const seenArt = new Set<string>();
+        const seenLead = new Set<string>();
+        const uniqueEntries: { artworkUrl: string; artist: string }[] = [];
+
+        for (const item of shuffle([...songFeed, ...albumFeed])) {
+          if (typeof item.artistName !== 'string' || typeof item.artworkUrl100 !== 'string') continue;
+          const artist = item.artistName.split(',')[0].split('&')[0].trim();
+          const art = item.artworkUrl100.replace('100x100bb', '600x600bb');
+          const artistKey = artist.toLowerCase();
+          if (!artist || seenArt.has(art) || seenLead.has(artistKey)) continue;
+          seenArt.add(art);
+          seenLead.add(artistKey);
+          uniqueEntries.push({ artworkUrl: art, artist });
         }
-        if (!res.ok) return;
 
-        const json: { feed?: { results?: ChartSong[] } } = await res.json();
-        const songs = (json.feed?.results ?? []).filter(
-          (song): song is { name: string; artistName: string; artworkUrl100: string } =>
-            typeof song.name === 'string' &&
-            typeof song.artistName === 'string' &&
-            typeof song.artworkUrl100 === 'string',
-        );
-        if (songs.length === 0 || controller.signal.aborted) return;
+        if (uniqueEntries.length === 0 || controller.signal.aborted) return;
 
-        const picked = shuffle(songs);
-        const built: SoundtrackSlide[] = picked.slice(0, 8).map((lead, idx) => {
-          const names: string[] = [];
-          for (let offset = 0; offset < picked.length && names.length < 3; offset += 1) {
-            const candidate = picked[(idx + offset) % picked.length];
-            const clean = candidate.artistName.split(',')[0].split('&')[0].trim();
-            if (clean && !names.includes(clean)) {
-              names.push(clean);
+        const slideCount = Math.min(10, uniqueEntries.length);
+        const built: SoundtrackSlide[] = [];
+        for (let i = 0; i < slideCount; i += 1) {
+          const lead = uniqueEntries[i];
+          const names: string[] = [lead.artist];
+          for (let step = 1; step < uniqueEntries.length && names.length < 3; step += 1) {
+            const candidate = uniqueEntries[(i * 3 + step) % uniqueEntries.length].artist;
+            if (!names.includes(candidate)) {
+              names.push(candidate);
             }
           }
           const formatted =
             names.length >= 3
               ? `${names[0]}, ${names[1]} and ${names[2]}`
               : names.join(', ');
-          return {
-            id: `${idx}-${lead.name}`,
-            artworkUrl: lead.artworkUrl100.replace('100x100bb', '600x600bb'),
+          built.push({
+            id: `${i}-${lead.artist}`,
+            artworkUrl: lead.artworkUrl,
             artists: formatted,
-          };
-        });
+          });
+        }
 
         await Image.prefetch(
           [...new Set(built.map(s => s.artworkUrl))],
