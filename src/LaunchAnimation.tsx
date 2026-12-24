@@ -31,7 +31,7 @@ export default function LaunchAnimation() {
     try {
       await animation.startAnimating();
       if (image.current === animation) {
-        timer.current = setTimeout(() => setVisible(false), 1680);
+        timer.current = setTimeout(() => setVisible(false), 1250);
       }
     } catch {
       finish();
@@ -44,7 +44,7 @@ export default function LaunchAnimation() {
     <View accessible={false} style={styles.overlay}>
       <Image
         ref={image}
-        source={require('../assets/splash-transparent.gif')}
+        source={require('../assets/splash-fast.gif')}
         style={styles.image}
         contentFit="contain"
         autoplay={false}
