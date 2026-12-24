@@ -14,7 +14,7 @@ export default function SignInOptions() {
       <View style={styles.benefits}>
         {benefits.map(([icon, label]) => (
           <View key={label} style={styles.benefit}>
-            <MaterialIcons name={icon} size={21} color="#C9C3D3" />
+            <MaterialIcons name={icon} size={21} color="#FFFFFF" />
             <Text style={styles.benefitLabel}>{label}</Text>
           </View>
         ))}
@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   benefitLabel: {
-    color: '#C9C3D3',
+    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '500',
   },
