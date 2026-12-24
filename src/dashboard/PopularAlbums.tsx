@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     fontSize: 19,
   },
   carousel: {
-    alignItems: 'flex-start',
+    alignItems: 'stretch',
   },
   cardOuter: {
     borderRadius: 16,
@@ -219,6 +219,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   card: {
+    flex: 1,
     padding: 6,
     paddingBottom: 10,
     backgroundColor: 'rgba(255, 255, 255, 0.03)',
