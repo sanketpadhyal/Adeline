@@ -56,8 +56,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   benefits: {
-    gap: 11,
-    marginBottom: 22,
+    gap: 6,
+    marginBottom: 16,
     paddingHorizontal: 8,
   },
   benefit: {
