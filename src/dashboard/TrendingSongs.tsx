@@ -18,6 +18,7 @@ const FALLBACK_COUNTRY = 'us';
 
 export type TrendingSong = {
   id: string;
+  videoId?: string;
   rank: number;
   name: string;
   artistName: string;
@@ -126,6 +127,7 @@ function TrendingSongs({
         if (!controller.signal.aborted && ytTrending.length > 0) {
           const mapped = ytTrending.map((s, idx) => ({
             id: s.id,
+            videoId: s.videoId,
             rank: idx + 1,
             name: s.name,
             artistName: s.artistName,

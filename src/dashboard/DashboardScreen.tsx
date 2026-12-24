@@ -19,6 +19,7 @@ import SoundtrackCard from './SoundtrackCard';
 import TrendingSongs from './TrendingSongs';
 import AlertPanel from '../panel/AlertPanel';
 import type { PanelName } from '../panel/config';
+import PlayerSheet, { type TrackItem } from '../player/PlayerSheet';
 
 export default function DashboardScreen({
   profilePhoto,
@@ -42,6 +43,7 @@ export default function DashboardScreen({
   const [selectedMood, setSelectedMood] = useState<MoodId | null>(isNewbie ? 'newbie' : null);
   const [soundtrackArtUrls, setSoundtrackArtUrls] = useState<string[]>([]);
   const [newbieFeed, setNewbieFeed] = useState<NewbieFeedData | null>(null);
+  const [activeTrack, setActiveTrack] = useState<TrackItem | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const soundtrackProgress = useRef(new Animated.Value(0)).current;
@@ -286,7 +288,10 @@ export default function DashboardScreen({
                       },
                     },
                   )}
-                  contentContainerStyle={styles.homeScroll}
+                  contentContainerStyle={[
+                    styles.homeScroll,
+                    activeTrack && styles.homeScrollWithPlayer,
+                  ]}
                 >
                   <View style={{ height: headerHeight }}>{headerNode}</View>
                   <View style={{ height: chipsHeight }} />
@@ -297,7 +302,19 @@ export default function DashboardScreen({
                       refreshKey={refreshKey}
                       onSlidesLoaded={setSoundtrackArtUrls}
                     />
-                    <TrendingSongs compact={compact} refreshKey={refreshKey} />
+                    <TrendingSongs
+                      compact={compact}
+                      refreshKey={refreshKey}
+                      onSelectSong={song =>
+                        setActiveTrack({
+                          id: song.id,
+                          videoId: song.videoId,
+                          title: song.name,
+                          artistName: song.artistName,
+                          artworkUrl: song.artworkUrl,
+                        })
+                      }
+                    />
                     <PopularAlbums compact={compact} refreshKey={refreshKey} />
                     {newbieFeed ? (
                       <>
@@ -305,6 +322,15 @@ export default function DashboardScreen({
                           title="Quick picks"
                           songs={newbieFeed.quickPicks}
                           compact={compact}
+                          onSelectSong={song =>
+                            setActiveTrack({
+                              id: song.id,
+                              videoId: song.videoId,
+                              title: song.name,
+                              artistName: song.artistName,
+                              artworkUrl: song.artworkUrl,
+                            })
+                          }
                         />
                         <ArtistCarouselSection
                           title="Featured artists"
@@ -315,6 +341,15 @@ export default function DashboardScreen({
                           title="Global top hits"
                           songs={newbieFeed.globalHits}
                           compact={compact}
+                          onSelectSong={song =>
+                            setActiveTrack({
+                              id: song.id,
+                              videoId: song.videoId,
+                              title: song.name,
+                              artistName: song.artistName,
+                              artworkUrl: song.artworkUrl,
+                            })
+                          }
                         />
                         <AlbumCarouselSection
                           title="Late night"
@@ -326,6 +361,15 @@ export default function DashboardScreen({
                           title="Energy & party"
                           songs={newbieFeed.energyBoost}
                           compact={compact}
+                          onSelectSong={song =>
+                            setActiveTrack({
+                              id: song.id,
+                              videoId: song.videoId,
+                              title: song.name,
+                              artistName: song.artistName,
+                              artworkUrl: song.artworkUrl,
+                            })
+                          }
                         />
                         <AlbumCarouselSection
                           title="Fresh"
@@ -337,6 +381,15 @@ export default function DashboardScreen({
                           title="All-time favorites"
                           songs={newbieFeed.classics}
                           compact={compact}
+                          onSelectSong={song =>
+                            setActiveTrack({
+                              id: song.id,
+                              videoId: song.videoId,
+                              title: song.name,
+                              artistName: song.artistName,
+                              artworkUrl: song.artworkUrl,
+                            })
+                          }
                         />
                       </>
                     ) : (
@@ -445,6 +498,13 @@ export default function DashboardScreen({
           blurTarget={blurTargetRef}
         />
       </Animated.View>
+      {activeTrack && (
+        <PlayerSheet
+          track={activeTrack}
+          bottomInsetOffset={(compact ? 54 : 58) + Math.max(insets.bottom, 10)}
+          onChangeTrack={setActiveTrack}
+        />
+      )}
       {panel && <AlertPanel name={panel} onClose={() => setPanel(null)} />}
     </View>
   );
@@ -522,6 +582,7 @@ const styles = StyleSheet.create({
   tabContent: { flex: 1 },
   hiddenTab: { display: 'none' },
   homeScroll: { paddingBottom: 120 },
+  homeScrollWithPlayer: { paddingBottom: 196 },
   emptyTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   emptyTabTitle: { color: '#7A7A80', fontSize: 18, fontWeight: '600', letterSpacing: -0.3 },
 });

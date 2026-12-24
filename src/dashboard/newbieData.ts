@@ -6,6 +6,7 @@ const FALLBACK_COUNTRY = 'us';
 
 export type FeedSong = {
   id: string;
+  videoId?: string;
   name: string;
   artistName: string;
   artworkUrl: string;
