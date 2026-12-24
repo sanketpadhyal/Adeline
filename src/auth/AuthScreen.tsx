@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import AlertPanel from '../panel/AlertPanel';
 import type { PanelName } from '../panel/config';
 import { signInWithGoogle } from './firebase/google';
@@ -15,6 +15,7 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
   const { colors } = useTheme();
   const [pending, setPending] = useState<'google' | 'guest' | null>(null);
   const [panel, setPanel] = useState<PanelName | null>(null);
+  const [guestHovered, setGuestHovered] = useState(false);
 
   async function enter(method: 'google' | 'guest') {
     if (pending) return;
@@ -73,7 +74,14 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
           accessibilityState={{ busy: pending === 'guest' }}
           disabled={pending !== null}
           onPress={() => enter('guest')}
-          style={({ pressed }) => [styles.guestButton, pressed && styles.pressed]}
+          onHoverIn={() => setGuestHovered(true)}
+          onHoverOut={() => setGuestHovered(false)}
+          android_ripple={{ color: 'rgba(255,255,255,0.10)', foreground: true }}
+          style={({ pressed }) => [
+            styles.guestButton,
+            guestHovered && !pending && styles.guestHover,
+            pressed && Platform.OS !== 'android' && styles.guestPressed,
+          ]}
         >
           {pending === 'guest' ? <Loader size={40} light={false} /> : (
             <>
@@ -177,8 +185,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-  pressed: {
-    opacity: 0.72,
+  guestHover: {
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  guestPressed: {
+    backgroundColor: 'rgba(255,255,255,0.10)',
   },
   tagline: {
     marginTop: 8,
