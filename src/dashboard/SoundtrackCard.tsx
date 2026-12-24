@@ -408,7 +408,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 12,
-    borderRadius: 24,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     overflow: 'hidden',
     backgroundColor: '#18181B',
     shadowColor: '#000',
@@ -430,7 +431,8 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   compactBackCardFar: {
-    borderRadius: 20,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     transform: [{ scaleX: 0.89 }],
   },
   backCardMid: {
@@ -440,12 +442,14 @@ const styles = StyleSheet.create({
   },
   compactBackCardMid: {
     top: 9,
-    borderRadius: 20,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     transform: [{ scaleX: 0.945 }],
   },
   card: {
     height: 270,
-    borderRadius: 24,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     backgroundColor: '#141416',
     overflow: 'hidden',
     justifyContent: 'flex-end',
@@ -457,7 +461,8 @@ const styles = StyleSheet.create({
   },
   compactCard: {
     height: 232,
-    borderRadius: 20,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
   },
   artWrap: {
     position: 'absolute',
