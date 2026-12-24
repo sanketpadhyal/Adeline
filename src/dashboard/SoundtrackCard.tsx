@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
@@ -13,8 +12,7 @@ import {
 } from 'react-native';
 
 const FALLBACK_COUNTRY = 'us';
-const ROTATE_MS = 4500;
-const VISIBLE_DEPTH = 4;
+const ROTATE_MS = 5000;
 
 type ChartSong = {
   name?: string;
@@ -22,13 +20,9 @@ type ChartSong = {
   artworkUrl100?: string;
 };
 
-type DeckSlide = {
-  id: string;
-  rank: number;
-  title: string;
-  artist: string;
+type SoundtrackSlide = {
   artworkUrl: string;
-  backdropUrl: string;
+  artists: string[];
 };
 
 function shuffle<T>(items: T[]): T[] {
@@ -53,9 +47,108 @@ async function detectCountry(signal: AbortSignal): Promise<string> {
   return FALLBACK_COUNTRY;
 }
 
-function PlayPill({ compact, onPress }: { compact: boolean; onPress?: () => void }) {
+export default function SoundtrackCard({
+  compact = false,
+  onPress,
+}: {
+  compact?: boolean;
+  onPress?: () => void;
+}) {
+  const [slides, setSlides] = useState<SoundtrackSlide[]>([]);
+  const [slideIndex, setSlideIndex] = useState(0);
   const scale = useRef(new Animated.Value(1)).current;
   const morph = useRef(new Animated.Value(0)).current;
+  const textFade = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+
+    async function load() {
+      try {
+        const country = await detectCountry(controller.signal);
+        let res = await fetch(
+          `https://rss.marketingtools.apple.com/api/v2/${country}/music/most-played/25/songs.json`,
+          { signal: controller.signal },
+        );
+        if (!res.ok && country !== FALLBACK_COUNTRY) {
+          res = await fetch(
+            `https://rss.marketingtools.apple.com/api/v2/${FALLBACK_COUNTRY}/music/most-played/25/songs.json`,
+            { signal: controller.signal },
+          );
+        }
+        if (!res.ok) return;
+
+        const json: { feed?: { results?: ChartSong[] } } = await res.json();
+        const songs = (json.feed?.results ?? []).filter(
+          (song): song is { name: string; artistName: string; artworkUrl100: string } =>
+            typeof song.name === 'string' &&
+            typeof song.artistName === 'string' &&
+            typeof song.artworkUrl100 === 'string',
+        );
+        if (songs.length === 0 || controller.signal.aborted) return;
+
+        const picked = shuffle(songs);
+        const built: SoundtrackSlide[] = picked.slice(0, 10).map((lead, idx) => {
+          const artists: string[] = [];
+          for (let offset = 0; offset < picked.length && artists.length < 3; offset += 1) {
+            const candidate = picked[(idx + offset) % picked.length];
+            const clean = candidate.artistName.split(',')[0].split('&')[0].trim();
+            if (clean && !artists.includes(clean)) {
+              artists.push(clean);
+            }
+          }
+          return {
+            artworkUrl: lead.artworkUrl100.replace('100x100bb', '600x600bb'),
+            artists,
+          };
+        });
+
+        await Image.prefetch(
+          [...new Set(built.map(s => s.artworkUrl))],
+          'memory-disk',
+        ).catch(() => undefined);
+
+        if (!controller.signal.aborted) {
+          setSlides(built);
+          setSlideIndex(0);
+        }
+      } catch {
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    void load();
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (slides.length < 2) return;
+    const timer = setInterval(() => {
+      Animated.timing(textFade, {
+        toValue: 0,
+        duration: 240,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (!finished) return;
+        setSlideIndex(prev => (prev + 1) % slides.length);
+        Animated.timing(textFade, {
+          toValue: 1,
+          duration: 380,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }).start();
+      });
+    }, ROTATE_MS);
+    return () => clearInterval(timer);
+  }, [slides.length, textFade]);
+
+  const data = slides[slideIndex] ?? null;
 
   function onPressIn() {
     Animated.parallel([
@@ -79,284 +172,105 @@ function PlayPill({ compact, onPress }: { compact: boolean; onPress?: () => void
       Animated.spring(scale, {
         toValue: 1,
         speed: 20,
-        bounciness: 6,
+        bounciness: 7,
         useNativeDriver: false,
       }),
       Animated.spring(morph, {
         toValue: 0,
         speed: 18,
-        bounciness: 5,
+        bounciness: 6,
         useNativeDriver: false,
       }),
     ]).start();
   }
 
-  const pillRadius = morph.interpolate({
+  const fabRadius = morph.interpolate({
     inputRange: [0, 1],
-    outputRange: [999, 10],
+    outputRange: compact ? [16, 24] : [18, 28],
   });
 
-  return (
-    <Animated.View
-      style={[
-        styles.playOuter,
-        { borderRadius: pillRadius, transform: [{ scale }] },
-      ]}
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Play track"
-        onPress={onPress}
-        onPressIn={onPressIn}
-        onPressOut={onPressOut}
-        android_ripple={{ color: 'rgba(10, 10, 12, 0.16)', borderless: false, foreground: true }}
-        style={[styles.playPill, compact && styles.compactPlayPill]}
-      >
-        <Ionicons name="play" size={compact ? 12 : 13} color="#0A0A0C" style={styles.playGlyph} />
-        <Text style={[styles.playText, compact && styles.compactPlayText]}>Play</Text>
-      </Pressable>
-    </Animated.View>
-  );
-}
-
-export default function SoundtrackCard({
-  compact = false,
-  onPress,
-}: {
-  compact?: boolean;
-  onPress?: () => void;
-}) {
-  const [slides, setSlides] = useState<DeckSlide[]>([]);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const advance = useRef(new Animated.Value(0)).current;
-  const animating = useRef(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
-
-    async function load() {
-      try {
-        const country = await detectCountry(controller.signal);
-        let res = await fetch(
-          `https://rss.marketingtools.apple.com/api/v2/${country}/music/most-played/25/songs.json`,
-          { signal: controller.signal },
-        );
-        if (!res.ok && country !== FALLBACK_COUNTRY) {
-          res = await fetch(
-            `https://rss.marketingtools.apple.com/api/v2/${FALLBACK_COUNTRY}/music/most-played/25/songs.json`,
-            { signal: controller.signal },
-          );
-        }
-        if (!res.ok) return;
-
-        const json: { feed?: { results?: ChartSong[] } } = await res.json();
-        const songs = (json.feed?.results ?? [])
-          .filter(
-            (song): song is { name: string; artistName: string; artworkUrl100: string } =>
-              typeof song.name === 'string' &&
-              typeof song.artistName === 'string' &&
-              typeof song.artworkUrl100 === 'string',
-          )
-          .map((song, idx) => ({ ...song, rank: idx + 1 }));
-
-        if (songs.length === 0 || controller.signal.aborted) return;
-
-        const picked = shuffle(songs).slice(0, 10);
-        const built: DeckSlide[] = picked.map((song, idx) => ({
-          id: `${idx}-${song.name}`,
-          rank: song.rank,
-          title: song.name,
-          artist: song.artistName,
-          artworkUrl: song.artworkUrl100.replace('100x100bb', '400x400bb'),
-          backdropUrl: song.artworkUrl100.replace('100x100bb', '160x160bb'),
-        }));
-
-        await Image.prefetch(
-          [...new Set(built.flatMap(s => [s.artworkUrl, s.backdropUrl]))],
-          'memory-disk',
-        ).catch(() => undefined);
-
-        if (!controller.signal.aborted) {
-          setSlides(built);
-          setActiveIndex(0);
-        }
-      } catch {
-      } finally {
-        clearTimeout(timeout);
-      }
-    }
-
-    void load();
-    return () => {
-      clearTimeout(timeout);
-      controller.abort();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (slides.length < 2) return;
-    const timer = setInterval(() => {
-      if (animating.current) return;
-      animating.current = true;
-      Animated.timing(advance, {
-        toValue: 1,
-        duration: 560,
-        easing: Easing.bezier(0.22, 1, 0.36, 1),
-        useNativeDriver: true,
-      }).start(({ finished }) => {
-        if (finished) {
-          setActiveIndex(prev => (prev + 1) % slides.length);
-          advance.setValue(0);
-        }
-        animating.current = false;
-      });
-    }, ROTATE_MS);
-    return () => clearInterval(timer);
-  }, [slides.length, advance]);
-
-  if (slides.length === 0) return null;
-
-  const cardHeight = compact ? 132 : 148;
-  const coverSize = compact ? 100 : 114;
-  const peekStep = compact ? 8 : 9;
-  const stackPaddingTop = peekStep * (VISIBLE_DEPTH - 1);
-  const layerIndices = Array.from({ length: VISIBLE_DEPTH }, (_, i) => i).reverse();
+  const hasArtists = data && data.artists.length > 0;
 
   return (
     <View style={[styles.wrap, compact && styles.compactWrap]}>
-      <View style={[styles.deck, { height: cardHeight + stackPaddingTop }]}>
-        {layerIndices.map(depth => {
-          const slide = slides[(activeIndex + depth) % slides.length];
-          const isFront = depth === 0;
+      <View style={[styles.card, compact && styles.compactCard]}>
+        {data?.artworkUrl && (
+          <View style={styles.artWrap} pointerEvents="none">
+            <Image
+              key={data.artworkUrl}
+              source={{ uri: data.artworkUrl }}
+              contentFit="contain"
+              contentPosition="right"
+              transition={520}
+              style={styles.artwork}
+            />
+          </View>
+        )}
 
-          const baseY = stackPaddingTop - depth * peekStep;
-          const nextY = stackPaddingTop - Math.max(0, depth - 1) * peekStep;
+        <LinearGradient
+          pointerEvents="none"
+          colors={['#141416', '#141416', 'rgba(20, 20, 22, 0.85)', 'rgba(20, 20, 22, 0.16)', 'rgba(20, 20, 22, 0)']}
+          locations={[0, 0.36, 0.52, 0.72, 1]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={StyleSheet.absoluteFill}
+        />
 
-          const translateY = isFront
-            ? advance.interpolate({
-                inputRange: [0, 1],
-                outputRange: [baseY, baseY + 26],
-              })
-            : advance.interpolate({
-                inputRange: [0, 1],
-                outputRange: [baseY, nextY],
-              });
+        <LinearGradient
+          pointerEvents="none"
+          colors={['rgba(20, 20, 22, 0)', 'rgba(20, 20, 22, 0.42)']}
+          start={{ x: 0.5, y: 0.58 }}
+          end={{ x: 0.5, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
 
-          const baseScale = 1 - depth * 0.036;
-          const nextScale = 1 - Math.max(0, depth - 1) * 0.036;
+        <View style={styles.content}>
+          <Text numberOfLines={1} style={[styles.title, compact && styles.compactTitle]}>
+            My <Text style={styles.titleBold}>Soundtrack</Text>
+          </Text>
+          <Animated.Text
+            numberOfLines={2}
+            style={[styles.subtitle, compact && styles.compactSubtitle, { opacity: textFade }]}
+          >
+            {hasArtists ? (
+              <>
+                {'Starting with '}
+                <Text style={styles.artistNames}>
+                  {data.artists.length >= 3
+                    ? `${data.artists[0]}, ${data.artists[1]} and ${data.artists[2]}`
+                    : data.artists.join(', ')}
+                </Text>
+              </>
+            ) : (
+              'Picked fresh for you'
+            )}
+          </Animated.Text>
+        </View>
 
-          const cardScale = isFront
-            ? advance.interpolate({
-                inputRange: [0, 1],
-                outputRange: [1, 0.94],
-              })
-            : advance.interpolate({
-                inputRange: [0, 1],
-                outputRange: [baseScale, nextScale],
-              });
-
-          const opacity = isFront
-            ? advance.interpolate({
-                inputRange: [0, 0.65, 1],
-                outputRange: [1, 0.35, 0],
-              })
-            : depth === VISIBLE_DEPTH - 1
-              ? advance.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0.55, 0.78],
-                })
-              : 1;
-
-          const tintShade =
-            depth === 0
-              ? 'rgba(14, 14, 16, 0.56)'
-              : depth === 1
-                ? 'rgba(24, 24, 28, 0.72)'
-                : depth === 2
-                  ? 'rgba(18, 18, 22, 0.80)'
-                  : 'rgba(12, 12, 15, 0.86)';
-
-          return (
-            <Animated.View
-              key={`${slide.id}-${depth}`}
-              pointerEvents={isFront ? 'auto' : 'none'}
-              style={[
-                styles.card,
-                compact && styles.compactCard,
-                {
-                  height: cardHeight,
-                  opacity,
-                  transform: [{ translateY }, { scale: cardScale }],
-                  zIndex: VISIBLE_DEPTH - depth,
-                },
-              ]}
-            >
-              <Image
-                source={{ uri: slide.backdropUrl }}
-                contentFit="cover"
-                blurRadius={18}
-                style={StyleSheet.absoluteFill}
-              />
-              {isFront && (
-                <BlurView
-                  intensity={38}
-                  tint="dark"
-                  experimentalBlurMethod="dimezisBlurView"
-                  style={StyleSheet.absoluteFill}
-                />
-              )}
-              <LinearGradient
-                colors={[tintShade, 'rgba(10, 10, 12, 0.74)']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFill}
-              />
-
-              <View style={styles.row}>
-                <View
-                  style={[
-                    styles.coverWrap,
-                    { width: coverSize, height: coverSize },
-                    compact && styles.compactCoverWrap,
-                  ]}
-                >
-                  <Image
-                    source={{ uri: slide.artworkUrl }}
-                    contentFit="cover"
-                    style={styles.cover}
-                  />
-                </View>
-
-                <View style={styles.info}>
-                  <View style={styles.metaTop}>
-                    <Text style={[styles.eyebrow, compact && styles.compactEyebrow]}>
-                      TOP #{slide.rank}
-                    </Text>
-                    <Text
-                      numberOfLines={2}
-                      style={[styles.title, compact && styles.compactTitle]}
-                    >
-                      {slide.title}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      style={[styles.artist, compact && styles.compactArtist]}
-                    >
-                      {slide.artist}
-                    </Text>
-                  </View>
-
-                  {isFront && (
-                    <View style={styles.actions}>
-                      <PlayPill compact={compact} onPress={onPress} />
-                    </View>
-                  )}
-                </View>
-              </View>
-            </Animated.View>
-          );
-        })}
+        <Animated.View
+          style={[
+            styles.playWrap,
+            compact && styles.compactPlayWrap,
+            { borderRadius: fabRadius, transform: [{ scale }] },
+          ]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Play My Soundtrack"
+            onPress={onPress}
+            onPressIn={onPressIn}
+            onPressOut={onPressOut}
+            android_ripple={{ color: 'rgba(13, 13, 15, 0.22)', borderless: false, foreground: true }}
+            style={[styles.playButton, compact && styles.compactPlayButton]}
+          >
+            <Ionicons
+              name="play"
+              size={compact ? 22 : 25}
+              color="#0D0D0F"
+              style={styles.playGlyph}
+            />
+          </Pressable>
+        </Animated.View>
       </View>
     </View>
   );
@@ -371,120 +285,110 @@ const styles = StyleSheet.create({
     marginTop: 14,
     marginHorizontal: 16,
   },
-  deck: {
-    width: '100%',
-    position: 'relative',
+  rippleWrap: {
+    borderRadius: 24,
+    overflow: 'hidden',
+  },
+  compactRippleWrap: {
+    borderRadius: 20,
+  },
+  cardHovered: {
+    opacity: 0.94,
   },
   card: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    borderRadius: 20,
-    overflow: 'hidden',
-    backgroundColor: '#161618',
+    height: 222,
+    borderRadius: 24,
+    backgroundColor: '#141416',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
-    justifyContent: 'center',
-    padding: 16,
+    borderColor: 'rgba(255, 255, 255, 0.10)',
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+    elevation: 4,
     shadowColor: '#000',
-    shadowOpacity: 0.45,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8,
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
   },
   compactCard: {
+    height: 190,
+    borderRadius: 20,
+  },
+  artWrap: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    aspectRatio: 1,
+  },
+  artwork: {
+    width: '100%',
+    height: '100%',
+  },
+  content: {
+    width: '66%',
+    paddingLeft: 20,
+    paddingRight: 8,
+    paddingBottom: 24,
+    gap: 7,
+  },
+  title: {
+    color: '#FFFFFF',
+    fontSize: 28,
+    fontWeight: '300',
+    letterSpacing: -0.9,
+    lineHeight: 33,
+  },
+  titleBold: {
+    fontWeight: '800',
+  },
+  compactTitle: {
+    fontSize: 24,
+    lineHeight: 28,
+  },
+  subtitle: {
+    color: '#9A9AA4',
+    fontSize: 13.5,
+    lineHeight: 19,
+  },
+  artistNames: {
+    color: '#E4E4E9',
+    fontWeight: '500',
+  },
+  compactSubtitle: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 2,
+  },
+  playWrap: {
+    position: 'absolute',
+    right: 18,
+    bottom: 18,
     borderRadius: 18,
-    padding: 14,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-  },
-  coverWrap: {
-    borderRadius: 14,
     overflow: 'hidden',
-    backgroundColor: '#242426',
     shadowColor: '#000',
     shadowOpacity: 0.4,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
-    elevation: 5,
+    elevation: 6,
   },
-  compactCoverWrap: {
-    borderRadius: 12,
+  compactPlayWrap: {
+    right: 14,
+    bottom: 14,
+    borderRadius: 16,
   },
-  cover: {
-    width: '100%',
-    height: '100%',
-  },
-  info: {
-    flex: 1,
-    height: '100%',
-    justifyContent: 'space-between',
-    paddingVertical: 2,
-  },
-  metaTop: {
-    gap: 3,
-  },
-  eyebrow: {
-    color: 'rgba(255, 255, 255, 0.62)',
-    fontSize: 10.5,
-    fontWeight: '700',
-    letterSpacing: 1.0,
-  },
-  compactEyebrow: {
-    fontSize: 9.5,
-  },
-  title: {
-    color: '#FFFFFF',
-    fontSize: 18.5,
-    fontWeight: '700',
-    lineHeight: 22,
-    letterSpacing: -0.35,
-  },
-  compactTitle: {
-    fontSize: 16.5,
-    lineHeight: 20,
-  },
-  artist: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 13.5,
-    fontWeight: '400',
-  },
-  compactArtist: {
-    fontSize: 12.5,
-  },
-  actions: {
-    flexDirection: 'row',
+  playButton: {
+    width: 56,
+    height: 56,
+    backgroundColor: '#B8F22E',
     alignItems: 'center',
-    marginTop: 6,
-  },
-  playOuter: {
+    justifyContent: 'center',
     overflow: 'hidden',
   },
-  playPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 15,
-    paddingVertical: 7,
-  },
-  compactPlayPill: {
-    paddingHorizontal: 13,
-    paddingVertical: 6,
+  compactPlayButton: {
+    width: 48,
+    height: 48,
   },
   playGlyph: {
-    marginLeft: 1,
-  },
-  playText: {
-    color: '#0A0A0C',
-    fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: -0.1,
-  },
-  compactPlayText: {
-    fontSize: 12,
+    marginLeft: 2,
   },
 });
