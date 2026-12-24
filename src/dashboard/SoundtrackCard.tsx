@@ -120,8 +120,6 @@ export default function SoundtrackCard({
   const onSlidesLoadedRef = useRef(onSlidesLoaded);
   onSlidesLoadedRef.current = onSlidesLoaded;
   const currentStep = useRef(0);
-  const scale = useRef(new Animated.Value(1)).current;
-  const morph = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -242,45 +240,6 @@ export default function SoundtrackCard({
     };
   }, [slides.length, progress]);
 
-  function onPressIn() {
-    Animated.parallel([
-      Animated.spring(scale, {
-        toValue: 0.93,
-        speed: 32,
-        bounciness: 0,
-        useNativeDriver: false,
-      }),
-      Animated.spring(morph, {
-        toValue: 1,
-        speed: 28,
-        bounciness: 4,
-        useNativeDriver: false,
-      }),
-    ]).start();
-  }
-
-  function onPressOut() {
-    Animated.parallel([
-      Animated.spring(scale, {
-        toValue: 1,
-        speed: 20,
-        bounciness: 7,
-        useNativeDriver: false,
-      }),
-      Animated.spring(morph, {
-        toValue: 0,
-        speed: 18,
-        bounciness: 6,
-        useNativeDriver: false,
-      }),
-    ]).start();
-  }
-
-  const fabRadius = morph.interpolate({
-    inputRange: [0, 1],
-    outputRange: compact ? [16, 24] : [18, 28],
-  });
-
   const total = slides.length;
 
   return (
@@ -399,20 +358,17 @@ export default function SoundtrackCard({
             </View>
           </View>
 
-          <Animated.View
+          <View
             style={[
               styles.playWrap,
               compact && styles.compactPlayWrap,
-              { borderRadius: fabRadius, transform: [{ scale }] },
             ]}
           >
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Play My Soundtrack"
               onPress={onPress}
-              onPressIn={onPressIn}
-              onPressOut={onPressOut}
-              android_ripple={{ color: 'rgba(13, 13, 15, 0.22)', borderless: false, foreground: true }}
+              android_ripple={{ color: 'rgba(13, 13, 15, 0.18)', borderless: false, foreground: true }}
               style={[styles.playButton, compact && styles.compactPlayButton]}
             >
               <Ionicons
@@ -422,7 +378,7 @@ export default function SoundtrackCard({
                 style={styles.playGlyph}
               />
             </Pressable>
-          </Animated.View>
+          </View>
         </View>
       </View>
     </View>

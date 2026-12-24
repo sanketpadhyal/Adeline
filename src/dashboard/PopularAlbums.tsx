@@ -1,7 +1,6 @@
 import { Image } from 'expo-image';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  Animated,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -48,73 +47,22 @@ function AlbumCard({
   compact: boolean;
   onPress?: () => void;
 }) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const morph = useRef(new Animated.Value(0)).current;
-
-  function onPressIn() {
-    Animated.parallel([
-      Animated.spring(scale, {
-        toValue: 0.96,
-        speed: 32,
-        bounciness: 0,
-        useNativeDriver: false,
-      }),
-      Animated.spring(morph, {
-        toValue: 1,
-        speed: 28,
-        bounciness: 4,
-        useNativeDriver: false,
-      }),
-    ]).start();
-  }
-
-  function onPressOut() {
-    Animated.parallel([
-      Animated.spring(scale, {
-        toValue: 1,
-        speed: 20,
-        bounciness: 6,
-        useNativeDriver: false,
-      }),
-      Animated.spring(morph, {
-        toValue: 0,
-        speed: 18,
-        bounciness: 5,
-        useNativeDriver: false,
-      }),
-    ]).start();
-  }
-
-  const cardRadius = morph.interpolate({
-    inputRange: [0, 1],
-    outputRange: compact ? [14, 22] : [16, 26],
-  });
-
   const coverSize = compact ? 136 : 156;
 
   return (
-    <Animated.View
+    <View
       style={[
         styles.cardOuter,
-        {
-          width: coverSize + 12,
-          borderRadius: cardRadius,
-          transform: [{ scale }],
-        },
+        compact && styles.compactCardOuter,
+        { width: coverSize + 12 },
       ]}
     >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${album.kindLabel}: ${album.title} by ${album.artistName}`}
         onPress={onPress}
-        onPressIn={onPressIn}
-        onPressOut={onPressOut}
-        android_ripple={{ color: 'rgba(184, 242, 46, 0.16)', borderless: false, foreground: true }}
-        style={({ pressed }) => [
-          styles.card,
-          compact && styles.compactCard,
-          pressed && styles.cardPressed,
-        ]}
+        android_ripple={{ color: 'rgba(255, 255, 255, 0.12)', borderless: false, foreground: true }}
+        style={[styles.card, compact && styles.compactCard]}
       >
         <View style={[styles.coverWrap, { width: coverSize, height: coverSize }]}>
           <Image
@@ -134,7 +82,7 @@ function AlbumCard({
           </Text>
         </View>
       </Pressable>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -264,7 +212,11 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   cardOuter: {
+    borderRadius: 16,
     overflow: 'hidden',
+  },
+  compactCardOuter: {
+    borderRadius: 14,
   },
   card: {
     padding: 6,
@@ -274,9 +226,6 @@ const styles = StyleSheet.create({
   compactCard: {
     padding: 5,
     paddingBottom: 8,
-  },
-  cardPressed: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
   },
   coverWrap: {
     borderRadius: 12,

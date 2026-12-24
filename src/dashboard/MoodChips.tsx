@@ -1,6 +1,5 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
-  Animated,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -48,57 +47,12 @@ function MoodChip({
   compact: boolean;
   onPress: () => void;
 }) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const morph = useRef(new Animated.Value(0)).current;
-
-  function handlePressIn() {
-    Animated.parallel([
-      Animated.spring(scale, {
-        toValue: 0.94,
-        speed: 32,
-        bounciness: 0,
-        useNativeDriver: false,
-      }),
-      Animated.spring(morph, {
-        toValue: 1,
-        speed: 28,
-        bounciness: 4,
-        useNativeDriver: false,
-      }),
-    ]).start();
-  }
-
-  function handlePressOut() {
-    Animated.parallel([
-      Animated.spring(scale, {
-        toValue: 1,
-        speed: 22,
-        bounciness: 6,
-        useNativeDriver: false,
-      }),
-      Animated.spring(morph, {
-        toValue: 0,
-        speed: 18,
-        bounciness: 5,
-        useNativeDriver: false,
-      }),
-    ]).start();
-  }
-
-  const chipRadius = morph.interpolate({
-    inputRange: [0, 1],
-    outputRange: selected ? [11, 8] : [compact ? 17 : 18, 9],
-  });
-
   return (
-    <Animated.View
+    <View
       style={[
         styles.chipOuter,
+        compact && styles.compactChipOuter,
         selected && styles.selectedChipOuter,
-        {
-          borderRadius: chipRadius,
-          transform: [{ scale }],
-        },
       ]}
     >
       <Pressable
@@ -106,17 +60,14 @@ function MoodChip({
         accessibilityState={{ selected }}
         accessibilityLabel={mood.label}
         onPress={onPress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
         android_ripple={{
-          color: selected ? 'rgba(19, 19, 19, 0.20)' : 'rgba(184, 242, 46, 0.16)',
+          color: selected ? 'rgba(10, 10, 10, 0.16)' : 'rgba(255, 255, 255, 0.16)',
           borderless: false,
           foreground: true,
         }}
-        style={({ pressed }) => [
+        style={[
           styles.chip,
           compact && styles.compactChip,
-          pressed && !selected && styles.hoveredChip,
           selected && styles.selectedChip,
         ]}
       >
@@ -131,7 +82,7 @@ function MoodChip({
           {mood.label}
         </Text>
       </Pressable>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -194,11 +145,16 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chipOuter: {
+    borderRadius: 18,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.12)',
   },
+  compactChipOuter: {
+    borderRadius: 17,
+  },
   selectedChipOuter: {
+    borderRadius: 11,
     borderColor: '#FFFFFF',
   },
   chip: {
@@ -207,9 +163,6 @@ const styles = StyleSheet.create({
     height: 36,
     paddingHorizontal: 18,
     backgroundColor: 'rgba(255, 255, 255, 0.09)',
-  },
-  hoveredChip: {
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
   },
   compactChip: {
     height: 33,

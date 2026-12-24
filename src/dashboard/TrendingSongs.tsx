@@ -1,8 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  Animated,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -60,70 +59,14 @@ function TrendingSongRow({
   onPress?: () => void;
   onPressOptions?: () => void;
 }) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const morph = useRef(new Animated.Value(0)).current;
-
-  function onPressIn() {
-    Animated.parallel([
-      Animated.spring(scale, {
-        toValue: 0.98,
-        speed: 32,
-        bounciness: 0,
-        useNativeDriver: false,
-      }),
-      Animated.spring(morph, {
-        toValue: 1,
-        speed: 28,
-        bounciness: 4,
-        useNativeDriver: false,
-      }),
-    ]).start();
-  }
-
-  function onPressOut() {
-    Animated.parallel([
-      Animated.spring(scale, {
-        toValue: 1,
-        speed: 20,
-        bounciness: 6,
-        useNativeDriver: false,
-      }),
-      Animated.spring(morph, {
-        toValue: 0,
-        speed: 18,
-        bounciness: 5,
-        useNativeDriver: false,
-      }),
-    ]).start();
-  }
-
-  const rowRadius = morph.interpolate({
-    inputRange: [0, 1],
-    outputRange: [8, 16],
-  });
-
   return (
-    <Animated.View
-      style={[
-        styles.songRowOuter,
-        {
-          borderRadius: rowRadius,
-          transform: [{ scale }],
-        },
-      ]}
-    >
+    <View style={styles.songRowOuter}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Play ${song.name} by ${song.artistName}`}
         onPress={onPress}
-        onPressIn={onPressIn}
-        onPressOut={onPressOut}
         android_ripple={{ color: 'rgba(255, 255, 255, 0.12)', borderless: false, foreground: true }}
-        style={({ pressed }) => [
-          styles.songRow,
-          compact && styles.compactSongRow,
-          pressed && styles.songPressed,
-        ]}
+        style={[styles.songRow, compact && styles.compactSongRow]}
       >
         <View style={[styles.coverWrap, compact && styles.compactCoverWrap]}>
           <Image
@@ -158,7 +101,7 @@ function TrendingSongRow({
           />
         </Pressable>
       </Pressable>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -244,10 +187,7 @@ export default function TrendingSongs({
           accessibilityLabel="Play all trending songs"
           onPress={() => onPlayAll?.(songs)}
           android_ripple={{ color: 'rgba(255, 255, 255, 0.16)', borderless: false, foreground: true }}
-          style={({ pressed }) => [
-            styles.playAllButton,
-            pressed && styles.playAllPressed,
-          ]}
+          style={styles.playAllButton}
         >
           <Text style={styles.playAllLabel}>Play all</Text>
         </Pressable>
@@ -312,9 +252,6 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     overflow: 'hidden',
   },
-  playAllPressed: {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-  },
   playAllLabel: {
     color: '#FFFFFF',
     fontSize: 12.5,
@@ -327,6 +264,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   songRowOuter: {
+    borderRadius: 8,
     overflow: 'hidden',
   },
   songRow: {
@@ -340,9 +278,6 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 2,
     paddingRight: 2,
-  },
-  songPressed: {
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
   },
   coverWrap: {
     width: 58,
