@@ -1,8 +1,8 @@
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, type GestureResponderEvent, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, type GestureResponderEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
 import AmbientBackground from './AmbientBackground';
@@ -56,16 +56,16 @@ export default function DashboardScreen({
   const touchStartYRef = useRef(0);
   const touchStartXRef = useRef(0);
   const canDragLoaderRef = useRef(false);
+  const dragProgressRef = useRef(0);
   const refreshingRef = useRef(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const retractTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blurTargetRef = useRef<ComponentRef<typeof BlurTargetView> | null>(null);
 
   useEffect(() => {
     refreshingRef.current = false;
+    dragProgressRef.current = 0;
     return () => {
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
-      if (retractTimerRef.current) clearTimeout(retractTimerRef.current);
       refreshingRef.current = false;
     };
   }, []);
@@ -106,6 +106,7 @@ export default function DashboardScreen({
   function handleTouchStart(event: GestureResponderEvent) {
     touchStartYRef.current = event.nativeEvent.pageY;
     touchStartXRef.current = event.nativeEvent.pageX;
+    dragProgressRef.current = 0;
     canDragLoaderRef.current = scrollOffsetRef.current <= 8 && !refreshingRef.current;
   }
 
@@ -113,67 +114,63 @@ export default function DashboardScreen({
     if (!canDragLoaderRef.current || refreshingRef.current) return;
     if (scrollOffsetRef.current > 8) {
       canDragLoaderRef.current = false;
+      dragProgressRef.current = 0;
       loaderAnim.setValue(0);
       return;
     }
     const dy = event.nativeEvent.pageY - touchStartYRef.current;
     const dx = event.nativeEvent.pageX - touchStartXRef.current;
     if (dy <= 4 || Math.abs(dy) < Math.abs(dx)) {
-      loaderAnim.setValue(0);
+      if (dragProgressRef.current !== 0) {
+        dragProgressRef.current = 0;
+        loaderAnim.setValue(0);
+      }
       return;
     }
-    const progress = Math.min(1, (dy - 4) / 145);
+    const progress = Math.min(1, 1 - Math.exp(-(dy - 4) / 145));
+    dragProgressRef.current = progress;
     loaderAnim.setValue(progress);
   }
 
   function handleTouchEnd() {
+    const reached = dragProgressRef.current;
     canDragLoaderRef.current = false;
+    dragProgressRef.current = 0;
     if (refreshingRef.current) return;
-    if (retractTimerRef.current) clearTimeout(retractTimerRef.current);
-    retractTimerRef.current = setTimeout(() => {
-      retractTimerRef.current = null;
-      if (refreshingRef.current) return;
+
+    if (reached >= 0.62) {
+      refreshingRef.current = true;
+      setRefreshing(true);
+      setRefreshKey(prev => prev + 1);
+      loaderAnim.stopAnimation();
       Animated.timing(loaderAnim, {
-        toValue: 0,
-        duration: 300,
+        toValue: 1,
+        duration: 220,
         easing: Easing.bezier(0.22, 1, 0.36, 1),
         useNativeDriver: true,
       }).start();
-    }, 60);
-  }
-
-  const handleRefresh = useCallback(() => {
-    if (retractTimerRef.current) {
-      clearTimeout(retractTimerRef.current);
-      retractTimerRef.current = null;
-    }
-    if (refreshingRef.current) return;
-    refreshingRef.current = true;
-    canDragLoaderRef.current = false;
-    setRefreshing(true);
-    setRefreshKey(prev => prev + 1);
-    loaderAnim.stopAnimation();
-    Animated.timing(loaderAnim, {
-      toValue: 1,
-      duration: 240,
-      easing: Easing.bezier(0.22, 1, 0.36, 1),
-      useNativeDriver: true,
-    }).start();
-
-    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
-    refreshTimerRef.current = setTimeout(() => {
-      refreshTimerRef.current = null;
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(() => {
+        refreshTimerRef.current = null;
+        Animated.timing(loaderAnim, {
+          toValue: 0,
+          duration: 420,
+          easing: Easing.bezier(0.22, 1, 0.36, 1),
+          useNativeDriver: true,
+        }).start(() => {
+          refreshingRef.current = false;
+          setRefreshing(false);
+        });
+      }, 1250);
+    } else if (reached > 0) {
       Animated.timing(loaderAnim, {
         toValue: 0,
-        duration: 420,
+        duration: 280,
         easing: Easing.bezier(0.22, 1, 0.36, 1),
         useNativeDriver: true,
-      }).start(() => {
-        refreshingRef.current = false;
-        setRefreshing(false);
-      });
-    }, 1250);
-  }, [loaderAnim]);
+      }).start();
+    }
+  }
 
   const pinnedTranslateY = scrollY.interpolate({
     inputRange: [0, headerHeight],
@@ -319,36 +316,29 @@ export default function DashboardScreen({
             {activeTab !== 'home' && headerNode}
             <Animated.View style={[styles.tabContent, { opacity: tabFade, transform: [{ translateY: tabFade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
               {activeTab === 'home' ? (
-                <Animated.ScrollView
-                  showsVerticalScrollIndicator={false}
-                  overScrollMode="never"
-                  bounces={false}
-                  scrollEventThrottle={16}
+                <View
+                  style={styles.tabContent}
                   onTouchStart={handleTouchStart}
                   onTouchMove={handleTouchMove}
                   onTouchEnd={handleTouchEnd}
                   onTouchCancel={handleTouchEnd}
-                  refreshControl={
-                    <RefreshControl
-                      refreshing={refreshing}
-                      onRefresh={handleRefresh}
-                      progressViewOffset={-1000}
-                      colors={['transparent']}
-                      progressBackgroundColor="transparent"
-                      tintColor="transparent"
-                    />
-                  }
-                  onScroll={Animated.event(
-                    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-                    {
-                      useNativeDriver: true,
-                      listener: (event: { nativeEvent: { contentOffset: { y: number } } }) => {
-                        scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
-                      },
-                    },
-                  )}
-                  contentContainerStyle={styles.homeScroll}
                 >
+                  <Animated.ScrollView
+                    showsVerticalScrollIndicator={false}
+                    overScrollMode="never"
+                    bounces={false}
+                    scrollEventThrottle={16}
+                    onScroll={Animated.event(
+                      [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+                      {
+                        useNativeDriver: true,
+                        listener: (event: { nativeEvent: { contentOffset: { y: number } } }) => {
+                          scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
+                        },
+                      },
+                    )}
+                    contentContainerStyle={styles.homeScroll}
+                  >
                   <View style={{ height: headerHeight }}>{headerNode}</View>
                   <View style={{ height: chipsHeight }} />
                   <Animated.View style={searchAnimStyle}>
@@ -404,6 +394,7 @@ export default function DashboardScreen({
                     )}
                   </Animated.View>
                 </Animated.ScrollView>
+                </View>
               ) : (
                 <View style={styles.emptyTab}>
                   <Text style={styles.emptyTabTitle}>
