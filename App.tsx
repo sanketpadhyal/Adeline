@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { observeSession } from './src/auth/firebase/google';
+import { getProfilePhoto, observeSession } from './src/auth/firebase/google';
 import { MD3DarkTheme, PaperProvider } from 'react-native-paper';
 import AuthScreen from './src/auth/AuthScreen';
 import DashboardScreen from './src/dashboard/DashboardScreen';
@@ -27,7 +27,7 @@ export default function App() {
   return (
     <PaperProvider theme={theme}>
       {isGuest || signedIn ? (
-        <DashboardScreen />
+        <DashboardScreen profilePhoto={signedIn ? getProfilePhoto() : null} />
       ) : (
         <AuthScreen onContinueAsGuest={() => setIsGuest(true)} />
       )}

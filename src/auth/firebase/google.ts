@@ -2,6 +2,10 @@ export function observeSession(update: (signedIn: boolean) => void, _onSyncError
   update(false);
 }
 
-export async function signInWithGoogle() {
+export function getProfilePhoto() {
+  return null;
+}
+
+export async function signInWithGoogle(_onStage: (stage: string) => void) {
   return 'unavailable' as const;
 }

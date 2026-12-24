@@ -24,6 +24,10 @@ export function observeSession(update: (signedIn: boolean) => void, onSyncError:
   });
 }
 
+export function getProfilePhoto() {
+  return getAuth().currentUser?.photoURL ?? null;
+}
+
 export async function signInWithGoogle(onStage: (stage: string) => void) {
   if (!webClientId) return 'unavailable' as const;
 
