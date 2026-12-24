@@ -1,4 +1,5 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Loader from './Loader';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
@@ -18,6 +19,8 @@ type Props = {
 };
 
 export default function SignInOptions({ split, compact, pending, onGoogle }: Props) {
+  const [hovered, setHovered] = useState(false);
+
   return (
     <View style={[styles.options, split && styles.column, compact && styles.compact]}>
       <View style={styles.benefits}>
@@ -34,7 +37,14 @@ export default function SignInOptions({ split, compact, pending, onGoogle }: Pro
         accessibilityState={{ busy: pending === 'google' }}
         disabled={pending !== null}
         onPress={onGoogle}
-        style={({ pressed }) => [styles.googleButton, pressed && styles.pressed]}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        android_ripple={{ color: 'rgba(0,0,0,0.10)', foreground: true }}
+        style={({ pressed }) => [
+          styles.googleButton,
+          hovered && !pending && styles.hovered,
+          pressed && Platform.OS !== 'android' && styles.pressed,
+        ]}
       >
         {pending === 'google' ? <Loader light size={32} /> : (
           <>
@@ -69,6 +79,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   googleButton: {
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -119,7 +130,10 @@ const styles = StyleSheet.create({
     color: '#75AFFF',
     fontWeight: '600',
   },
+  hovered: {
+    backgroundColor: '#E4E6E6',
+  },
   pressed: {
-    opacity: 0.75,
+    backgroundColor: '#DFE1E1',
   },
 });
