@@ -94,6 +94,7 @@ function MoodChip({
     <Animated.View
       style={[
         styles.chipOuter,
+        selected && styles.selectedChipOuter,
         {
           borderRadius: chipRadius,
           transform: [{ scale }],
@@ -197,6 +198,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.12)',
   },
+  selectedChipOuter: {
+    borderColor: '#FFFFFF',
+  },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -212,7 +216,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
   },
   selectedChip: {
-    backgroundColor: '#B8F22E',
+    backgroundColor: '#FFFFFF',
   },
   label: {
     color: '#F2F2F2',
@@ -224,7 +228,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   selectedLabel: {
-    color: '#131313',
-    fontWeight: '600',
+    color: '#0A0A0A',
+    fontWeight: '700',
   },
 });
