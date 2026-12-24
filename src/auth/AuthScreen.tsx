@@ -23,11 +23,14 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
         </Text>
         <MusicArtwork />
         <View style={styles.welcome}>
-          <Text accessibilityRole="header" style={[styles.welcomeTitle, { color: colors.onSurface }]}>
-            Welcome to <Text style={styles.welcomeWordmark}>the <Text style={styles.name}>adeline</Text></Text>
-          </Text>
+          <View accessible accessibilityRole="header" accessibilityLabel="Welcome to the adeline" style={styles.welcomeHeading}>
+            <Text style={[styles.welcomeIntro, { color: colors.onSurfaceVariant }]}>Welcome to</Text>
+            <Text style={[styles.welcomeTitle, { color: colors.onSurface }]}>
+              the <Text style={styles.name}>adeline</Text>
+            </Text>
+          </View>
           <Text style={[styles.welcomeBody, { color: colors.onSurfaceVariant }]}>
-            Discover what’s trending and find your next favorite.
+            Find your next favorite song.
           </Text>
         </View>
         <SignInOptions />
@@ -87,18 +90,25 @@ const styles = StyleSheet.create({
     paddingVertical: 24,
     gap: 10,
   },
-  welcomeTitle: {
-    fontSize: 32,
-    fontWeight: '700',
-    letterSpacing: -1.5,
+  welcomeHeading: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  welcomeIntro: {
+    fontSize: 15,
+    fontWeight: '500',
     textAlign: 'center',
   },
-  welcomeWordmark: {
+  welcomeTitle: {
+    fontSize: 44,
     fontWeight: '300',
+    letterSpacing: -1.8,
+    textAlign: 'center',
+    includeFontPadding: false,
   },
   welcomeBody: {
-    fontSize: 16,
-    lineHeight: 23,
+    fontSize: 15,
+    lineHeight: 22,
     textAlign: 'center',
   },
   guestFooter: {
