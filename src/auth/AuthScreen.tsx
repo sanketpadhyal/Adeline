@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -29,7 +30,7 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
           onPress={onContinueAsGuest}
           style={({ pressed }) => [styles.guestButton, pressed && styles.pressed]}
         >
-          <Ionicons name="headset-outline" size={20} color={colors.onSurfaceVariant} />
+          <MaterialIcons name="account-circle" size={22} color={colors.onSurfaceVariant} />
           <Text style={[styles.guestLabel, { color: colors.onSurface }]}>Continue as guest</Text>
           <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
         </Pressable>
