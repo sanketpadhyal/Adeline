@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Searchbar } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
@@ -30,6 +30,13 @@ export default function DashboardScreen({
   const searchProgress = useRef(new Animated.Value(0)).current;
   const navProgress = useRef(new Animated.Value(0)).current;
   const tabFade = useRef(new Animated.Value(1)).current;
+  const scrollY = useRef(new Animated.Value(0)).current;
+
+  const headerScrimOpacity = scrollY.interpolate({
+    inputRange: [0, 90],
+    outputRange: [0, 0.9],
+    extrapolate: 'clamp',
+  });
 
   useEffect(() => {
     tabFade.setValue(0);
@@ -93,7 +100,11 @@ export default function DashboardScreen({
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      <AmbientBackground />
+      <AmbientBackground scrollY={scrollY} />
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.headerScrim, { opacity: headerScrimOpacity }]}
+      />
       <View style={styles.container}>
       <Animated.View style={[styles.header, compact && styles.compactHeader, headerAnimStyle]}>
         <View style={styles.brand}>
@@ -152,8 +163,13 @@ export default function DashboardScreen({
       </Animated.View>
       <Animated.View style={[styles.tabContent, { opacity: tabFade, transform: [{ translateY: tabFade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
         {activeTab === 'home' ? (
-          <ScrollView
+          <Animated.ScrollView
             showsVerticalScrollIndicator={false}
+            scrollEventThrottle={16}
+            onScroll={Animated.event(
+              [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+              { useNativeDriver: true },
+            )}
             contentContainerStyle={styles.homeScroll}
           >
             <Animated.View style={[styles.searchRow, compact && styles.compactSearchRow, searchAnimStyle]}>
@@ -197,7 +213,7 @@ export default function DashboardScreen({
               <TrendingSongs compact={compact} />
               <PopularAlbums compact={compact} />
             </Animated.View>
-          </ScrollView>
+          </Animated.ScrollView>
         ) : (
           <View style={styles.emptyTab}>
             <Text style={styles.emptyTabTitle}>
@@ -234,7 +250,15 @@ export default function DashboardScreen({
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#131313',
+    backgroundColor: '#030303',
+  },
+  headerScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 110,
+    backgroundColor: '#030303',
   },
   container: {
     flex: 1,

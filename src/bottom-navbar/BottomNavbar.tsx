@@ -208,7 +208,7 @@ export default function BottomNavbar({
     <View style={styles.wrapper} pointerEvents="box-none">
       <LinearGradient
         pointerEvents="none"
-        colors={['rgba(19, 19, 19, 0)', 'rgba(19, 19, 19, 0.45)', 'rgba(19, 19, 19, 0.82)']}
+        colors={['rgba(3, 3, 3, 0)', 'rgba(3, 3, 3, 0.45)', 'rgba(3, 3, 3, 0.85)']}
         locations={[0, 0.55, 1]}
         style={styles.topFeather}
       />
@@ -220,7 +220,7 @@ export default function BottomNavbar({
       >
         <LinearGradient
           pointerEvents="none"
-          colors={['rgba(19, 19, 19, 0.72)', 'rgba(19, 19, 19, 0.90)', 'rgba(15, 15, 17, 0.96)']}
+          colors={['rgba(3, 3, 3, 0.72)', 'rgba(3, 3, 3, 0.92)', 'rgba(3, 3, 3, 0.97)']}
           locations={[0, 0.45, 1]}
           style={StyleSheet.absoluteFill}
         />
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     overflow: 'hidden',
-    backgroundColor: 'rgba(19, 19, 19, 0.68)',
+    backgroundColor: 'rgba(3, 3, 3, 0.72)',
     paddingHorizontal: 14,
     paddingTop: 8,
   },
