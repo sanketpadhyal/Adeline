@@ -50,6 +50,6 @@ const styles = StyleSheet.create({
   profilePhoto: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#292929' },
   wordmark: { color: '#F2F2F2', fontSize: 25, fontWeight: '300', letterSpacing: -0.8 },
   name: { fontWeight: '800' },
-  search: { marginTop: 20, marginHorizontal: 20, height: 52, borderRadius: 16, backgroundColor: '#242424' },
-  searchInput: { color: '#F3F3F3', fontSize: 15 },
+  search: { marginTop: 20, marginHorizontal: 22, height: 52, minHeight: 52, borderRadius: 16, backgroundColor: '#242424', alignItems: 'center' },
+  searchInput: { color: '#F3F3F3', fontSize: 15, minHeight: 0, paddingVertical: 0, includeFontPadding: false },
 });
