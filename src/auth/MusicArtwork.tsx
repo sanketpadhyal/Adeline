@@ -5,18 +5,16 @@ import { Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } fro
 const chartUrl = 'https://rss.marketingtools.apple.com/api/v2/in/music/most-played/10/albums.json';
 
 const positions = [
-  { offset: -1.16, scale: 0.56, angle: '48deg', opacity: 0, depth: 0 },
-  { offset: -0.91, scale: 0.56, angle: '42deg', opacity: 0.48, depth: 1 },
-  { offset: -0.67, scale: 0.8, angle: '34deg', opacity: 0.92, depth: 2 },
-  { offset: 0, scale: 1, angle: '0deg', opacity: 1, depth: 4 },
-  { offset: 0.67, scale: 0.8, angle: '-34deg', opacity: 0.92, depth: 3 },
-  { offset: 0.91, scale: 0.56, angle: '-42deg', opacity: 0.48, depth: 1 },
-  { offset: 1.16, scale: 0.56, angle: '-48deg', opacity: 0, depth: 0 },
+  { offset: -1.48, scale: 0.54, angle: '48deg', opacity: 0 },
+  { offset: -0.92, scale: 0.73, angle: '36deg', opacity: 0.92 },
+  { offset: 0, scale: 1, angle: '0deg', opacity: 1 },
+  { offset: 0.92, scale: 0.73, angle: '-36deg', opacity: 0.92 },
+  { offset: 1.48, scale: 0.54, angle: '-48deg', opacity: 0 },
 ] as const;
 
 export default function MusicArtwork() {
   const { width, height } = useWindowDimensions();
-  const size = Math.min(width * 0.42, height * 0.4, 224);
+  const size = Math.min(width * 0.39, height * 0.4, 224);
   const [covers, setCovers] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [index, setIndex] = useState(0);
@@ -108,7 +106,7 @@ export default function MusicArtwork() {
         <View style={styles.cards}>
           {covers.length > 0 && positions.slice(1).map((position, slot) => {
             const next = positions[slot];
-            const ordinal = index + slot - 2;
+            const ordinal = index + slot - 1;
             const cover = covers[((ordinal % covers.length) + covers.length) % covers.length];
             const range = { inputRange: [index, index + 1], extrapolate: 'clamp' as const };
 
@@ -120,7 +118,6 @@ export default function MusicArtwork() {
                   {
                     width: size,
                     height: size,
-                    zIndex: position.depth,
                     opacity: slide.interpolate({ ...range, outputRange: [position.opacity, next.opacity] }),
                     transform: [
                       { translateX: slide.interpolate({ ...range, outputRange: [position.offset * size, next.offset * size] }) },
