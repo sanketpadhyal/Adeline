@@ -24,7 +24,7 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
         <MusicArtwork />
         <View style={styles.welcome}>
           <Text accessibilityRole="header" style={[styles.welcomeTitle, { color: colors.onSurface }]}>
-            Welcome to adeline
+            Welcome to <Text style={styles.welcomeWordmark}>the <Text style={styles.name}>adeline</Text></Text>
           </Text>
           <Text style={[styles.welcomeBody, { color: colors.onSurfaceVariant }]}>
             Discover what’s trending and find your next favorite.
@@ -88,10 +88,13 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   welcomeTitle: {
-    fontSize: 36,
+    fontSize: 32,
     fontWeight: '700',
     letterSpacing: -1.5,
     textAlign: 'center',
+  },
+  welcomeWordmark: {
+    fontWeight: '300',
   },
   welcomeBody: {
     fontSize: 16,
