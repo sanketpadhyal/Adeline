@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurView, type BlurTargetView } from 'expo-blur';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentRef, type RefObject, useEffect, useRef } from 'react';
 import {
   Animated,
@@ -207,14 +208,26 @@ export default function BottomNavbar({
 
   return (
     <View style={styles.wrapper} pointerEvents="box-none">
+      <LinearGradient
+        pointerEvents="none"
+        colors={['rgba(3, 3, 3, 0)', 'rgba(3, 3, 3, 0.48)', 'rgba(3, 3, 3, 0.85)']}
+        locations={[0, 0.55, 1]}
+        style={styles.topFeather}
+      />
       <BlurView
         blurTarget={blurTarget}
         blurMethod="dimezisBlurView"
         intensity={24}
         blurReductionFactor={1}
-        tint="systemUltraThinMaterialDark"
+        tint="dark"
         style={[styles.outer, { paddingBottom: bottomPadding }]}
       >
+        <LinearGradient
+          pointerEvents="none"
+          colors={['rgba(3, 3, 3, 0.72)', 'rgba(3, 3, 3, 0.92)', 'rgba(3, 3, 3, 0.97)']}
+          locations={[0, 0.45, 1]}
+          style={StyleSheet.absoluteFill}
+        />
         <View style={[styles.bar, compact && styles.compactBar]}>
           {TABS.map(tab => (
             <NavItem
@@ -237,13 +250,17 @@ const styles = StyleSheet.create({
   wrapper: {
     width: '100%',
   },
+  topFeather: {
+    width: '100%',
+    height: 36,
+  },
   outer: {
     width: '100%',
     alignItems: 'center',
     overflow: 'hidden',
-    backgroundColor: 'transparent',
+    backgroundColor: 'rgba(3, 3, 3, 0.72)',
     paddingHorizontal: 14,
-    paddingTop: 10,
+    paddingTop: 8,
   },
   bar: {
     width: '100%',
