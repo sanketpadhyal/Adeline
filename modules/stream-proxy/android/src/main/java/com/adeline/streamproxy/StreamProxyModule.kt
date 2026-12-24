@@ -32,19 +32,21 @@ class StreamProxyModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("StreamProxy")
 
-    OnCreate {
-      executor.execute {
-        try {
-          minter.getPoToken("dQw4w9WgXcQ")
-        } catch (_: Exception) {
-        }
-      }
-    }
-
     AsyncFunction("getPoToken") { videoId: String ->
       val bundle = minter.getPoToken(videoId) ?: return@AsyncFunction null
       mapOf(
-        "poToken" to bundle.poToken,
+        "playerToken" to bundle.playerToken,
+        "videoToken" to bundle.videoToken,
+        "visitorData" to bundle.visitorData,
+        "userAgent" to bundle.userAgent,
+      )
+    }
+
+    Function("peekPoToken") { videoId: String ->
+      val bundle = minter.peekCachedPoToken(videoId) ?: return@Function null
+      mapOf(
+        "playerToken" to bundle.playerToken,
+        "videoToken" to bundle.videoToken,
         "visitorData" to bundle.visitorData,
         "userAgent" to bundle.userAgent,
       )
@@ -171,11 +173,15 @@ class StreamProxyModule : Module() {
     end: Long,
     out: OutputStream,
   ) {
-    val chunkSize = 524288L
+    val firstChunkSize = 65536L
+    val steadyChunkSize = 524288L
     val buffer = ByteArray(32768)
     var pos = start
+    var isFirst = true
 
     while (pos <= end) {
+      val chunkSize = if (isFirst) firstChunkSize else steadyChunkSize
+      isFirst = false
       val chunkEnd = minOf(pos + chunkSize - 1L, end)
       val conn = (URL(entry.url).openConnection() as HttpURLConnection).apply {
         connectTimeout = 8000
@@ -185,7 +191,10 @@ class StreamProxyModule : Module() {
       }
       try {
         val code = conn.responseCode
-        if (code !in 200..299) break
+        if (code !in 200..299) {
+          android.util.Log.w("StreamProxy", "Upstream HTTP $code pos=$pos-$chunkEnd")
+          break
+        }
         conn.inputStream.use { input ->
           while (true) {
             val read = input.read(buffer)

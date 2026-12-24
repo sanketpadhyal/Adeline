@@ -152,13 +152,20 @@ function PlayerSheet({
           return;
         }
         setFallbackDuration(resolved.durationSec);
-        const playableUri = getProxiedStreamUrl(
-          resolved.url,
-          resolved.userAgent,
-          resolved.contentLength,
-          resolved.mimeType,
-        );
-        player.replace({ uri: playableUri });
+        if (resolved.directOk) {
+          player.replace({
+            uri: resolved.url,
+            headers: { 'User-Agent': resolved.userAgent },
+          });
+        } else {
+          const playableUri = getProxiedStreamUrl(
+            resolved.url,
+            resolved.userAgent,
+            resolved.contentLength,
+            resolved.mimeType,
+          );
+          player.replace({ uri: playableUri });
+        }
         if (resumePosRef.current > 1) {
           player.seekTo(resumePosRef.current).catch(() => undefined);
           resumePosRef.current = 0;
