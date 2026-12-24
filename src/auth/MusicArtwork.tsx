@@ -153,22 +153,55 @@ export default function MusicArtwork() {
         <View accessible accessibilityLabel={currentSong.name} style={styles.caption}>
           {[0, 1].slice(0, covers.length).map((offset) => {
             const ordinal = index + offset;
+            const name = covers[ordinal % covers.length].name;
+            const timing = {
+              inputRange: [index, index + 0.3, index + 0.7, index + 1],
+              extrapolate: 'clamp' as const,
+            };
+            const transform = [{
+              translateX: slide.interpolate({
+                ...transition,
+                outputRange: [24 * offset, 24 * (offset - 1)],
+              }),
+            }];
+
             return (
-              <Animated.Text
-                key={ordinal}
-                numberOfLines={1}
-                importantForAccessibility="no"
-                style={[
-                  styles.title,
-                  {
-                    color: colors.onSurface,
-                    opacity: slide.interpolate({ ...transition, outputRange: [1 - offset, offset] }),
-                    transform: [{ translateX: slide.interpolate({ ...transition, outputRange: [24 * offset, 24 * (offset - 1)] }) }],
-                  },
-                ]}
-              >
-                {covers[ordinal % covers.length].name}
-              </Animated.Text>
+              <Animated.View key={ordinal} style={[styles.titleLayer, { transform }]}>
+                <Animated.Text
+                  numberOfLines={1}
+                  importantForAccessibility="no"
+                  style={[
+                    styles.title,
+                    styles.softTitle,
+                    {
+                      color: colors.onSurface,
+                      textShadowColor: colors.onSurface,
+                      opacity: slide.interpolate({
+                        ...timing,
+                        outputRange: offset === 0 ? [0, 0.68, 0, 0] : [0, 0, 0.68, 0],
+                      }),
+                    },
+                  ]}
+                >
+                  {name}
+                </Animated.Text>
+                <Animated.Text
+                  numberOfLines={1}
+                  importantForAccessibility="no"
+                  style={[
+                    styles.title,
+                    {
+                      color: colors.onSurface,
+                      opacity: slide.interpolate({
+                        ...timing,
+                        outputRange: offset === 0 ? [1, 0.12, 0, 0] : [0, 0, 0.12, 1],
+                      }),
+                    },
+                  ]}
+                >
+                  {name}
+                </Animated.Text>
+              </Animated.View>
             );
           })}
         </View>
@@ -196,12 +229,20 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     justifyContent: 'center',
   },
+  titleLayer: {
+    ...StyleSheet.absoluteFill,
+    justifyContent: 'center',
+  },
   title: {
     position: 'absolute',
     width: '100%',
     textAlign: 'center',
     fontSize: 17,
     fontWeight: '600',
+  },
+  softTitle: {
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 7,
   },
   cover: {
     position: 'absolute',
