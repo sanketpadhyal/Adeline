@@ -45,7 +45,6 @@ function NavItem({
   onPress: () => void;
 }) {
   const progress = useRef(new Animated.Value(active ? 1 : 0)).current;
-  const pressScale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     Animated.timing(progress, {
@@ -56,35 +55,12 @@ function NavItem({
     }).start();
   }, [active, progress]);
 
-  function onPressIn() {
-    Animated.spring(pressScale, {
-      toValue: 0.92,
-      speed: 35,
-      bounciness: 0,
-      useNativeDriver: true,
-    }).start();
-  }
-
-  function onPressOut() {
-    Animated.spring(pressScale, {
-      toValue: 1,
-      speed: 24,
-      bounciness: 6,
-      useNativeDriver: true,
-    }).start();
-  }
-
   const iconSize = compact ? 24 : 26;
   const ionSize = compact ? 20 : 21;
 
   const pillBg = progress.interpolate({
     inputRange: [0, 1],
     outputRange: ['rgba(255, 255, 255, 0)', 'rgba(255, 255, 255, 1)'],
-  });
-
-  const padH = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [10, compact ? 13 : 16],
   });
 
   const labelMaxW = progress.interpolate({
@@ -107,87 +83,80 @@ function NavItem({
     outputRange: [-6, 0],
   });
 
-  const iconScale = progress.interpolate({
-    inputRange: [0, 0.5, 1],
-    outputRange: [1, 1.08, 1],
-  });
-
   return (
-    <Animated.View style={{ transform: [{ scale: pressScale }] }}>
-      <Animated.View
+    <Animated.View
+      style={[
+        styles.item,
+        { backgroundColor: pillBg },
+      ]}
+    >
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityState={{ selected: active }}
+        accessibilityLabel={tab.label}
+        onPress={onPress}
+        android_ripple={{
+          color: active ? 'rgba(10, 10, 10, 0.14)' : 'rgba(255, 255, 255, 0.16)',
+          borderless: false,
+          foreground: true,
+        }}
         style={[
-          styles.item,
-          {
-            backgroundColor: pillBg,
-            paddingHorizontal: padH,
-          },
+          styles.itemPress,
+          { paddingHorizontal: active ? (compact ? 13 : 16) : 10 },
         ]}
       >
-        <Pressable
-          accessibilityRole="tab"
-          accessibilityState={{ selected: active }}
-          accessibilityLabel={tab.label}
-          onPress={onPress}
-          onPressIn={onPressIn}
-          onPressOut={onPressOut}
-          android_ripple={{ color: active ? 'rgba(10, 10, 10, 0.16)' : 'rgba(255, 255, 255, 0.16)', borderless: false, foreground: true }}
-          style={({ pressed }) => [
-            styles.itemPress,
-            pressed && !active && styles.itemHovered,
+        <View>
+          {tab.id === 'home' ? (
+            <Image
+              source={
+                active
+                  ? require('../../assets/nav-home-filled.png')
+                  : require('../../assets/nav-home-outline.png')
+              }
+              contentFit="contain"
+              tintColor={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
+              style={{ width: iconSize, height: iconSize }}
+            />
+          ) : tab.id === 'explore' ? (
+            <Image
+              source={
+                active
+                  ? require('../../assets/nav-explore-filled.png')
+                  : require('../../assets/nav-explore-outline.png')
+              }
+              contentFit="contain"
+              tintColor={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
+              style={{ width: iconSize, height: iconSize }}
+            />
+          ) : (
+            <Ionicons
+              name={active ? tab.activeIcon : tab.inactiveIcon}
+              size={ionSize}
+              color={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
+            />
+          )}
+        </View>
+
+        <Animated.View
+          style={[
+            styles.labelWrap,
+            {
+              maxWidth: labelMaxW,
+              marginLeft: labelMarginL,
+              opacity: labelOpacity,
+              transform: [{ translateX: labelShiftX }],
+            },
           ]}
         >
-          <Animated.View style={{ transform: [{ scale: iconScale }] }}>
-            {tab.id === 'home' ? (
-              <Image
-                source={
-                  active
-                    ? require('../../assets/nav-home-filled.png')
-                    : require('../../assets/nav-home-outline.png')
-                }
-                contentFit="contain"
-                tintColor={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
-                style={{ width: iconSize, height: iconSize }}
-              />
-            ) : tab.id === 'explore' ? (
-              <Image
-                source={
-                  active
-                    ? require('../../assets/nav-explore-filled.png')
-                    : require('../../assets/nav-explore-outline.png')
-                }
-                contentFit="contain"
-                tintColor={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
-                style={{ width: iconSize, height: iconSize }}
-              />
-            ) : (
-              <Ionicons
-                name={active ? tab.activeIcon : tab.inactiveIcon}
-                size={ionSize}
-                color={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
-              />
-            )}
-          </Animated.View>
-
-          <Animated.View
-            style={[
-              styles.labelWrap,
-              {
-                maxWidth: labelMaxW,
-                marginLeft: labelMarginL,
-                opacity: labelOpacity,
-                transform: [{ translateX: labelShiftX }],
-              },
-            ]}
+          <Animated.Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.1}
+            style={[styles.label, compact && styles.compactLabel]}
           >
-            <Animated.Text
-              numberOfLines={1}
-              style={[styles.label, compact && styles.compactLabel]}
-            >
-              {tab.label}
-            </Animated.Text>
-          </Animated.View>
-        </Pressable>
-      </Animated.View>
+            {tab.label}
+          </Animated.Text>
+        </Animated.View>
+      </Pressable>
     </Animated.View>
   );
 }
@@ -326,9 +295,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  itemHovered: {
-    opacity: 0.9,
   },
   labelWrap: {
     overflow: 'hidden',
