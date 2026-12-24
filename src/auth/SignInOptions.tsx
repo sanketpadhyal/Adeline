@@ -1,8 +1,25 @@
 import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+
+const benefits = [
+  ['play-circle-outline', 'Stream music for free'],
+  ['download-for-offline', 'Download for offline listening'],
+  ['explore', 'Discover what is trending'],
+  ['queue-music', 'Build playlists you love'],
+  ['block', 'No interruptions'],
+] as const;
 
 export default function SignInOptions() {
   return (
     <View style={styles.options}>
+      <View style={styles.benefits}>
+        {benefits.map(([icon, label]) => (
+          <View key={label} style={styles.benefit}>
+            <MaterialIcons name={icon} size={21} color="#C9C3D3" />
+            <Text style={styles.benefitLabel}>{label}</Text>
+          </View>
+        ))}
+      </View>
       <Pressable
         accessibilityRole="button"
         onPress={() => Alert.alert('Continue with Google', 'This sign-in option isn’t connected yet.')}
@@ -25,7 +42,7 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     marginTop: 'auto',
     paddingHorizontal: 20,
-    paddingTop: 32,
+    paddingTop: 18,
     paddingBottom: 28,
   },
   googleButton: {
@@ -38,6 +55,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 12,
+  },
+  benefits: {
+    gap: 11,
+    marginBottom: 22,
+    paddingHorizontal: 8,
+  },
+  benefit: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  benefitLabel: {
+    color: '#C9C3D3',
+    fontSize: 14,
+    fontWeight: '500',
   },
   googleLogo: {
     width: 22,
