@@ -1,27 +1,16 @@
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Searchbar } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
+import AmbientBackground from './AmbientBackground';
 import MoodChips, { type MoodId } from './MoodChips';
 import PopularAlbums from './PopularAlbums';
 import SoundtrackCard from './SoundtrackCard';
 import TrendingSongs from './TrendingSongs';
 import AlertPanel from '../panel/AlertPanel';
 import type { PanelName } from '../panel/config';
-
-const AMBIENT_PALETTES: readonly [string, string, string, string][] = [
-  ['#0F3D4C', '#0B242E', '#0A1014', '#131313'],
-  ['#4A1828', '#291019', '#140B0F', '#131313'],
-  ['#2B235A', '#1A1636', '#0F0E1B', '#131313'],
-  ['#1E3D20', '#132615', '#0B140C', '#131313'],
-  ['#472E16', '#2A1B0E', '#140F0A', '#131313'],
-];
-
-const SESSION_PALETTE =
-  AMBIENT_PALETTES[Math.floor(Math.random() * AMBIENT_PALETTES.length)];
 
 export default function DashboardScreen({
   profilePhoto,
@@ -104,14 +93,7 @@ export default function DashboardScreen({
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      <LinearGradient
-        pointerEvents="none"
-        colors={SESSION_PALETTE}
-        locations={[0, 0.22, 0.45, 0.68]}
-        start={{ x: 0.25, y: 0 }}
-        end={{ x: 0.75, y: 0.65 }}
-        style={StyleSheet.absoluteFill}
-      />
+      <AmbientBackground />
       <View style={styles.container}>
       <Animated.View style={[styles.header, compact && styles.compactHeader, headerAnimStyle]}>
         <View style={styles.brand}>
