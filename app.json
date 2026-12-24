@@ -37,7 +37,8 @@
           "image": "./assets/splash-blank.png"
         }
       ],
-      "expo-image"
+      "expo-image",
+      "expo-font"
     ]
   }
 }
