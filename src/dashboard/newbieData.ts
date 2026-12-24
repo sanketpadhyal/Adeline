@@ -1,4 +1,5 @@
 import { getCached, setCached } from '../cache/cacheKeeper';
+import { detectUserCountry } from './geo';
 import { fetchInnertubeBrowse } from './innertube';
 
 const FALLBACK_COUNTRY = 'us';
@@ -60,26 +61,6 @@ function shuffle<T>(items: T[]): T[] {
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
-}
-
-let cachedCountryPromise: Promise<string> | null = null;
-
-export function detectUserCountry(signal: AbortSignal): Promise<string> {
-  if (cachedCountryPromise) return cachedCountryPromise;
-  cachedCountryPromise = (async () => {
-    try {
-      const res = await fetch('https://get.geojs.io/v1/ip/country.json', { signal });
-      if (!res.ok) return FALLBACK_COUNTRY;
-      const data: { country?: unknown } = await res.json();
-      if (typeof data.country === 'string' && /^[A-Za-z]{2}$/.test(data.country)) {
-        return data.country.toLowerCase();
-      }
-    } catch {
-      cachedCountryPromise = null;
-    }
-    return FALLBACK_COUNTRY;
-  })();
-  return cachedCountryPromise;
 }
 
 async function fetchRss(

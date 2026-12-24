@@ -1,5 +1,5 @@
 import { getCached, setCached } from '../cache/cacheKeeper';
-import { detectUserCountry } from './newbieData';
+import { detectUserCountry } from './geo';
 
 export type InnertubeSong = {
   id: string;

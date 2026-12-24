@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { detectUserCountry } from './newbieData';
+import { detectUserCountry } from './geo';
 
 const FALLBACK_COUNTRY = 'us';
 const ROTATE_MS = 9000;

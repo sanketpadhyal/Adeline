@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { getCached, setCached } from '../cache/cacheKeeper';
 import { fetchInnertubeBrowse } from './innertube';
-import { detectUserCountry } from './newbieData';
+import { detectUserCountry } from './geo';
 import { AlbumCarouselSkeleton } from './Skeletons';
 
 const FALLBACK_COUNTRY = 'us';

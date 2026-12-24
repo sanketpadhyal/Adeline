@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { getCached, setCached } from '../cache/cacheKeeper';
 import { fetchInnertubeBrowse } from './innertube';
-import { detectUserCountry } from './newbieData';
+import { detectUserCountry } from './geo';
 import { SongCarouselSkeleton } from './Skeletons';
 
 const FALLBACK_COUNTRY = 'us';

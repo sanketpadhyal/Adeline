@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Animated, AppState, Easing, StyleSheet, View } from 'react-native';
 import { getCached, setCached } from '../cache/cacheKeeper';
 import { fetchInnertubeBrowse } from '../dashboard/innertube';
-import { detectUserCountry } from '../dashboard/newbieData';
+import { detectUserCountry } from '../dashboard/geo';
 import Loader from './Loader';
 
 const fallbackCountry = 'us';
