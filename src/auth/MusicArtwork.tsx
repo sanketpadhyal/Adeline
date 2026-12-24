@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, StyleSheet, View } from 'react-native';
+import { useTheme } from 'react-native-paper';
 
 const chartUrl = 'https://rss.marketingtools.apple.com/api/v2/in/music/most-played/10/songs.json';
 
@@ -15,6 +16,7 @@ const positions = [
 ] as const;
 
 export default function MusicArtwork({ size, compact }: { size: number; compact: boolean }) {
+  const { dark } = useTheme();
   const [covers, setCovers] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
   const [index, setIndex] = useState(0);
@@ -102,7 +104,10 @@ export default function MusicArtwork({ size, compact }: { size: number; compact:
       >
         {loading ? (
           <Image
-            source={require('../../assets/skeleton.gif')}
+            source={dark
+              ? require('../../assets/skeleton-for-dark-bg.gif')
+              : require('../../assets/skeleton-for-light-bg.gif')}
+            autoplay
             contentFit="contain"
             style={{ width: size, height: size }}
           />
