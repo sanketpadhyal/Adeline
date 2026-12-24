@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useState } from 'react';
 import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -56,12 +57,26 @@ export default function AlertPanel({ name, onClose, onConfirm, diagnostic }: Pro
           </View>
           <ScrollView bounces={false} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 18, 32) }}>
             <Text accessibilityRole="alert" style={styles.title}>{title}</Text>
-            <Image
-              source={require('../../assets/sign-in-illustration.png')}
-              contentFit="contain"
-              accessible={false}
-              style={{ width: '100%', height: Math.min(190, height * 0.24) }}
-            />
+            {name === 'guestConfirmation' ? (
+              <View accessibilityElementsHidden style={[styles.guestIllustration, { height: Math.min(174, height * 0.22) }]}>
+                <View style={styles.device}>
+                  <View style={styles.deviceHeader}><View style={styles.deviceDot} /><View style={styles.deviceLine} /></View>
+                  <View style={styles.deviceCard}>
+                    <MaterialIcons name="headphones" size={38} color="#B8F22E" />
+                    <View style={styles.cardLines}><View style={styles.cardLine} /><View style={[styles.cardLine, styles.shortCardLine]} /></View>
+                  </View>
+                  <View style={styles.deviceFooter}><MaterialIcons name="download-done" size={24} color="#B8F22E" /><Text style={styles.localText}>ON DEVICE</Text></View>
+                </View>
+                <View style={styles.localBadge}><MaterialIcons name="cloud-off" size={27} color="#131313" /></View>
+              </View>
+            ) : (
+              <Image
+                source={require('../../assets/sign-in-illustration.png')}
+                contentFit="contain"
+                accessible={false}
+                style={{ width: '100%', height: Math.min(190, height * 0.24) }}
+              />
+            )}
             <Text style={styles.message}>{message}</Text>
             {__DEV__ && diagnostic ? <Text selectable style={styles.message}>{diagnostic}</Text> : null}
             <Pressable accessibilityRole="button" onPress={onConfirm ? () => { close(); onConfirm(); } : close} style={styles.button}>
@@ -95,6 +110,18 @@ const styles = StyleSheet.create({
   message: { color: '#A6ABB0', fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 8, marginBottom: 22 },
   button: { backgroundColor: '#F7F9F9', borderRadius: 26, padding: 15, alignItems: 'center' },
   label: { fontSize: 16, fontWeight: '700', color: '#111316' },
+  guestIllustration: { width: '100%', alignItems: 'center', justifyContent: 'center' },
+  device: { width: 132, height: 142, borderRadius: 22, borderWidth: 2, borderColor: '#5E6064', backgroundColor: '#202124', padding: 12, transform: [{ rotate: '-7deg' }] },
+  deviceHeader: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 13 },
+  deviceDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#B8F22E' },
+  deviceLine: { width: 44, height: 4, borderRadius: 2, backgroundColor: '#6C7075' },
+  deviceCard: { flex: 1, borderRadius: 12, backgroundColor: '#303238', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  cardLines: { gap: 4 },
+  cardLine: { width: 42, height: 4, borderRadius: 2, backgroundColor: '#A2A5AA' },
+  shortCardLine: { width: 28, alignSelf: 'center' },
+  deviceFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 8 },
+  localText: { color: '#D5D7D9', fontSize: 8, fontWeight: '700', letterSpacing: 1 },
+  localBadge: { position: 'absolute', right: '26%', bottom: 16, width: 46, height: 46, borderRadius: 23, backgroundColor: '#B8F22E', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#131313' },
   cancel: { alignItems: 'center', padding: 14 },
   cancelLabel: { color: '#F7F9F9', fontSize: 15, fontWeight: '600' },
 });
