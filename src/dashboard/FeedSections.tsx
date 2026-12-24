@@ -18,21 +18,6 @@ function chunk<T>(items: T[], size: number): T[][] {
   return out;
 }
 
-const GENRES: { id: string; label: string; color: string }[] = [
-  { id: 'pop', label: 'Pop', color: '#B8F22E' },
-  { id: 'hiphop', label: 'Hip-Hop', color: '#F59E0B' },
-  { id: 'bollywood', label: 'Bollywood', color: '#FF4D6D' },
-  { id: 'punjabi', label: 'Punjabi', color: '#A855F7' },
-  { id: 'rock', label: 'Rock', color: '#EF4444' },
-  { id: 'lofi', label: 'Lo-Fi', color: '#38BDF8' },
-  { id: 'rnb', label: 'R&B', color: '#EC4899' },
-  { id: 'electronic', label: 'Electronic', color: '#22D3EE' },
-  { id: 'indie', label: 'Indie', color: '#34D399' },
-  { id: 'workout', label: 'Workout', color: '#FB923C' },
-  { id: 'romance', label: 'Romance', color: '#F43F5E' },
-  { id: 'focus', label: 'Focus', color: '#818CF8' },
-];
-
 export function SongCarouselSection({
   title,
   songs,
@@ -278,57 +263,6 @@ export function ArtistCarouselSection({
   );
 }
 
-export function GenreGridSection({
-  compact = false,
-  onSelectGenre,
-}: {
-  compact?: boolean;
-  onSelectGenre?: (genreId: string) => void;
-}) {
-  const sidePad = compact ? 16 : 20;
-  const columns = chunk(GENRES, 2);
-
-  return (
-    <View style={[styles.section, compact && styles.compactSection]}>
-      <View style={[styles.headerRow, { paddingHorizontal: sidePad }]}>
-        <Text style={[styles.heading, compact && styles.compactHeading]}>
-          Moods & genres
-        </Text>
-      </View>
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[
-          styles.carousel,
-          { paddingHorizontal: sidePad, gap: 10 },
-        ]}
-      >
-        {columns.map((pair, idx) => (
-          <View key={idx} style={styles.genreCol}>
-            {pair.map(genre => (
-              <View key={genre.id} style={styles.genreOuter}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={genre.label}
-                  onPress={() => onSelectGenre?.(genre.id)}
-                  android_ripple={{ color: 'rgba(255, 255, 255, 0.14)', borderless: false, foreground: true }}
-                  style={[styles.genrePill, compact && styles.compactGenrePill]}
-                >
-                  <View style={[styles.genreAccent, { backgroundColor: genre.color }]} />
-                  <Text numberOfLines={1} style={[styles.genreLabel, compact && styles.compactGenreLabel]}>
-                    {genre.label}
-                  </Text>
-                </Pressable>
-              </View>
-            ))}
-          </View>
-        ))}
-      </ScrollView>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   section: {
     marginTop: 28,
@@ -518,39 +452,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
     textAlign: 'center',
-  },
-  genreCol: {
-    gap: 10,
-  },
-  genreOuter: {
-    borderRadius: 10,
-    overflow: 'hidden',
-  },
-  genrePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: 148,
-    height: 48,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    paddingRight: 14,
-    gap: 12,
-  },
-  compactGenrePill: {
-    width: 134,
-    height: 44,
-    gap: 10,
-  },
-  genreAccent: {
-    width: 5,
-    height: '100%',
-  },
-  genreLabel: {
-    color: '#FFFFFF',
-    fontSize: 14.5,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-  },
-  compactGenreLabel: {
-    fontSize: 13.5,
   },
 });

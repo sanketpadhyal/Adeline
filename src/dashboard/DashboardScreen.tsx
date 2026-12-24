@@ -9,7 +9,6 @@ import AmbientBackground from './AmbientBackground';
 import {
   AlbumCarouselSection,
   ArtistCarouselSection,
-  GenreGridSection,
   SongCarouselSection,
 } from './FeedSections';
 import MaterialMorphLoader from './MaterialMorphLoader';
@@ -362,7 +361,6 @@ export default function DashboardScreen({
                           artists={newbieFeed.topArtists}
                           compact={compact}
                         />
-                        <GenreGridSection compact={compact} />
                         <SongCarouselSection
                           title="Global top hits"
                           songs={newbieFeed.globalHits}
