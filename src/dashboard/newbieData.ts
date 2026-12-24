@@ -1,0 +1,248 @@
+const FALLBACK_COUNTRY = 'us';
+
+export type FeedSong = {
+  id: string;
+  name: string;
+  artistName: string;
+  artworkUrl: string;
+};
+
+export type FeedAlbum = {
+  id: string;
+  title: string;
+  artistName: string;
+  kindLabel: 'Album' | 'Single';
+  artworkUrl: string;
+};
+
+export type FeedArtist = {
+  id: string;
+  name: string;
+  genre: string;
+  artworkUrl: string;
+};
+
+export type NewbieFeedData = {
+  quickPicks: FeedSong[];
+  topArtists: FeedArtist[];
+  globalHits: FeedSong[];
+  lateNight: FeedAlbum[];
+  energyBoost: FeedSong[];
+  freshAlbums: FeedAlbum[];
+  classics: FeedSong[];
+};
+
+type RawRssItem = {
+  id?: string;
+  name?: string;
+  artistName?: string;
+  artworkUrl100?: string;
+  genres?: { name?: string }[];
+};
+
+type RawItunesItem = {
+  trackId?: number;
+  collectionId?: number;
+  trackName?: string;
+  collectionName?: string;
+  artistName?: string;
+  artworkUrl100?: string;
+  primaryGenreName?: string;
+};
+
+function shuffle<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export async function detectUserCountry(signal: AbortSignal): Promise<string> {
+  try {
+    const res = await fetch('https://get.geojs.io/v1/ip/country.json', { signal });
+    if (!res.ok) return FALLBACK_COUNTRY;
+    const data: { country?: unknown } = await res.json();
+    if (typeof data.country === 'string' && /^[A-Za-z]{2}$/.test(data.country)) {
+      return data.country.toLowerCase();
+    }
+  } catch {
+  }
+  return FALLBACK_COUNTRY;
+}
+
+async function fetchRss(
+  country: string,
+  kind: 'songs' | 'albums',
+  limit: number,
+  signal: AbortSignal,
+): Promise<RawRssItem[]> {
+  try {
+    let res = await fetch(
+      `https://rss.marketingtools.apple.com/api/v2/${country}/music/most-played/${limit}/${kind}.json`,
+      { signal },
+    );
+    if (!res.ok && country !== FALLBACK_COUNTRY) {
+      res = await fetch(
+        `https://rss.marketingtools.apple.com/api/v2/${FALLBACK_COUNTRY}/music/most-played/${limit}/${kind}.json`,
+        { signal },
+      );
+    }
+    if (!res.ok) return [];
+    const json: { feed?: { results?: RawRssItem[] } } = await res.json();
+    return json.feed?.results ?? [];
+  } catch {
+    return [];
+  }
+}
+
+async function fetchItunesSearch(
+  term: string,
+  entity: 'song' | 'album',
+  country: string,
+  limit: number,
+  signal: AbortSignal,
+): Promise<RawItunesItem[]> {
+  try {
+    const encoded = encodeURIComponent(term);
+    const res = await fetch(
+      `https://itunes.apple.com/search?term=${encoded}&media=music&entity=${entity}&country=${country}&limit=${limit}`,
+      { signal },
+    );
+    if (!res.ok) return [];
+    const json: { results?: RawItunesItem[] } = await res.json();
+    return json.results ?? [];
+  } catch {
+    return [];
+  }
+}
+
+function toFeedSongs(items: RawRssItem[], prefix: string, size = '240x240bb'): FeedSong[] {
+  return items
+    .filter(
+      (s): s is { id?: string; name: string; artistName: string; artworkUrl100: string } =>
+        typeof s.name === 'string' &&
+        typeof s.artistName === 'string' &&
+        typeof s.artworkUrl100 === 'string',
+    )
+    .map((s, idx) => ({
+      id: `${prefix}-${s.id ?? idx}`,
+      name: s.name,
+      artistName: s.artistName,
+      artworkUrl: s.artworkUrl100.replace('100x100bb', size),
+    }));
+}
+
+function itunesToFeedSongs(items: RawItunesItem[], prefix: string): FeedSong[] {
+  const seen = new Set<string>();
+  const out: FeedSong[] = [];
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i];
+    if (!item.trackName || !item.artistName || !item.artworkUrl100) continue;
+    const key = `${item.trackName.toLowerCase()}-${item.artistName.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      id: `${prefix}-${item.trackId ?? i}`,
+      name: item.trackName,
+      artistName: item.artistName,
+      artworkUrl: item.artworkUrl100.replace('100x100bb', '240x240bb'),
+    });
+  }
+  return out;
+}
+
+function itunesToFeedAlbums(items: RawItunesItem[], prefix: string): FeedAlbum[] {
+  const seen = new Set<string>();
+  const out: FeedAlbum[] = [];
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i];
+    const title = item.collectionName ?? item.trackName;
+    if (!title || !item.artistName || !item.artworkUrl100) continue;
+    const cleanTitle = title.replace(/\s*[-–]\s*Single$/i, '').trim();
+    const key = cleanTitle.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const isSingle = /\s*[-–(]\s*(Single|EP)\b/i.test(title);
+    out.push({
+      id: `${prefix}-${item.collectionId ?? item.trackId ?? i}`,
+      title: cleanTitle,
+      artistName: item.artistName,
+      kindLabel: isSingle ? 'Single' : 'Album',
+      artworkUrl: item.artworkUrl100.replace('100x100bb', '400x400bb'),
+    });
+  }
+  return out;
+}
+
+export async function loadNewbieFeed(signal: AbortSignal): Promise<NewbieFeedData> {
+  const country = await detectUserCountry(signal);
+  const globalCountry = country === 'us' ? 'gb' : 'us';
+
+  const [
+    localSongs,
+    localAlbums,
+    globalSongs,
+    chillAlbums,
+    energySongs,
+    classicSongs,
+  ] = await Promise.all([
+    fetchRss(country, 'songs', 60, signal),
+    fetchRss(country, 'albums', 40, signal),
+    fetchRss(globalCountry, 'songs', 24, signal),
+    fetchItunesSearch('chill acoustic lofi', 'album', country, 18, signal),
+    fetchItunesSearch('workout party hits', 'song', country, 24, signal),
+    fetchItunesSearch('evergreen hits', 'song', country, 24, signal),
+  ]);
+
+  const parsedLocalSongs = toFeedSongs(localSongs, 'qp');
+  const quickPicks = shuffle(parsedLocalSongs.slice(12, 44)).slice(0, 20);
+
+  const seenArtist = new Set<string>();
+  const topArtists: FeedArtist[] = [];
+  for (const item of [...localSongs, ...localAlbums]) {
+    if (!item.artistName || !item.artworkUrl100) continue;
+    const primary = item.artistName.split(',')[0].split('&')[0].trim();
+    const key = primary.toLowerCase();
+    if (!primary || key === 'various artists' || seenArtist.has(key)) continue;
+    seenArtist.add(key);
+    topArtists.push({
+      id: `artist-${key}`,
+      name: primary,
+      genre: item.genres?.[0]?.name ?? 'Music',
+      artworkUrl: item.artworkUrl100.replace('100x100bb', '400x400bb'),
+    });
+    if (topArtists.length >= 16) break;
+  }
+
+  const freshAlbums: FeedAlbum[] = localAlbums
+    .slice(12, 36)
+    .filter(
+      (a): a is { id?: string; name: string; artistName: string; artworkUrl100: string } =>
+        typeof a.name === 'string' &&
+        typeof a.artistName === 'string' &&
+        typeof a.artworkUrl100 === 'string',
+    )
+    .map((a, idx) => {
+      const isSingle = /\s*[-–(]\s*(Single|EP)\b/i.test(a.name);
+      const cleanTitle = a.name.replace(/\s*[-–]\s*Single$/i, '').trim();
+      return {
+        id: `fresh-${a.id ?? idx}`,
+        title: cleanTitle,
+        artistName: a.artistName,
+        kindLabel: isSingle ? 'Single' : 'Album',
+        artworkUrl: a.artworkUrl100.replace('100x100bb', '400x400bb'),
+      };
+    });
+
+  return {
+    quickPicks,
+    topArtists,
+    globalHits: toFeedSongs(globalSongs, 'global').slice(0, 20),
+    lateNight: itunesToFeedAlbums(chillAlbums, 'chill').slice(0, 14),
+    energyBoost: itunesToFeedSongs(energySongs, 'energy').slice(0, 20),
+    freshAlbums,
+    classics: itunesToFeedSongs(classicSongs, 'classic').slice(0, 20),
+  };
+}

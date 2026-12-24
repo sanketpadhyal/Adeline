@@ -6,8 +6,15 @@ import { Animated, Easing, type GestureResponderEvent, Pressable, RefreshControl
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
 import AmbientBackground from './AmbientBackground';
+import {
+  AlbumCarouselSection,
+  ArtistCarouselSection,
+  GenreGridSection,
+  SongCarouselSection,
+} from './FeedSections';
 import MaterialMorphLoader from './MaterialMorphLoader';
 import MoodChips, { type MoodId } from './MoodChips';
+import { loadNewbieFeed, type NewbieFeedData } from './newbieData';
 import PopularAlbums from './PopularAlbums';
 import SoundtrackCard from './SoundtrackCard';
 import TrendingSongs from './TrendingSongs';
@@ -35,6 +42,7 @@ export default function DashboardScreen({
   const isNewbie = true;
   const [selectedMood, setSelectedMood] = useState<MoodId | null>(isNewbie ? 'newbie' : null);
   const [soundtrackArtUrls, setSoundtrackArtUrls] = useState<string[]>([]);
+  const [newbieFeed, setNewbieFeed] = useState<NewbieFeedData | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const soundtrackProgress = useRef(new Animated.Value(0)).current;
@@ -61,6 +69,21 @@ export default function DashboardScreen({
       refreshingRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    loadNewbieFeed(controller.signal)
+      .then(data => {
+        if (!controller.signal.aborted) setNewbieFeed(data);
+      })
+      .catch(() => undefined)
+      .finally(() => clearTimeout(timeout));
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [refreshKey]);
 
   const loaderTranslateY = loaderAnim.interpolate({
     inputRange: [0, 1],
@@ -337,6 +360,48 @@ export default function DashboardScreen({
                     />
                     <TrendingSongs compact={compact} refreshKey={refreshKey} />
                     <PopularAlbums compact={compact} refreshKey={refreshKey} />
+                    {newbieFeed && (
+                      <>
+                        <SongCarouselSection
+                          title="Quick picks"
+                          songs={newbieFeed.quickPicks}
+                          compact={compact}
+                        />
+                        <ArtistCarouselSection
+                          title="Featured artists"
+                          artists={newbieFeed.topArtists}
+                          compact={compact}
+                        />
+                        <GenreGridSection compact={compact} />
+                        <SongCarouselSection
+                          title="Global top hits"
+                          songs={newbieFeed.globalHits}
+                          compact={compact}
+                        />
+                        <AlbumCarouselSection
+                          title="Late night"
+                          boldSuffix="chill"
+                          albums={newbieFeed.lateNight}
+                          compact={compact}
+                        />
+                        <SongCarouselSection
+                          title="Energy & party"
+                          songs={newbieFeed.energyBoost}
+                          compact={compact}
+                        />
+                        <AlbumCarouselSection
+                          title="Fresh"
+                          boldSuffix="releases"
+                          albums={newbieFeed.freshAlbums}
+                          compact={compact}
+                        />
+                        <SongCarouselSection
+                          title="All-time favorites"
+                          songs={newbieFeed.classics}
+                          compact={compact}
+                        />
+                      </>
+                    )}
                   </Animated.View>
                 </Animated.ScrollView>
               ) : (
