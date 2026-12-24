@@ -114,12 +114,19 @@ export default function DashboardScreen({
     touchStartYRef.current = event.nativeEvent.pageY;
     touchStartXRef.current = event.nativeEvent.pageX;
     dragProgressRef.current = 0;
-    canDragLoaderRef.current = scrollOffsetRef.current <= 8 && !refreshingRef.current;
+    canDragLoaderRef.current = scrollOffsetRef.current <= 24 && !refreshingRef.current;
   }
 
   function handleTouchMove(event: GestureResponderEvent) {
-    if (!canDragLoaderRef.current || refreshingRef.current) return;
-    if (scrollOffsetRef.current > 8) {
+    if (refreshingRef.current) return;
+    if (touchStartYRef.current === 0) {
+      touchStartYRef.current = event.nativeEvent.pageY;
+      touchStartXRef.current = event.nativeEvent.pageX;
+      canDragLoaderRef.current = scrollOffsetRef.current <= 24;
+      return;
+    }
+    if (!canDragLoaderRef.current) return;
+    if (scrollOffsetRef.current > 24) {
       canDragLoaderRef.current = false;
       dragProgressRef.current = 0;
       loaderAnim.setValue(0);
@@ -127,7 +134,7 @@ export default function DashboardScreen({
     }
     const dy = event.nativeEvent.pageY - touchStartYRef.current;
     const dx = event.nativeEvent.pageX - touchStartXRef.current;
-    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 6) {
+    if (Math.abs(dx) > Math.abs(dy) * 1.8 && Math.abs(dx) > 14) {
       canDragLoaderRef.current = false;
       if (dragProgressRef.current !== 0) {
         dragProgressRef.current = 0;
@@ -135,14 +142,14 @@ export default function DashboardScreen({
       }
       return;
     }
-    if (dy <= 6) {
+    if (dy <= 0) {
       if (dragProgressRef.current !== 0) {
         dragProgressRef.current = 0;
         loaderAnim.setValue(0);
       }
       return;
     }
-    const progress = Math.min(1, 1 - Math.exp(-(dy - 6) / 145));
+    const progress = Math.min(1, dy / 115);
     dragProgressRef.current = progress;
     loaderAnim.setValue(progress);
   }
@@ -151,13 +158,14 @@ export default function DashboardScreen({
     if (refreshingRef.current) return;
     refreshingRef.current = true;
     canDragLoaderRef.current = false;
+    touchStartYRef.current = 0;
     dragProgressRef.current = 0;
     setRefreshing(true);
     setRefreshKey(prev => prev + 1);
     loaderAnim.stopAnimation();
     Animated.timing(loaderAnim, {
       toValue: 1,
-      duration: 260,
+      duration: 200,
       easing: Easing.bezier(0.22, 1, 0.36, 1),
       useNativeDriver: true,
     }).start();
@@ -166,14 +174,14 @@ export default function DashboardScreen({
       refreshTimerRef.current = null;
       Animated.timing(loaderAnim, {
         toValue: 0,
-        duration: 420,
+        duration: 360,
         easing: Easing.bezier(0.22, 1, 0.36, 1),
         useNativeDriver: true,
       }).start(() => {
         refreshingRef.current = false;
         setRefreshing(false);
       });
-    }, 1250);
+    }, 1150);
   }
 
   function handleHomeDoubleTap() {
@@ -186,15 +194,16 @@ export default function DashboardScreen({
   function handleTouchEnd() {
     const reached = dragProgressRef.current;
     canDragLoaderRef.current = false;
+    touchStartYRef.current = 0;
     dragProgressRef.current = 0;
     if (refreshingRef.current) return;
 
-    if (reached >= 0.62) {
+    if (reached >= 0.52) {
       triggerRefresh();
     } else if (reached > 0) {
       Animated.timing(loaderAnim, {
         toValue: 0,
-        duration: 280,
+        duration: 220,
         easing: Easing.bezier(0.22, 1, 0.36, 1),
         useNativeDriver: true,
       }).start();
