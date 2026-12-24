@@ -1,6 +1,6 @@
-import { BlurView } from 'expo-blur';
+import { BlurTargetView, BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
-import { useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
@@ -33,6 +33,7 @@ export default function DashboardScreen({
   const navProgress = useRef(new Animated.Value(0)).current;
   const tabFade = useRef(new Animated.Value(1)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
+  const blurTargetRef = useRef<ComponentRef<typeof BlurTargetView> | null>(null);
 
   const pinnedTranslateY = scrollY.interpolate({
     inputRange: [0, headerHeight],
@@ -165,81 +166,91 @@ export default function DashboardScreen({
   );
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      <AmbientBackground scrollY={scrollY} />
-      <View style={styles.container}>
-      {activeTab !== 'home' && headerNode}
-      <Animated.View style={[styles.tabContent, { opacity: tabFade, transform: [{ translateY: tabFade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
-        {activeTab === 'home' ? (
-          <>
-            <Animated.ScrollView
-              showsVerticalScrollIndicator={false}
-              scrollEventThrottle={16}
-              onScroll={Animated.event(
-                [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-                { useNativeDriver: true },
+    <View style={styles.screen}>
+      <BlurTargetView ref={blurTargetRef} style={styles.blurTarget}>
+        <AmbientBackground scrollY={scrollY} />
+        <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+          <View style={styles.container}>
+            {activeTab !== 'home' && headerNode}
+            <Animated.View style={[styles.tabContent, { opacity: tabFade, transform: [{ translateY: tabFade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
+              {activeTab === 'home' ? (
+                <Animated.ScrollView
+                  showsVerticalScrollIndicator={false}
+                  scrollEventThrottle={16}
+                  onScroll={Animated.event(
+                    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+                    { useNativeDriver: true },
+                  )}
+                  contentContainerStyle={styles.homeScroll}
+                >
+                  <View style={{ height: headerHeight }}>{headerNode}</View>
+                  <View style={{ height: chipsHeight }} />
+                  <Animated.View style={searchAnimStyle}>
+                    <SoundtrackCard compact={compact} />
+                    <TrendingSongs compact={compact} />
+                    <PopularAlbums compact={compact} />
+                  </Animated.View>
+                </Animated.ScrollView>
+              ) : (
+                <View style={styles.emptyTab}>
+                  <Text style={styles.emptyTabTitle}>
+                    {activeTab === 'explore'
+                      ? 'Explore'
+                      : activeTab === 'liked'
+                        ? 'Liked'
+                        : activeTab === 'library'
+                          ? 'Library'
+                          : 'Downloads'}
+                  </Text>
+                </View>
               )}
-              contentContainerStyle={styles.homeScroll}
-            >
-              <View style={{ height: headerHeight }}>{headerNode}</View>
-              <View style={{ height: chipsHeight }} />
-              <Animated.View style={searchAnimStyle}>
-                <SoundtrackCard compact={compact} />
-                <TrendingSongs compact={compact} />
-                <PopularAlbums compact={compact} />
-              </Animated.View>
-            </Animated.ScrollView>
+            </Animated.View>
+          </View>
+        </SafeAreaView>
+      </BlurTargetView>
 
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                styles.continuousBlur,
-                {
-                  top: -insets.top,
-                  height: insets.top + chipsHeight + 6,
-                  opacity: blurOpacity,
-                },
-              ]}
-            >
-              <BlurView
-                intensity={100}
-                tint="dark"
-                experimentalBlurMethod="dimezisBlurView"
-                style={StyleSheet.absoluteFill}
+      {activeTab === 'home' && (
+        <>
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.continuousBlur,
+              {
+                height: insets.top + chipsHeight + 6,
+                opacity: blurOpacity,
+              },
+            ]}
+          >
+            <BlurView
+              blurTarget={blurTargetRef}
+              blurMethod="dimezisBlurView"
+              intensity={95}
+              blurReductionFactor={2}
+              style={StyleSheet.absoluteFill}
+            />
+          </Animated.View>
+
+          <Animated.View
+            style={[
+              styles.floatingChips,
+              {
+                top: insets.top,
+                transform: [{ translateY: pinnedTranslateY }],
+              },
+            ]}
+          >
+            <Animated.View style={searchAnimStyle}>
+              <MoodChips
+                compact={compact}
+                isNewbie={isNewbie}
+                selected={selectedMood}
+                onSelect={setSelectedMood}
               />
             </Animated.View>
+          </Animated.View>
+        </>
+      )}
 
-            <Animated.View
-              style={[
-                styles.floatingChips,
-                { transform: [{ translateY: pinnedTranslateY }] },
-              ]}
-            >
-              <Animated.View style={searchAnimStyle}>
-                <MoodChips
-                  compact={compact}
-                  isNewbie={isNewbie}
-                  selected={selectedMood}
-                  onSelect={setSelectedMood}
-                />
-              </Animated.View>
-            </Animated.View>
-          </>
-        ) : (
-          <View style={styles.emptyTab}>
-            <Text style={styles.emptyTabTitle}>
-              {activeTab === 'explore'
-                ? 'Explore'
-                : activeTab === 'liked'
-                  ? 'Liked'
-                  : activeTab === 'library'
-                    ? 'Library'
-                    : 'Downloads'}
-            </Text>
-          </View>
-        )}
-      </Animated.View>
-      </View>
       <Animated.View
         pointerEvents="box-none"
         style={{
@@ -251,10 +262,14 @@ export default function DashboardScreen({
           transform: [{ translateY: navProgress.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) }],
         }}
       >
-        <BottomNavbar activeTab={activeTab} onSelect={setActiveTab} />
+        <BottomNavbar
+          activeTab={activeTab}
+          onSelect={setActiveTab}
+          blurTarget={blurTargetRef}
+        />
       </Animated.View>
       {panel && <AlertPanel name={panel} onClose={() => setPanel(null)} />}
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -262,6 +277,13 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: '#030303',
+  },
+  blurTarget: {
+    flex: 1,
+    backgroundColor: '#030303',
+  },
+  safeArea: {
+    flex: 1,
   },
   container: {
     flex: 1,
@@ -271,15 +293,17 @@ const styles = StyleSheet.create({
   },
   continuousBlur: {
     position: 'absolute',
-    left: -100,
-    right: -100,
+    top: 0,
+    left: 0,
+    right: 0,
     overflow: 'hidden',
   },
   floatingChips: {
     position: 'absolute',
-    top: 0,
     left: 0,
     right: 0,
+    maxWidth: 680,
+    alignSelf: 'center',
     paddingBottom: 10,
   },
   header: {

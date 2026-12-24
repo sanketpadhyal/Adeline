@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BlurView } from 'expo-blur';
+import { BlurView, type BlurTargetView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef } from 'react';
+import { type ComponentRef, type RefObject, useEffect, useRef } from 'react';
 import {
   Animated,
   Easing,
@@ -195,9 +195,11 @@ function NavItem({
 export default function BottomNavbar({
   activeTab,
   onSelect,
+  blurTarget,
 }: {
   activeTab: NavTab;
   onSelect: (tab: NavTab) => void;
+  blurTarget?: RefObject<ComponentRef<typeof BlurTargetView> | null>;
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -206,22 +208,18 @@ export default function BottomNavbar({
 
   return (
     <View style={styles.wrapper} pointerEvents="box-none">
-      <LinearGradient
-        pointerEvents="none"
-        colors={['rgba(3, 3, 3, 0)', 'rgba(3, 3, 3, 0.45)', 'rgba(3, 3, 3, 0.85)']}
-        locations={[0, 0.55, 1]}
-        style={styles.topFeather}
-      />
       <BlurView
-        intensity={100}
+        blurTarget={blurTarget}
+        blurMethod="dimezisBlurView"
+        intensity={90}
+        blurReductionFactor={2}
         tint="dark"
-        experimentalBlurMethod="dimezisBlurView"
         style={[styles.outer, { paddingBottom: bottomPadding }]}
       >
         <LinearGradient
           pointerEvents="none"
-          colors={['rgba(3, 3, 3, 0.72)', 'rgba(3, 3, 3, 0.92)', 'rgba(3, 3, 3, 0.97)']}
-          locations={[0, 0.45, 1]}
+          colors={['rgba(3, 3, 3, 0.14)', 'rgba(3, 3, 3, 0.34)', 'rgba(3, 3, 3, 0.56)']}
+          locations={[0, 0.5, 1]}
           style={StyleSheet.absoluteFill}
         />
         <View style={[styles.bar, compact && styles.compactBar]}>
@@ -246,17 +244,13 @@ const styles = StyleSheet.create({
   wrapper: {
     width: '100%',
   },
-  topFeather: {
-    width: '100%',
-    height: 36,
-  },
   outer: {
     width: '100%',
     alignItems: 'center',
     overflow: 'hidden',
-    backgroundColor: 'rgba(3, 3, 3, 0.72)',
+    backgroundColor: 'transparent',
     paddingHorizontal: 14,
-    paddingTop: 8,
+    paddingTop: 10,
   },
   bar: {
     width: '100%',
