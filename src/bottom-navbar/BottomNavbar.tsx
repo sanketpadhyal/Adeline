@@ -195,15 +195,18 @@ function NavItem({
 export default function BottomNavbar({
   activeTab,
   onSelect,
+  onHomeDoubleTap,
   blurTarget,
 }: {
   activeTab: NavTab;
   onSelect: (tab: NavTab) => void;
+  onHomeDoubleTap?: () => void;
   blurTarget?: RefObject<ComponentRef<typeof BlurTargetView> | null>;
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const compact = width < 360;
+  const lastHomeTapRef = useRef(0);
   const bottomPadding = Math.max(insets.bottom, 10);
   const featherHeight = 84;
   const barHeight = (compact ? 54 : 58) + bottomPadding;
@@ -258,6 +261,16 @@ export default function BottomNavbar({
               active={tab.id === activeTab}
               compact={compact}
               onPress={() => {
+                if (tab.id === 'home' && activeTab === 'home') {
+                  const now = Date.now();
+                  if (now - lastHomeTapRef.current < 320) {
+                    lastHomeTapRef.current = 0;
+                    onHomeDoubleTap?.();
+                  } else {
+                    lastHomeTapRef.current = now;
+                  }
+                  return;
+                }
                 if (tab.id !== activeTab) onSelect(tab.id);
               }}
             />

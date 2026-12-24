@@ -50,6 +50,7 @@ export default function DashboardScreen({
   const navProgress = useRef(new Animated.Value(0)).current;
   const tabFade = useRef(new Animated.Value(1)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
+  const scrollViewRef = useRef<ComponentRef<typeof Animated.ScrollView> | null>(null);
   const scrollOffsetRef = useRef(0);
   const loaderAnim = useRef(new Animated.Value(0)).current;
   const touchStartYRef = useRef(0);
@@ -131,6 +132,42 @@ export default function DashboardScreen({
     loaderAnim.setValue(progress);
   }
 
+  function triggerRefresh() {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
+    canDragLoaderRef.current = false;
+    dragProgressRef.current = 0;
+    setRefreshing(true);
+    setRefreshKey(prev => prev + 1);
+    loaderAnim.stopAnimation();
+    Animated.timing(loaderAnim, {
+      toValue: 1,
+      duration: 260,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+      useNativeDriver: true,
+    }).start();
+    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    refreshTimerRef.current = setTimeout(() => {
+      refreshTimerRef.current = null;
+      Animated.timing(loaderAnim, {
+        toValue: 0,
+        duration: 420,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
+        useNativeDriver: true,
+      }).start(() => {
+        refreshingRef.current = false;
+        setRefreshing(false);
+      });
+    }, 1250);
+  }
+
+  function handleHomeDoubleTap() {
+    if (scrollOffsetRef.current > 4) {
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+    }
+    triggerRefresh();
+  }
+
   function handleTouchEnd() {
     const reached = dragProgressRef.current;
     canDragLoaderRef.current = false;
@@ -138,29 +175,7 @@ export default function DashboardScreen({
     if (refreshingRef.current) return;
 
     if (reached >= 0.62) {
-      refreshingRef.current = true;
-      setRefreshing(true);
-      setRefreshKey(prev => prev + 1);
-      loaderAnim.stopAnimation();
-      Animated.timing(loaderAnim, {
-        toValue: 1,
-        duration: 220,
-        easing: Easing.bezier(0.22, 1, 0.36, 1),
-        useNativeDriver: true,
-      }).start();
-      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
-      refreshTimerRef.current = setTimeout(() => {
-        refreshTimerRef.current = null;
-        Animated.timing(loaderAnim, {
-          toValue: 0,
-          duration: 420,
-          easing: Easing.bezier(0.22, 1, 0.36, 1),
-          useNativeDriver: true,
-        }).start(() => {
-          refreshingRef.current = false;
-          setRefreshing(false);
-        });
-      }, 1250);
+      triggerRefresh();
     } else if (reached > 0) {
       Animated.timing(loaderAnim, {
         toValue: 0,
@@ -323,6 +338,7 @@ export default function DashboardScreen({
                   onTouchCancel={handleTouchEnd}
                 >
                   <Animated.ScrollView
+                    ref={scrollViewRef}
                     showsVerticalScrollIndicator={false}
                     overScrollMode="never"
                     bounces={false}
@@ -503,6 +519,7 @@ export default function DashboardScreen({
         <BottomNavbar
           activeTab={activeTab}
           onSelect={setActiveTab}
+          onHomeDoubleTap={handleHomeDoubleTap}
           blurTarget={blurTargetRef}
         />
       </Animated.View>
