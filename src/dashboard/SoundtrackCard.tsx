@@ -58,7 +58,8 @@ export default function SoundtrackCard({
   const [slideIndex, setSlideIndex] = useState(0);
   const scale = useRef(new Animated.Value(1)).current;
   const morph = useRef(new Animated.Value(0)).current;
-  const textFade = useRef(new Animated.Value(1)).current;
+  const swap = useRef(new Animated.Value(0)).current;
+  const swapping = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -129,26 +130,79 @@ export default function SoundtrackCard({
   useEffect(() => {
     if (slides.length < 2) return;
     const timer = setInterval(() => {
-      Animated.timing(textFade, {
-        toValue: 0,
-        duration: 240,
-        easing: Easing.in(Easing.cubic),
+      if (swapping.current) return;
+      swapping.current = true;
+      Animated.timing(swap, {
+        toValue: 1,
+        duration: 620,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
         useNativeDriver: true,
       }).start(({ finished }) => {
-        if (!finished) return;
-        setSlideIndex(prev => (prev + 1) % slides.length);
-        Animated.timing(textFade, {
-          toValue: 1,
-          duration: 380,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }).start();
+        if (finished) {
+          setSlideIndex(prev => (prev + 1) % slides.length);
+          swap.setValue(0);
+        }
+        swapping.current = false;
       });
     }, ROTATE_MS);
-    return () => clearInterval(timer);
-  }, [slides.length, textFade]);
+    return () => {
+      clearInterval(timer);
+      swap.stopAnimation();
+      swapping.current = false;
+    };
+  }, [slides.length, swap]);
 
   const data = slides[slideIndex] ?? null;
+  const nextData = slides.length > 1 ? slides[(slideIndex + 1) % slides.length] : null;
+
+  const currentArtOpacity = swap.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 0],
+  });
+  const currentArtScale = swap.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.035],
+  });
+  const nextArtOpacity = swap.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 1],
+  });
+  const currentTextOpacity = swap.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: [1, 0, 0],
+  });
+  const currentTextY = swap.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 10],
+  });
+  const nextTextOpacity = swap.interpolate({
+    inputRange: [0, 0.35, 1],
+    outputRange: [0, 0, 1],
+  });
+  const nextTextY = swap.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-8, 0],
+  });
+  const backMidY = swap.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, compact ? 7 : 8],
+  });
+  const backMidScale = swap.interpolate({
+    inputRange: [0, 1],
+    outputRange: [compact ? 0.945 : 0.94, 0.99],
+  });
+  const backMidOpacity = swap.interpolate({
+    inputRange: [0, 0.85, 1],
+    outputRange: [1, 0.45, 0.15],
+  });
+  const backFarY = swap.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, compact ? 7 : 8],
+  });
+  const backFarScale = swap.interpolate({
+    inputRange: [0, 1],
+    outputRange: [compact ? 0.89 : 0.88, compact ? 0.945 : 0.94],
+  });
 
   function onPressIn() {
     Animated.parallel([
@@ -189,72 +243,123 @@ export default function SoundtrackCard({
     outputRange: compact ? [16, 24] : [18, 28],
   });
 
-  const hasArtists = data && data.artists.length > 0;
+  const formatArtists = (slide: SoundtrackSlide | null) =>
+    slide && slide.artists.length > 0
+      ? slide.artists.length >= 3
+        ? `${slide.artists[0]}, ${slide.artists[1]} and ${slide.artists[2]}`
+        : slide.artists.join(', ')
+      : null;
+
+  const currentArtists = formatArtists(data);
+  const nextArtists = formatArtists(nextData);
 
   return (
     <View style={[styles.wrap, compact && styles.compactWrap]}>
       <View style={[styles.stackOuter, compact && styles.compactStackOuter]}>
-        <View
+        <Animated.View
           pointerEvents="none"
-          style={[styles.backCard, styles.backCardFar, compact && styles.compactBackCardFar]}
+          style={[
+            styles.backCard,
+            styles.backCardFar,
+            compact && styles.compactBackCardFar,
+            { transform: [{ translateY: backFarY }, { scaleX: backFarScale }] },
+          ]}
         />
-        <View
+        <Animated.View
           pointerEvents="none"
-          style={[styles.backCard, styles.backCardMid, compact && styles.compactBackCardMid]}
+          style={[
+            styles.backCard,
+            styles.backCardMid,
+            compact && styles.compactBackCardMid,
+            { opacity: backMidOpacity, transform: [{ translateY: backMidY }, { scaleX: backMidScale }] },
+          ]}
         />
         <View style={[styles.card, compact && styles.compactCard]}>
-        {data?.artworkUrl && (
-          <View style={styles.artWrap} pointerEvents="none">
-            <Image
-              key={data.artworkUrl}
-              source={{ uri: data.artworkUrl }}
-              contentFit="contain"
-              contentPosition="right"
-              transition={520}
-              style={styles.artwork}
-            />
+          {data?.artworkUrl && (
+            <Animated.View
+              style={[
+                styles.artWrap,
+                { opacity: currentArtOpacity, transform: [{ scale: currentArtScale }] },
+              ]}
+              pointerEvents="none"
+            >
+              <Image
+                source={{ uri: data.artworkUrl }}
+                contentFit="contain"
+                contentPosition="right"
+                style={styles.artwork}
+              />
+            </Animated.View>
+          )}
+          {nextData?.artworkUrl && (
+            <Animated.View
+              style={[styles.artWrap, { opacity: nextArtOpacity }]}
+              pointerEvents="none"
+            >
+              <Image
+                source={{ uri: nextData.artworkUrl }}
+                contentFit="contain"
+                contentPosition="right"
+                style={styles.artwork}
+              />
+            </Animated.View>
+          )}
+
+          <LinearGradient
+            pointerEvents="none"
+            colors={['#141416', '#141416', 'rgba(20, 20, 22, 0.85)', 'rgba(20, 20, 22, 0.16)', 'rgba(20, 20, 22, 0)']}
+            locations={[0, 0.36, 0.52, 0.72, 1]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={StyleSheet.absoluteFill}
+          />
+
+          <LinearGradient
+            pointerEvents="none"
+            colors={['rgba(20, 20, 22, 0)', 'rgba(20, 20, 22, 0.42)']}
+            start={{ x: 0.5, y: 0.58 }}
+            end={{ x: 0.5, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+
+          <View style={styles.content}>
+            <Text numberOfLines={1} style={[styles.title, compact && styles.compactTitle]}>
+              My <Text style={styles.titleBold}>Soundtrack</Text>
+            </Text>
+            <View style={styles.subtitleSlot}>
+              <Animated.Text
+                numberOfLines={2}
+                style={[
+                  styles.subtitle,
+                  compact && styles.compactSubtitle,
+                  { opacity: currentTextOpacity, transform: [{ translateY: currentTextY }] },
+                ]}
+              >
+                {currentArtists ? (
+                  <>
+                    {'Starting with '}
+                    <Text style={styles.artistNames}>{currentArtists}</Text>
+                  </>
+                ) : (
+                  'Picked fresh for you'
+                )}
+              </Animated.Text>
+              {nextArtists && (
+                <Animated.Text
+                  numberOfLines={2}
+                  style={[
+                    styles.subtitle,
+                    styles.subtitleOverlay,
+                    compact && styles.compactSubtitle,
+                    { opacity: nextTextOpacity, transform: [{ translateY: nextTextY }] },
+                  ]}
+                >
+                  {'Starting with '}
+                  <Text style={styles.artistNames}>{nextArtists}</Text>
+                </Animated.Text>
+              )}
+            </View>
           </View>
-        )}
-
-        <LinearGradient
-          pointerEvents="none"
-          colors={['#141416', '#141416', 'rgba(20, 20, 22, 0.85)', 'rgba(20, 20, 22, 0.16)', 'rgba(20, 20, 22, 0)']}
-          locations={[0, 0.36, 0.52, 0.72, 1]}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={StyleSheet.absoluteFill}
-        />
-
-        <LinearGradient
-          pointerEvents="none"
-          colors={['rgba(20, 20, 22, 0)', 'rgba(20, 20, 22, 0.42)']}
-          start={{ x: 0.5, y: 0.58 }}
-          end={{ x: 0.5, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-
-        <View style={styles.content}>
-          <Text numberOfLines={1} style={[styles.title, compact && styles.compactTitle]}>
-            My <Text style={styles.titleBold}>Soundtrack</Text>
-          </Text>
-          <Animated.Text
-            numberOfLines={2}
-            style={[styles.subtitle, compact && styles.compactSubtitle, { opacity: textFade }]}
-          >
-            {hasArtists ? (
-              <>
-                {'Starting with '}
-                <Text style={styles.artistNames}>
-                  {data.artists.length >= 3
-                    ? `${data.artists[0]}, ${data.artists[1]} and ${data.artists[2]}`
-                    : data.artists.join(', ')}
-                </Text>
-              </>
-            ) : (
-              'Picked fresh for you'
-            )}
-          </Animated.Text>
-        </View>
 
         <Animated.View
           style={[
@@ -391,10 +496,20 @@ const styles = StyleSheet.create({
     fontSize: 24,
     lineHeight: 28,
   },
+  subtitleSlot: {
+    position: 'relative',
+    minHeight: 38,
+  },
   subtitle: {
     color: '#9A9AA4',
     fontSize: 13.5,
     lineHeight: 19,
+  },
+  subtitleOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
   },
   artistNames: {
     color: '#E4E4E9',
