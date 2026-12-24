@@ -2,7 +2,7 @@ import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 const benefits = [
-  ['play-circle-outline', 'Stream music for free'],
+  ['play-circle-outline', 'Stream music in the background'],
   ['download-for-offline', 'Download for offline listening'],
   ['explore', 'Discover what is trending'],
   ['queue-music', 'Build playlists you love'],
