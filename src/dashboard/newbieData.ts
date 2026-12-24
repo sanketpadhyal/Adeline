@@ -1,3 +1,5 @@
+import { fetchInnertubeBrowse } from './innertube';
+
 const FALLBACK_COUNTRY = 'us';
 
 export type FeedSong = {
@@ -186,6 +188,38 @@ function itunesToFeedAlbums(items: RawItunesItem[], prefix: string): FeedAlbum[]
 export async function loadNewbieFeed(signal: AbortSignal): Promise<NewbieFeedData> {
   const country = await detectUserCountry(signal);
   const globalCountry = country === 'us' ? 'gb' : 'us';
+
+  const [homeShelves, exploreShelves, chartShelves, globalExplore] = await Promise.all([
+    fetchInnertubeBrowse('FEmusic_home', signal, country).catch(() => []),
+    fetchInnertubeBrowse('FEmusic_explore', signal, country).catch(() => []),
+    fetchInnertubeBrowse('FEmusic_charts', signal, country).catch(() => []),
+    fetchInnertubeBrowse('FEmusic_explore', signal, globalCountry).catch(() => []),
+  ]);
+
+  const ytTrending =
+    exploreShelves.find(s => s.title.toLowerCase().includes('trending'))?.songs ?? [];
+  const ytNewVideos =
+    exploreShelves.find(s => s.title.toLowerCase().includes('music video'))?.songs ?? [];
+  const ytNewAlbums =
+    exploreShelves.find(s => s.title.toLowerCase().includes('album'))?.albums ?? [];
+  const ytArtists =
+    chartShelves.find(s => s.title.toLowerCase().includes('artist'))?.artists ?? [];
+  const ytGlobalTrending =
+    globalExplore.find(s => s.title.toLowerCase().includes('trending'))?.songs ?? [];
+  const ytHomeAlbums = homeShelves.flatMap(s => s.albums);
+  const ytHomeSongs = homeShelves.flatMap(s => s.songs);
+
+  if (ytTrending.length > 0 || ytNewAlbums.length > 0 || ytArtists.length > 0) {
+    return {
+      quickPicks: shuffle([...ytTrending, ...ytHomeSongs]).slice(0, 16),
+      topArtists: ytArtists.slice(0, 14),
+      globalHits: ytGlobalTrending.slice(0, 16),
+      lateNight: ytHomeAlbums.slice(0, 12),
+      energyBoost: ytNewVideos.slice(0, 16),
+      freshAlbums: ytNewAlbums.slice(0, 12),
+      classics: shuffle(ytNewVideos).slice(0, 16),
+    };
+  }
 
   const [
     localSongs,

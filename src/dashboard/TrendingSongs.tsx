@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { fetchInnertubeBrowse } from './innertube';
 import { detectUserCountry } from './newbieData';
 
 const FALLBACK_COUNTRY = 'us';
@@ -118,6 +119,21 @@ function TrendingSongs({
     async function load() {
       try {
         const country = await detectUserCountry(controller.signal);
+        const explore = await fetchInnertubeBrowse('FEmusic_explore', controller.signal, country).catch(() => []);
+        const ytTrending = explore.find(s => s.title.toLowerCase().includes('trending'))?.songs ?? [];
+        if (!controller.signal.aborted && ytTrending.length > 0) {
+          setSongs(
+            ytTrending.map((s, idx) => ({
+              id: s.id,
+              rank: idx + 1,
+              name: s.name,
+              artistName: s.artistName,
+              artworkUrl: s.artworkUrl,
+            })),
+          );
+          return;
+        }
+
         let res = await fetch(
           `https://rss.marketingtools.apple.com/api/v2/${country}/music/most-played/32/songs.json`,
           { signal: controller.signal },

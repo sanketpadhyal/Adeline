@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { fetchInnertubeBrowse } from './innertube';
 import { detectUserCountry } from './newbieData';
 
 const FALLBACK_COUNTRY = 'us';
@@ -94,6 +95,21 @@ function PopularAlbums({
     async function load() {
       try {
         const country = await detectUserCountry(controller.signal);
+        const explore = await fetchInnertubeBrowse('FEmusic_explore', controller.signal, country).catch(() => []);
+        const ytAlbums = explore.find(s => s.title.toLowerCase().includes('album'))?.albums ?? [];
+        if (!controller.signal.aborted && ytAlbums.length > 0) {
+          setAlbums(
+            ytAlbums.map(a => ({
+              id: a.id,
+              title: a.title,
+              artistName: a.artistName,
+              kindLabel: a.kindLabel,
+              artworkUrl: a.artworkUrl,
+            })),
+          );
+          return;
+        }
+
         let res = await fetch(
           `https://rss.marketingtools.apple.com/api/v2/${country}/music/most-played/25/albums.json`,
           { signal: controller.signal },
