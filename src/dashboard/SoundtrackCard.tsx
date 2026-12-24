@@ -365,18 +365,18 @@ export default function SoundtrackCard({
 const styles = StyleSheet.create({
   wrap: {
     marginTop: 18,
-    marginHorizontal: 22,
+    marginHorizontal: 18,
   },
   compactWrap: {
     marginTop: 14,
-    marginHorizontal: 16,
+    marginHorizontal: 14,
   },
   stackOuter: {
-    paddingTop: 16,
+    paddingTop: 22,
     position: 'relative',
   },
   compactStackOuter: {
-    paddingTop: 14,
+    paddingTop: 18,
   },
   backCard: {
     position: 'absolute',
@@ -406,17 +406,17 @@ const styles = StyleSheet.create({
     transform: [{ scaleX: 0.89 }],
   },
   backCardMid: {
-    top: 8,
+    top: 11,
     borderColor: 'rgba(255, 255, 255, 0.20)',
     transform: [{ scaleX: 0.94 }],
   },
   compactBackCardMid: {
-    top: 7,
+    top: 9,
     borderRadius: 20,
     transform: [{ scaleX: 0.945 }],
   },
   card: {
-    height: 222,
+    height: 242,
     borderRadius: 24,
     backgroundColor: '#141416',
     borderWidth: 1,
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
   },
   compactCard: {
-    height: 190,
+    height: 208,
     borderRadius: 20,
   },
   artWrap: {
