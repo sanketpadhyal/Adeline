@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
 import AmbientBackground from './AmbientBackground';
 import MoodChips, { type MoodId } from './MoodChips';
@@ -19,6 +19,7 @@ export default function DashboardScreen({
   ready?: boolean;
 }) {
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const compact = height < 720 || width < 360;
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
@@ -32,7 +33,7 @@ export default function DashboardScreen({
 
   const chipsScrimOpacity = scrollY.interpolate({
     inputRange: [28, 78],
-    outputRange: [0, 0.94],
+    outputRange: [0, 1],
     extrapolate: 'clamp',
   });
 
@@ -157,6 +158,13 @@ export default function DashboardScreen({
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <AmbientBackground scrollY={scrollY} />
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.statusBarScrim,
+          { height: insets.top + 2, opacity: chipsScrimOpacity },
+        ]}
+      />
       <View style={styles.container}>
       {activeTab !== 'home' && headerNode}
       <Animated.View style={[styles.tabContent, { opacity: tabFade, transform: [{ translateY: tabFade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
@@ -229,6 +237,14 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: '#030303',
+  },
+  statusBarScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: '#030303',
+    zIndex: 10,
   },
   stickyChipsWrap: {
     paddingBottom: 10,
