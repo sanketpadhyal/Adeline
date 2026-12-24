@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     width: '100%',
     maxWidth: 480,
-    marginTop: 16,
+    marginTop: 'auto',
     paddingHorizontal: 20,
     paddingTop: 18,
     paddingBottom: 28,
