@@ -193,7 +193,16 @@ export default function SoundtrackCard({
 
   return (
     <View style={[styles.wrap, compact && styles.compactWrap]}>
-      <View style={[styles.card, compact && styles.compactCard]}>
+      <View style={[styles.stackOuter, compact && styles.compactStackOuter]}>
+        <View
+          pointerEvents="none"
+          style={[styles.backCard, styles.backCardFar, compact && styles.compactBackCardFar]}
+        />
+        <View
+          pointerEvents="none"
+          style={[styles.backCard, styles.backCardMid, compact && styles.compactBackCardMid]}
+        />
+        <View style={[styles.card, compact && styles.compactCard]}>
         {data?.artworkUrl && (
           <View style={styles.artWrap} pointerEvents="none">
             <Image
@@ -271,6 +280,7 @@ export default function SoundtrackCard({
             />
           </Pressable>
         </Animated.View>
+        </View>
       </View>
     </View>
   );
@@ -284,6 +294,42 @@ const styles = StyleSheet.create({
   compactWrap: {
     marginTop: 14,
     marginHorizontal: 16,
+  },
+  stackOuter: {
+    paddingTop: 16,
+    position: 'relative',
+  },
+  compactStackOuter: {
+    paddingTop: 14,
+  },
+  backCard: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 12,
+    borderRadius: 24,
+    borderWidth: 1,
+  },
+  backCardFar: {
+    top: 0,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    transform: [{ scaleX: 0.88 }],
+  },
+  compactBackCardFar: {
+    borderRadius: 20,
+    transform: [{ scaleX: 0.89 }],
+  },
+  backCardMid: {
+    top: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+    transform: [{ scaleX: 0.94 }],
+  },
+  compactBackCardMid: {
+    top: 7,
+    borderRadius: 20,
+    transform: [{ scaleX: 0.945 }],
   },
   rippleWrap: {
     borderRadius: 24,
