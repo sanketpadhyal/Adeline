@@ -1,4 +1,8 @@
 export const panels = {
+  updateUnavailable: {
+    title: 'Update check unavailable',
+    message: 'App updates haven’t been connected yet.',
+  },
   guestConfirmation: {
     title: 'Continue as a guest?',
     message: 'Your data will stay on this device. Guest mode does not use cloud storage.',
