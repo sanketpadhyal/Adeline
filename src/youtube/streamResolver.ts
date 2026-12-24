@@ -1,3 +1,5 @@
+import { getPoToken, type PoTokenResult } from '../../modules/stream-proxy';
+
 type InnertubeClientConfig = {
   clientName: string;
   clientVersion: string;
@@ -103,8 +105,30 @@ function pickBestAudioFormat(formats: AdaptiveFormat[]): AdaptiveFormat | null {
 async function fetchClientStream(
   videoId: string,
   client: InnertubeClientConfig,
+  poBundle: PoTokenResult | null,
   signal?: AbortSignal,
 ): Promise<ResolvedStream | null> {
+  const clientBody: Record<string, unknown> = {
+    clientName: client.clientName,
+    clientVersion: client.clientVersion,
+    hl: 'en',
+    gl: 'US',
+    ...client.extra,
+  };
+  if (poBundle?.visitorData) {
+    clientBody.visitorData = poBundle.visitorData;
+  }
+
+  const requestBody: Record<string, unknown> = {
+    videoId,
+    contentCheckOk: true,
+    racyCheckOk: true,
+    context: { client: clientBody },
+  };
+  if (poBundle?.poToken) {
+    requestBody.serviceIntegrityDimensions = { poToken: poBundle.poToken };
+  }
+
   const res = await fetch('https://music.youtube.com/youtubei/v1/player?prettyPrint=false', {
     method: 'POST',
     signal,
@@ -112,21 +136,9 @@ async function fetchClientStream(
       'Content-Type': 'application/json',
       'User-Agent': client.userAgent,
       Origin: 'https://music.youtube.com',
+      ...(poBundle?.visitorData ? { 'X-Goog-Visitor-Id': poBundle.visitorData } : {}),
     },
-    body: JSON.stringify({
-      videoId,
-      contentCheckOk: true,
-      racyCheckOk: true,
-      context: {
-        client: {
-          clientName: client.clientName,
-          clientVersion: client.clientVersion,
-          hl: 'en',
-          gl: 'US',
-          ...client.extra,
-        },
-      },
-    }),
+    body: JSON.stringify(requestBody),
   });
 
   if (!res.ok) return null;
@@ -136,10 +148,15 @@ async function fetchClientStream(
   const format = pickBestAudioFormat(data.streamingData?.adaptiveFormats ?? []);
   if (!format?.url) return null;
 
+  const streamUrl =
+    poBundle?.poToken && !format.url.includes('pot=')
+      ? `${format.url}&pot=${encodeURIComponent(poBundle.poToken)}`
+      : format.url;
+
   const ttlSec = Number(data.streamingData?.expiresInSeconds ?? 18000);
   return {
     videoId,
-    url: format.url,
+    url: streamUrl,
     mimeType: format.mimeType ?? 'audio/mp4',
     bitrate: format.bitrate ?? 128000,
     contentLength: Number(format.contentLength ?? 0),
@@ -154,6 +171,7 @@ async function fetchClientStream(
 function raceClients(
   videoId: string,
   clients: InnertubeClientConfig[],
+  poBundle: PoTokenResult | null,
   signal?: AbortSignal,
 ): Promise<ResolvedStream | null> {
   const raceController = new AbortController();
@@ -165,7 +183,7 @@ function raceClients(
     let settled = false;
 
     for (const client of clients) {
-      fetchClientStream(videoId, client, raceController.signal)
+      fetchClientStream(videoId, client, poBundle, raceController.signal)
         .then(result => {
           if (settled) return;
           if (result) {
@@ -213,7 +231,11 @@ export async function resolveAudioStream(
 
   const promise = (async () => {
     try {
-      const fast = await raceClients(videoId, FAST_CLIENTS, signal);
+      const poBundle = await Promise.race([
+        getPoToken(videoId),
+        new Promise<null>(resolve => setTimeout(() => resolve(null), 3500)),
+      ]);
+      const fast = await raceClients(videoId, FAST_CLIENTS, poBundle, signal);
       if (fast) {
         cacheStream(videoId, fast);
         return fast;
@@ -223,7 +245,7 @@ export async function resolveAudioStream(
       for (const client of FALLBACK_CLIENTS) {
         if (signal?.aborted) return null;
         try {
-          const fallback = await fetchClientStream(videoId, client, signal);
+          const fallback = await fetchClientStream(videoId, client, poBundle, signal);
           if (fallback) {
             cacheStream(videoId, fallback);
             return fallback;

@@ -27,9 +27,28 @@ class StreamProxyModule : Module() {
   @Volatile private var serverSocket: ServerSocket? = null
   @Volatile private var serverPort: Int = 0
   private val lock = Any()
+  private val minter by lazy { PoTokenMinter(appContext.reactContext!!) }
 
   override fun definition() = ModuleDefinition {
     Name("StreamProxy")
+
+    OnCreate {
+      executor.execute {
+        try {
+          minter.getPoToken("dQw4w9WgXcQ")
+        } catch (_: Exception) {
+        }
+      }
+    }
+
+    AsyncFunction("getPoToken") { videoId: String ->
+      val bundle = minter.getPoToken(videoId) ?: return@AsyncFunction null
+      mapOf(
+        "poToken" to bundle.poToken,
+        "visitorData" to bundle.visitorData,
+        "userAgent" to bundle.userAgent,
+      )
+    }
 
     Function("registerStream") { url: String, userAgent: String, contentLength: Double, mimeType: String ->
       ensureServer()

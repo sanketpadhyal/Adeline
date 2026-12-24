@@ -16,7 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getProxiedStreamUrl } from '../../modules/stream-proxy';
 import { fetchUpNextQueue, searchYouTubeMusicSongs } from '../youtube/queue';
-import { getCachedStream, prefetchAudioStreams, resolveAudioStream } from '../youtube/streamResolver';
+import { getCachedStream, invalidateStream, prefetchAudioStreams, resolveAudioStream } from '../youtube/streamResolver';
 import WavyProgressBar from './WavyProgressBar';
 
 export type TrackItem = {
@@ -61,8 +61,10 @@ function PlayerSheet({
   const [fallbackDuration, setFallbackDuration] = useState(0);
   const [queue, setQueue] = useState<TrackItem[]>([track]);
   const [trackBarWidth, setTrackBarWidth] = useState(width - 44);
+  const [reloadNonce, setReloadNonce] = useState(0);
   const queueRef = useRef<TrackItem[]>([track]);
   const requestIdRef = useRef(0);
+  const resumePosRef = useRef(0);
   const playing = status.playing;
   const elapsed = status.currentTime ?? 0;
   const duration = status.duration > 0 ? status.duration : fallbackDuration;
@@ -152,6 +154,10 @@ function PlayerSheet({
           resolved.mimeType,
         );
         player.replace({ uri: playableUri });
+        if (resumePosRef.current > 1) {
+          player.seekTo(resumePosRef.current).catch(() => undefined);
+          resumePosRef.current = 0;
+        }
         player.setActiveForLockScreen(
           true,
           {
@@ -176,7 +182,7 @@ function PlayerSheet({
     return () => {
       controller.abort();
     };
-  }, [track, player]);
+  }, [track, player, reloadNonce]);
 
   useEffect(() => {
     player.loop = repeat;
@@ -189,8 +195,17 @@ function PlayerSheet({
   }, [status.didJustFinish, repeat]);
 
   function togglePlay() {
-    if (playing) player.pause();
-    else player.play();
+    if (playing) {
+      player.pause();
+      return;
+    }
+    if (!status.isLoaded || status.duration <= 0) {
+      if (track.videoId) invalidateStream(track.videoId);
+      resumePosRef.current = elapsed;
+      setReloadNonce(n => n + 1);
+      return;
+    }
+    player.play();
   }
 
   function openSheet() {
