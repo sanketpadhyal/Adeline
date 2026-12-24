@@ -1,7 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { Searchbar } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
 import AmbientBackground from './AmbientBackground';
@@ -21,7 +20,6 @@ export default function DashboardScreen({
 }) {
   const { width, height } = useWindowDimensions();
   const compact = height < 720 || width < 360;
-  const [query, setQuery] = useState('');
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const isNewbie = true;
@@ -172,36 +170,6 @@ export default function DashboardScreen({
             )}
             contentContainerStyle={styles.homeScroll}
           >
-            <Animated.View style={[styles.searchRow, compact && styles.compactSearchRow, searchAnimStyle]}>
-              <Searchbar
-                accessibilityLabel="Search songs and artists"
-                placeholder="Search songs, artists, albums"
-                value={query}
-                onChangeText={setQuery}
-                style={[styles.search, compact && styles.compactSearch]}
-                inputStyle={styles.searchInput}
-                iconColor="#A8A8A8"
-                placeholderTextColor="#878787"
-                elevation={0}
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Surprise me"
-                android_ripple={{ color: 'rgba(184, 242, 46, 0.18)', borderless: false, foreground: true }}
-                style={({ pressed }) => [
-                  styles.diceButton,
-                  compact && styles.compactDiceButton,
-                  pressed && styles.diceHovered,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Image
-                  source={require('../../assets/dice-icon.png')}
-                  contentFit="contain"
-                  style={compact ? styles.compactDiceIcon : styles.diceIcon}
-                />
-              </Pressable>
-            </Animated.View>
             <Animated.View style={searchAnimStyle}>
               <MoodChips
                 compact={compact}
@@ -299,37 +267,8 @@ const styles = StyleSheet.create({
   wordmark: { color: '#F2F2F2', fontSize: 25, fontWeight: '300', letterSpacing: -0.8, flexShrink: 1 },
   compactWordmark: { fontSize: 21 },
   name: { fontWeight: '800' },
-  searchRow: { marginTop: 20, marginHorizontal: 22, flexDirection: 'row', alignItems: 'center', gap: 10 },
   tabContent: { flex: 1 },
-  homeScroll: { paddingBottom: 120 },
+  homeScroll: { paddingTop: 6, paddingBottom: 120 },
   emptyTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   emptyTabTitle: { color: '#7A7A80', fontSize: 18, fontWeight: '600', letterSpacing: -0.3 },
-  compactSearchRow: { marginTop: 14, marginHorizontal: 16, gap: 8 },
-  search: {
-    flex: 1,
-    height: 52,
-    minHeight: 52,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.09)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.10)',
-    alignItems: 'center',
-  },
-  compactSearch: { height: 46, minHeight: 46, borderRadius: 14 },
-  searchInput: { color: '#F3F3F3', fontSize: 15, minHeight: 0, paddingVertical: 0, includeFontPadding: false },
-  diceButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.09)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.10)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  diceHovered: { backgroundColor: 'rgba(255, 255, 255, 0.16)' },
-  compactDiceButton: { width: 46, height: 46, borderRadius: 14 },
-  diceIcon: { width: 28, height: 28 },
-  compactDiceIcon: { width: 24, height: 24 },
 });
