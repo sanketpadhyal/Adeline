@@ -195,9 +195,11 @@ function TrendingSongs({
     const x = event.nativeEvent.contentOffset.x;
     const vx = event.nativeEvent.velocity?.x ?? 0;
     const rawPage = x / snapStride;
-    let target = Math.round(rawPage);
-    if (vx > 0.12) target = Math.ceil(rawPage);
-    else if (vx < -0.12) target = Math.floor(rawPage);
+    const base = Math.floor(rawPage);
+    const frac = rawPage - base;
+    let target = frac >= 0.45 ? base + 1 : base;
+    if (vx > 0.55) target = base + 1;
+    else if (vx < -0.55) target = base;
     target = Math.max(0, Math.min(columns.length - 1, target));
     listRef.current?.scrollToOffset({ offset: target * snapStride, animated: true });
   }
