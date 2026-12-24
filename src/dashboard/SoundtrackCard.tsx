@@ -390,11 +390,11 @@ export default function SoundtrackCard({
 const styles = StyleSheet.create({
   wrap: {
     marginTop: 18,
-    marginHorizontal: 0,
+    marginHorizontal: 10,
   },
   compactWrap: {
     marginTop: 14,
-    marginHorizontal: 0,
+    marginHorizontal: 8,
   },
   stackOuter: {
     paddingTop: 22,
