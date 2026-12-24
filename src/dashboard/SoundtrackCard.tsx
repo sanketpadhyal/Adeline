@@ -444,7 +444,7 @@ const styles = StyleSheet.create({
     transform: [{ scaleX: 0.945 }],
   },
   card: {
-    height: 242,
+    height: 270,
     borderRadius: 24,
     backgroundColor: '#141416',
     overflow: 'hidden',
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 12 },
   },
   compactCard: {
-    height: 208,
+    height: 232,
     borderRadius: 20,
   },
   artWrap: {
