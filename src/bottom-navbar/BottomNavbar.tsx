@@ -79,7 +79,7 @@ function NavItem({
 
   const pillBg = progress.interpolate({
     inputRange: [0, 1],
-    outputRange: ['rgba(52, 52, 52, 0)', 'rgba(52, 52, 52, 0.96)'],
+    outputRange: ['rgba(255, 255, 255, 0)', 'rgba(255, 255, 255, 1)'],
   });
 
   const padH = progress.interpolate({
@@ -130,7 +130,7 @@ function NavItem({
           onPress={onPress}
           onPressIn={onPressIn}
           onPressOut={onPressOut}
-          android_ripple={{ color: 'rgba(184, 242, 46, 0.16)', borderless: false, foreground: true }}
+          android_ripple={{ color: active ? 'rgba(10, 10, 10, 0.16)' : 'rgba(255, 255, 255, 0.16)', borderless: false, foreground: true }}
           style={({ pressed }) => [
             styles.itemPress,
             pressed && !active && styles.itemHovered,
@@ -145,7 +145,7 @@ function NavItem({
                     : require('../../assets/nav-home-outline.png')
                 }
                 contentFit="contain"
-                tintColor={active ? '#B8F22E' : 'rgba(247, 249, 249, 0.85)'}
+                tintColor={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
                 style={{ width: iconSize, height: iconSize }}
               />
             ) : tab.id === 'explore' ? (
@@ -156,14 +156,14 @@ function NavItem({
                     : require('../../assets/nav-explore-outline.png')
                 }
                 contentFit="contain"
-                tintColor={active ? '#B8F22E' : 'rgba(247, 249, 249, 0.85)'}
+                tintColor={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
                 style={{ width: iconSize, height: iconSize }}
               />
             ) : (
               <Ionicons
                 name={active ? tab.activeIcon : tab.inactiveIcon}
                 size={ionSize}
-                color={active ? '#B8F22E' : 'rgba(247, 249, 249, 0.85)'}
+                color={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
               />
             )}
           </Animated.View>
@@ -335,9 +335,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: {
-    color: '#F7F9F9',
+    color: '#0A0A0A',
     fontSize: 13.5,
-    fontWeight: '600',
+    fontWeight: '700',
     letterSpacing: -0.1,
   },
   compactLabel: {
