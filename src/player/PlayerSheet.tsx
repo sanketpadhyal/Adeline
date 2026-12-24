@@ -16,7 +16,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 import { getProxiedStreamUrl } from '../../modules/stream-proxy';
 import { fetchUpNextQueue, searchYouTubeMusicSongs } from '../youtube/queue';
-import { getCachedStream, invalidateStream, prefetchAudioStreams, resolveAudioStream } from '../youtube/streamResolver';
+import {
+  getCachedStream,
+  invalidateStream,
+  prefetchAudioStreams,
+  reportPlaybackFailure,
+  resolveAudioStream,
+} from '../youtube/streamResolver';
 import WavyProgressBar from './WavyProgressBar';
 
 export type TrackItem = {
@@ -66,6 +72,9 @@ function PlayerSheet({
   const requestIdRef = useRef(0);
   const resumePosRef = useRef(0);
   const lastPosRef = useRef(0);
+  const activeClientIdRef = useRef<string | undefined>(undefined);
+  const recoveryAttemptsRef = useRef(0);
+  const prevTrackIdRef = useRef(track.id);
   const playing = status.playing;
   const elapsed = status.currentTime ?? 0;
   const duration = status.duration > 0 ? status.duration : fallbackDuration;
@@ -90,6 +99,11 @@ function PlayerSheet({
     const reqId = ++requestIdRef.current;
     setLiked(false);
     setFallbackDuration(0);
+    if (prevTrackIdRef.current !== track.id) {
+      prevTrackIdRef.current = track.id;
+      recoveryAttemptsRef.current = 0;
+      lastPosRef.current = 0;
+    }
     const controller = new AbortController();
     player.pause();
 
@@ -152,6 +166,7 @@ function PlayerSheet({
           return;
         }
         setFallbackDuration(resolved.durationSec);
+        activeClientIdRef.current = resolved.clientId;
         if (resolved.directOk) {
           player.replace({
             uri: resolved.url,
@@ -205,6 +220,15 @@ function PlayerSheet({
       skip(1);
     }
   }, [status.didJustFinish, repeat]);
+
+  useEffect(() => {
+    if (status.playbackState === 'error' && recoveryAttemptsRef.current < 2) {
+      recoveryAttemptsRef.current += 1;
+      if (track.videoId) reportPlaybackFailure(track.videoId, activeClientIdRef.current);
+      resumePosRef.current = lastPosRef.current;
+      setReloadNonce(n => n + 1);
+    }
+  }, [status.playbackState, track.videoId]);
 
   function togglePlay() {
     if (playing) {

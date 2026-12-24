@@ -23,6 +23,10 @@ private data class StreamEntry(
 
 class StreamProxyModule : Module() {
   private val streams = ConcurrentHashMap<String, StreamEntry>()
+  private val chunkCache = object : LinkedHashMap<String, ByteArray>(16, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ByteArray>?): Boolean = size > 12
+  }
+  private val chunkLock = Any()
   private val executor = Executors.newCachedThreadPool()
   @Volatile private var serverSocket: ServerSocket? = null
   @Volatile private var serverPort: Int = 0
@@ -163,11 +167,60 @@ class StreamProxyModule : Module() {
 
       if (method.equals("HEAD", ignoreCase = true)) return
 
-      streamRangeChunks(entry, start, end, out)
+      streamRangeChunks(id, entry, start, end, out)
+    }
+  }
+
+  private fun fetchChunkBytes(
+    cacheKey: String,
+    entry: StreamEntry,
+    pos: Long,
+    chunkEnd: Long,
+  ): ByteArray? {
+    synchronized(chunkLock) {
+      chunkCache[cacheKey]?.let { return it }
+    }
+    val conn = (URL(entry.url).openConnection() as HttpURLConnection).apply {
+      connectTimeout = 8000
+      readTimeout = 12000
+      setRequestProperty("User-Agent", entry.userAgent)
+      setRequestProperty("Range", "bytes=$pos-$chunkEnd")
+    }
+    return try {
+      if (conn.responseCode !in 200..299) null
+      else conn.inputStream.use { it.readBytes() }.also { bytes ->
+        if (bytes.isNotEmpty()) {
+          synchronized(chunkLock) {
+            chunkCache[cacheKey] = bytes
+          }
+        }
+      }
+    } catch (_: Exception) {
+      null
+    } finally {
+      conn.disconnect()
+    }
+  }
+
+  private fun prefetchChunk(
+    streamId: String,
+    entry: StreamEntry,
+    pos: Long,
+    end: Long,
+  ) {
+    if (pos > end) return
+    val chunkEnd = minOf(pos + 524288L - 1L, end)
+    val key = "$streamId:$pos-$chunkEnd"
+    synchronized(chunkLock) {
+      if (chunkCache.containsKey(key)) return
+    }
+    executor.execute {
+      fetchChunkBytes(key, entry, pos, chunkEnd)
     }
   }
 
   private fun streamRangeChunks(
+    streamId: String,
     entry: StreamEntry,
     start: Long,
     end: Long,
@@ -175,7 +228,6 @@ class StreamProxyModule : Module() {
   ) {
     val firstChunkSize = 65536L
     val steadyChunkSize = 524288L
-    val buffer = ByteArray(32768)
     var pos = start
     var isFirst = true
 
@@ -183,32 +235,17 @@ class StreamProxyModule : Module() {
       val chunkSize = if (isFirst) firstChunkSize else steadyChunkSize
       isFirst = false
       val chunkEnd = minOf(pos + chunkSize - 1L, end)
-      val conn = (URL(entry.url).openConnection() as HttpURLConnection).apply {
-        connectTimeout = 8000
-        readTimeout = 12000
-        setRequestProperty("User-Agent", entry.userAgent)
-        setRequestProperty("Range", "bytes=$pos-$chunkEnd")
-      }
+      val key = "$streamId:$pos-$chunkEnd"
+      val bytes = fetchChunkBytes(key, entry, pos, chunkEnd) ?: break
+      if (bytes.isEmpty()) break
       try {
-        val code = conn.responseCode
-        if (code !in 200..299) {
-          android.util.Log.w("StreamProxy", "Upstream HTTP $code pos=$pos-$chunkEnd")
-          break
-        }
-        conn.inputStream.use { input ->
-          while (true) {
-            val read = input.read(buffer)
-            if (read == -1) break
-            out.write(buffer, 0, read)
-            pos += read
-          }
-        }
+        out.write(bytes)
         out.flush()
       } catch (_: Exception) {
         break
-      } finally {
-        conn.disconnect()
       }
+      pos += bytes.size
+      prefetchChunk(streamId, entry, pos, end)
     }
   }
 

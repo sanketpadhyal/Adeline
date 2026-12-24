@@ -1,4 +1,5 @@
 type InnertubeClientConfig = {
+  id: string;
   clientName: string;
   clientVersion: string;
   userAgent: string;
@@ -6,35 +7,49 @@ type InnertubeClientConfig = {
   extra?: Record<string, unknown>;
 };
 
-const PRIMARY_CLIENT: InnertubeClientConfig = {
-  clientName: 'IOS_PRODUCER',
-  clientVersion: '0.147.945',
-  userAgent: 'com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)',
-  directOk: true,
-  extra: {
-    deviceMake: 'Apple',
-    deviceModel: 'iPhone16,2',
-    osName: 'iPhone',
-    osVersion: '18.3.2.22D82',
-  },
-};
-
-const FALLBACK_CLIENTS: InnertubeClientConfig[] = [
+const CLIENT_CATALOG: InnertubeClientConfig[] = [
   {
+    id: 'IOS_PRODUCER',
+    clientName: 'IOS_PRODUCER',
+    clientVersion: '0.147.945',
+    userAgent: 'com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)',
+    directOk: true,
+    extra: {
+      deviceMake: 'Apple',
+      deviceModel: 'iPhone16,2',
+      osName: 'iPhone',
+      osVersion: '18.3.2.22D82',
+    },
+  },
+  {
+    id: 'VISIONOS_0_1',
+    clientName: 'IOS',
+    clientVersion: '20.10.4',
+    userAgent: 'com.google.ios.youtube/20.10.4 (RealityDevice14,1; U; CPU OS 1_0 like Mac OS X; en_US)',
+    extra: {
+      deviceMake: 'Apple',
+      deviceModel: 'RealityDevice14,1',
+      osName: 'visionOS',
+      osVersion: '1.0.21N307',
+    },
+  },
+  {
+    id: 'ANDROID',
     clientName: 'ANDROID',
     clientVersion: '20.10.38',
     userAgent: 'com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip',
     extra: { androidSdkVersion: 34 },
   },
   {
+    id: 'IOS',
     clientName: 'IOS',
-    clientVersion: '20.10.4',
-    userAgent: 'com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)',
+    clientVersion: '20.03.02',
+    userAgent: 'com.google.ios.youtube/20.03.02 (iPhone16,2; U; CPU iOS 18_2_1 like Mac OS X;)',
     extra: {
       deviceMake: 'Apple',
       deviceModel: 'iPhone16,2',
       osName: 'iPhone',
-      osVersion: '18.3.2.22D82',
+      osVersion: '18.2.1.22C161',
     },
   },
 ];
@@ -71,15 +86,74 @@ export type ResolvedStream = {
   contentLength: number;
   itag: number;
   durationSec: number;
+  clientId: string;
   clientName: string;
   userAgent: string;
   directOk: boolean;
   expiresAt: number;
 };
 
+type ClientHealth = {
+  successes: number;
+  consecutiveFailures: number;
+  cooldownUntilMs: number;
+};
+
 const MAX_CACHE_ENTRIES = 64;
+const FAILED_CLIENT_TTL_MS = 120_000;
 const streamCache = new Map<string, ResolvedStream>();
 const inFlight = new Map<string, Promise<ResolvedStream | null>>();
+const failedByVideo = new Map<string, Map<string, number>>();
+const clientHealth = new Map<string, ClientHealth>();
+
+function recordClientSuccess(clientId: string) {
+  const prev = clientHealth.get(clientId);
+  clientHealth.set(clientId, {
+    successes: Math.min((prev?.successes ?? 0) + 1, 20),
+    consecutiveFailures: 0,
+    cooldownUntilMs: 0,
+  });
+}
+
+function recordClientFailure(clientId: string, videoId?: string) {
+  const prev = clientHealth.get(clientId);
+  const consecutive = (prev?.consecutiveFailures ?? 0) + 1;
+  clientHealth.set(clientId, {
+    successes: prev?.successes ?? 0,
+    consecutiveFailures: consecutive,
+    cooldownUntilMs: consecutive >= 2 ? Date.now() + FAILED_CLIENT_TTL_MS : 0,
+  });
+  if (videoId) {
+    let map = failedByVideo.get(videoId);
+    if (!map) {
+      map = new Map();
+      failedByVideo.set(videoId, map);
+    }
+    map.set(clientId, Date.now() + FAILED_CLIENT_TTL_MS);
+  }
+}
+
+function orderedClientsFor(videoId: string): InnertubeClientConfig[] {
+  const now = Date.now();
+  const excluded = failedByVideo.get(videoId);
+  return CLIENT_CATALOG.filter(c => {
+    const exp = excluded?.get(c.id);
+    if (!exp) return true;
+    if (exp <= now) {
+      excluded?.delete(c.id);
+      return true;
+    }
+    return false;
+  }).sort((a, b) => {
+    const ha = clientHealth.get(a.id);
+    const hb = clientHealth.get(b.id);
+    const sa = (ha && ha.cooldownUntilMs > now ? -100 : 0) + (ha?.successes ?? 0) - (ha?.consecutiveFailures ?? 0) * 8;
+    const sb = (hb && hb.cooldownUntilMs > now ? -100 : 0) + (hb?.successes ?? 0) - (hb?.consecutiveFailures ?? 0) * 8;
+    if (a.id === 'IOS_PRODUCER' && (!ha || ha.cooldownUntilMs <= now) && ha?.consecutiveFailures === 0) return -1;
+    if (b.id === 'IOS_PRODUCER' && (!hb || hb.cooldownUntilMs <= now) && hb?.consecutiveFailures === 0) return 1;
+    return sb - sa;
+  });
+}
 
 function cacheStream(videoId: string, resolved: ResolvedStream) {
   if (streamCache.has(videoId)) {
@@ -162,6 +236,7 @@ async function fetchClientStream(
     contentLength: Number(format.contentLength ?? 0),
     itag: format.itag ?? 0,
     durationSec: Number(data.videoDetails?.lengthSeconds ?? 0),
+    clientId: client.id,
     clientName: client.clientName,
     userAgent: client.userAgent,
     directOk: Boolean(client.directOk),
@@ -189,23 +264,21 @@ export async function resolveAudioStream(
 
   const promise = (async () => {
     try {
-      const primary = await fetchClientStream(videoId, PRIMARY_CLIENT, signal).catch(() => null);
-      if (primary) {
-        cacheStream(videoId, primary);
-        return primary;
-      }
-      if (signal?.aborted) return null;
-
-      for (const client of FALLBACK_CLIENTS) {
+      const candidates = orderedClientsFor(videoId);
+      const list = candidates.length > 0 ? candidates : CLIENT_CATALOG;
+      for (const client of list) {
         if (signal?.aborted) return null;
         try {
-          const fallback = await fetchClientStream(videoId, client, signal);
-          if (fallback) {
-            cacheStream(videoId, fallback);
-            return fallback;
+          const resolved = await fetchClientStream(videoId, client, signal);
+          if (resolved) {
+            recordClientSuccess(client.id);
+            cacheStream(videoId, resolved);
+            return resolved;
           }
+          recordClientFailure(client.id, videoId);
         } catch {
-          continue;
+          if (signal?.aborted) return null;
+          recordClientFailure(client.id, videoId);
         }
       }
       return null;
@@ -216,6 +289,13 @@ export async function resolveAudioStream(
 
   inFlight.set(videoId, promise);
   return promise;
+}
+
+export function reportPlaybackFailure(videoId: string, clientId?: string) {
+  streamCache.delete(videoId);
+  if (clientId) {
+    recordClientFailure(clientId, videoId);
+  }
 }
 
 export function prefetchAudioStreams(videoIds: string[]) {
@@ -234,4 +314,5 @@ export function invalidateStream(videoId: string) {
 export function clearStreamCache() {
   streamCache.clear();
   inFlight.clear();
+  failedByVideo.clear();
 }
