@@ -27,7 +27,7 @@ export type TrackItem = {
 };
 
 const M3_EASE = Easing.bezier(0.22, 1, 0.36, 1);
-const MINI_HEIGHT = 68;
+const MINI_HEIGHT = 64;
 
 function formatTime(sec: number): string {
   const clamped = Math.max(0, Math.floor(sec));
@@ -240,8 +240,8 @@ function PlayerSheet({
     }),
   ).current;
 
-  const miniBottom = bottomInsetOffset + 10;
-  const miniSide = 12;
+  const miniBottom = bottomInsetOffset;
+  const miniSide = 0;
 
   const sheetTop = expand.interpolate({
     inputRange: [0, 1],
@@ -261,11 +261,11 @@ function PlayerSheet({
   });
   const sheetRadius = expand.interpolate({
     inputRange: [0, 0.7, 1],
-    outputRange: [34, 26, 0],
+    outputRange: [0, 12, 0],
   });
   const sheetBg = expand.interpolate({
     inputRange: [0, 1],
-    outputRange: ['#1B1C20', '#0B0B0E'],
+    outputRange: ['#111114', '#0B0B0E'],
   });
   const miniOpacity = expand.interpolate({
     inputRange: [0, 0.25, 1],
@@ -303,6 +303,9 @@ function PlayerSheet({
         pointerEvents={expanded ? 'none' : 'auto'}
         style={[styles.miniLayer, { opacity: miniOpacity }]}
       >
+        <View style={styles.miniProgressTrack}>
+          <View style={[styles.miniProgressFill, { width: `${progressRatio * 100}%` }]} />
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Open player for ${track.title}`}
@@ -329,34 +332,25 @@ function PlayerSheet({
           <View style={styles.miniControls}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Previous track"
-              onPress={() => skip(-1)}
-              android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
+              accessibilityLabel="Next track"
+              onPress={() => skip(1)}
+              android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: true }}
               style={styles.miniIconBtn}
             >
-              <Ionicons name="play-skip-back" size={16} color="#FFFFFF" />
+              <Ionicons name="play-skip-forward" size={22} color="#FFFFFF" />
             </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={playing ? 'Pause' : 'Play'}
               onPress={togglePlay}
-              android_ripple={{ color: 'rgba(10,10,10,0.2)', borderless: false, foreground: true }}
-              style={styles.miniPlayBtn}
-            >
-              {isBusy ? (
-                <ActivityIndicator size="small" color="#0A0A0A" />
-              ) : (
-                <Ionicons name={playing ? 'pause' : 'play'} size={18} color="#0A0A0A" />
-              )}
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Next track"
-              onPress={() => skip(1)}
-              android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
+              android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: true }}
               style={styles.miniIconBtn}
             >
-              <Ionicons name="play-skip-forward" size={16} color="#FFFFFF" />
+              {isBusy ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Ionicons name={playing ? 'pause' : 'play'} size={24} color="#FFFFFF" />
+              )}
             </Pressable>
           </View>
         </Pressable>
@@ -558,25 +552,30 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     zIndex: 40,
     elevation: 28,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
   },
   miniLayer: {
     ...StyleSheet.absoluteFill,
-    justifyContent: 'center',
+  },
+  miniProgressTrack: {
+    height: 2,
+    width: '100%',
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+  },
+  miniProgressFill: {
+    height: '100%',
+    backgroundColor: '#FFFFFF',
   },
   miniRow: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: 10,
-    paddingRight: 10,
+    paddingHorizontal: 14,
     gap: 12,
-    height: MINI_HEIGHT,
   },
   miniArtWrap: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
+    width: 44,
+    height: 44,
+    borderRadius: 4,
     overflow: 'hidden',
     backgroundColor: '#242428',
   },
@@ -602,25 +601,14 @@ const styles = StyleSheet.create({
   miniControls: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   miniIconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#292A30',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  miniPlayBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#B8F22E',
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
   fullLayer: {
     flex: 1,
