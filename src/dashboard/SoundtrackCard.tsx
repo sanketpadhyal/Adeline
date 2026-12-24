@@ -13,7 +13,7 @@ import {
 
 const FALLBACK_COUNTRY = 'us';
 const ROTATE_MS = 4800;
-const TRANSITION_MS = 650;
+const TRANSITION_MS = 880;
 
 type ChartSong = {
   name?: string;
@@ -61,6 +61,38 @@ function slideOpacity(progress: Animated.Value, index: number, total: number) {
   return progress.interpolate({
     inputRange: [index - 1, index, index + 1],
     outputRange: [0, 1, 0],
+    extrapolate: 'clamp',
+  });
+}
+
+function slideScale(progress: Animated.Value, index: number, total: number) {
+  if (total <= 1) return 1;
+  if (index === 0) {
+    return progress.interpolate({
+      inputRange: [0, 1, total - 1, total],
+      outputRange: [1, 1.04, 0.96, 1],
+      extrapolate: 'clamp',
+    });
+  }
+  return progress.interpolate({
+    inputRange: [index - 1, index, index + 1],
+    outputRange: [0.96, 1, 1.04],
+    extrapolate: 'clamp',
+  });
+}
+
+function slideTextY(progress: Animated.Value, index: number, total: number) {
+  if (total <= 1) return 0;
+  if (index === 0) {
+    return progress.interpolate({
+      inputRange: [0, 1, total - 1, total],
+      outputRange: [0, 8, -8, 0],
+      extrapolate: 'clamp',
+    });
+  }
+  return progress.interpolate({
+    inputRange: [index - 1, index, index + 1],
+    outputRange: [-8, 0, 8],
     extrapolate: 'clamp',
   });
 }
@@ -273,7 +305,13 @@ export default function SoundtrackCard({
             {slides.map((slide, idx) => (
               <Animated.View
                 key={`front-${slide.id}`}
-                style={[StyleSheet.absoluteFill, { opacity: slideOpacity(progress, idx, total) }]}
+                style={[
+                  StyleSheet.absoluteFill,
+                  {
+                    opacity: slideOpacity(progress, idx, total),
+                    transform: [{ scale: slideScale(progress, idx, total) }],
+                  },
+                ]}
               >
                 <Image
                   source={{ uri: slide.artworkUrl }}
@@ -321,7 +359,10 @@ export default function SoundtrackCard({
                       styles.subtitle,
                       styles.subtitleOverlay,
                       compact && styles.compactSubtitle,
-                      { opacity: slideOpacity(progress, idx, total) },
+                      {
+                        opacity: slideOpacity(progress, idx, total),
+                        transform: [{ translateY: slideTextY(progress, idx, total) }],
+                      },
                     ]}
                   >
                     {'Starting with '}
@@ -508,7 +549,7 @@ const styles = StyleSheet.create({
   playButton: {
     width: 56,
     height: 56,
-    backgroundColor: '#B8F22E',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
