@@ -13,10 +13,8 @@ const SHAPES: (keyof typeof MaterialCommunityIcons.glyphMap)[] = [
 
 export default function MaterialMorphLoader({
   active,
-  pullProgress,
 }: {
   active: boolean;
-  pullProgress: Animated.AnimatedInterpolation<number>;
 }) {
   const [shapeIndex, setShapeIndex] = useState(0);
   const spin = useRef(new Animated.Value(0)).current;
@@ -26,6 +24,7 @@ export default function MaterialMorphLoader({
     if (!active) {
       spin.stopAnimation();
       spin.setValue(0);
+      pop.setValue(1);
       setShapeIndex(0);
       return;
     }
@@ -33,7 +32,7 @@ export default function MaterialMorphLoader({
     const spinLoop = Animated.loop(
       Animated.timing(spin, {
         toValue: 1,
-        duration: 1400,
+        duration: 1300,
         easing: Easing.linear,
         useNativeDriver: true,
       }),
@@ -42,14 +41,14 @@ export default function MaterialMorphLoader({
 
     const interval = setInterval(() => {
       setShapeIndex(prev => (prev + 1) % SHAPES.length);
-      pop.setValue(0.68);
+      pop.setValue(0.72);
       Animated.spring(pop, {
         toValue: 1,
-        speed: 26,
-        bounciness: 10,
+        speed: 28,
+        bounciness: 8,
         useNativeDriver: true,
       }).start();
-    }, 320);
+    }, 300);
 
     return () => {
       spinLoop.stop();
@@ -57,21 +56,9 @@ export default function MaterialMorphLoader({
     };
   }, [active, spin, pop]);
 
-  const activeRotate = spin.interpolate({
+  const rotate = spin.interpolate({
     inputRange: [0, 1],
     outputRange: ['0deg', '360deg'],
-  });
-
-  const dragRotate = pullProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['-90deg', '180deg'],
-    extrapolate: 'clamp',
-  });
-
-  const dragScale = pullProgress.interpolate({
-    inputRange: [0, 0.3, 1],
-    outputRange: [0.55, 0.85, 1],
-    extrapolate: 'clamp',
   });
 
   return (
@@ -80,16 +67,13 @@ export default function MaterialMorphLoader({
         style={[
           styles.iconWrap,
           {
-            transform: [
-              { rotate: active ? activeRotate : dragRotate },
-              { scale: active ? pop : dragScale },
-            ],
+            transform: [{ rotate }, { scale: pop }],
           },
         ]}
       >
         <MaterialCommunityIcons
           name={SHAPES[shapeIndex]}
-          size={24}
+          size={21}
           color="#FFFFFF"
         />
       </Animated.View>
@@ -99,18 +83,16 @@ export default function MaterialMorphLoader({
 
 const styles = StyleSheet.create({
   container: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#1B1C1E',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#212121',
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 10,
+    elevation: 12,
     shadowColor: '#000',
     shadowOpacity: 0.45,
-    shadowRadius: 12,
+    shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
   },
   iconWrap: {

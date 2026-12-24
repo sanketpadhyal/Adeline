@@ -1,8 +1,8 @@
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, type GestureResponderEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
 import AmbientBackground from './AmbientBackground';
@@ -13,9 +13,6 @@ import SoundtrackCard from './SoundtrackCard';
 import TrendingSongs from './TrendingSongs';
 import AlertPanel from '../panel/AlertPanel';
 import type { PanelName } from '../panel/config';
-
-const PULL_THRESHOLD = 48;
-const PULL_MAX = 96;
 
 export default function DashboardScreen({
   profilePhoto,
@@ -46,127 +43,61 @@ export default function DashboardScreen({
   const navProgress = useRef(new Animated.Value(0)).current;
   const tabFade = useRef(new Animated.Value(1)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
-  const scrollOffsetRef = useRef(0);
-  const pullY = useRef(new Animated.Value(0)).current;
-  const currentPullRef = useRef(0);
-  const touchStartYRef = useRef(0);
-  const touchStartXRef = useRef(0);
-  const touchCanPullRef = useRef(false);
+  const loaderAnim = useRef(new Animated.Value(0)).current;
   const refreshingRef = useRef(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blurTargetRef = useRef<ComponentRef<typeof BlurTargetView> | null>(null);
 
   useEffect(() => {
     refreshingRef.current = false;
-    currentPullRef.current = 0;
     return () => {
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
       refreshingRef.current = false;
     };
   }, []);
 
-  const pullProgress = useMemo(
-    () =>
-      pullY.interpolate({
-        inputRange: [0, PULL_THRESHOLD],
-        outputRange: [0, 1],
-        extrapolate: 'clamp',
-      }),
-    [pullY],
-  );
+  const loaderTranslateY = loaderAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-56, insets.top + headerHeight + chipsHeight + 10],
+  });
 
-  const loaderOpacity = useMemo(
-    () =>
-      pullY.interpolate({
-        inputRange: [0, 6, 20],
-        outputRange: [0, 0.9, 1],
-        extrapolate: 'clamp',
-      }),
-    [pullY],
-  );
+  const loaderScale = loaderAnim.interpolate({
+    inputRange: [0, 0.6, 1],
+    outputRange: [0.65, 0.96, 1],
+  });
 
-  const loaderScale = useMemo(
-    () =>
-      pullY.interpolate({
-        inputRange: [0, PULL_THRESHOLD * 0.6, PULL_THRESHOLD, PULL_MAX],
-        outputRange: [0.7, 0.95, 1, 1.06],
-        extrapolate: 'clamp',
-      }),
-    [pullY],
-  );
+  const loaderOpacity = loaderAnim.interpolate({
+    inputRange: [0, 0.25, 1],
+    outputRange: [0, 0.9, 1],
+  });
 
-  const loaderTranslateY = useMemo(
-    () =>
-      pullY.interpolate({
-        inputRange: [0, PULL_THRESHOLD, PULL_MAX],
-        outputRange: [-60, insets.top + headerHeight + 12, insets.top + headerHeight + 48],
-        extrapolate: 'clamp',
-      }),
-    [pullY, insets.top, headerHeight],
-  );
-
-  function handleTouchStart(event: GestureResponderEvent) {
-    touchStartYRef.current = event.nativeEvent.pageY;
-    touchStartXRef.current = event.nativeEvent.pageX;
-    touchCanPullRef.current = scrollOffsetRef.current <= 12 && !refreshingRef.current;
-  }
-
-  function handleTouchMove(event: GestureResponderEvent) {
-    if (!touchCanPullRef.current || refreshingRef.current) return;
-    if (scrollOffsetRef.current > 12) {
-      touchCanPullRef.current = false;
-      currentPullRef.current = 0;
-      pullY.setValue(0);
-      return;
-    }
-    const dy = event.nativeEvent.pageY - touchStartYRef.current;
-    const dx = event.nativeEvent.pageX - touchStartXRef.current;
-    if (dy <= 2 || Math.abs(dy) < Math.abs(dx)) return;
-    const raw = dy - 2;
-    const clamped = Math.min(PULL_MAX, raw * 0.65);
-    currentPullRef.current = clamped;
-    pullY.setValue(clamped);
-  }
-
-  function finishRefresh() {
-    refreshTimerRef.current = null;
-    Animated.timing(pullY, {
-      toValue: 0,
-      duration: 420,
+  const handleRefresh = useCallback(() => {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
+    setRefreshing(true);
+    setRefreshKey(prev => prev + 1);
+    loaderAnim.stopAnimation();
+    Animated.timing(loaderAnim, {
+      toValue: 1,
+      duration: 320,
       easing: Easing.bezier(0.22, 1, 0.36, 1),
       useNativeDriver: true,
-    }).start(() => {
-      refreshingRef.current = false;
-      setRefreshing(false);
-    });
-  }
+    }).start();
 
-  function handleTouchEnd() {
-    if (refreshingRef.current) return;
-    const dragged = currentPullRef.current;
-    touchCanPullRef.current = false;
-    currentPullRef.current = 0;
-    if (dragged >= PULL_THRESHOLD) {
-      refreshingRef.current = true;
-      setRefreshing(true);
-      setRefreshKey(prev => prev + 1);
-      Animated.timing(pullY, {
-        toValue: PULL_THRESHOLD,
-        duration: 200,
-        easing: Easing.bezier(0.22, 1, 0.36, 1),
-        useNativeDriver: true,
-      }).start();
-      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
-      refreshTimerRef.current = setTimeout(finishRefresh, 1200);
-    } else if (dragged > 0) {
-      Animated.timing(pullY, {
+    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    refreshTimerRef.current = setTimeout(() => {
+      refreshTimerRef.current = null;
+      Animated.timing(loaderAnim, {
         toValue: 0,
-        duration: 280,
+        duration: 380,
         easing: Easing.bezier(0.22, 1, 0.36, 1),
         useNativeDriver: true,
-      }).start();
-    }
-  }
+      }).start(() => {
+        refreshingRef.current = false;
+        setRefreshing(false);
+      });
+    }, 1250);
+  }, [loaderAnim]);
 
   const pinnedTranslateY = scrollY.interpolate({
     inputRange: [0, headerHeight],
@@ -312,43 +243,40 @@ export default function DashboardScreen({
             {activeTab !== 'home' && headerNode}
             <Animated.View style={[styles.tabContent, { opacity: tabFade, transform: [{ translateY: tabFade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
               {activeTab === 'home' ? (
-                <View
-                  style={styles.tabContent}
-                  onTouchStart={handleTouchStart}
-                  onTouchMove={handleTouchMove}
-                  onTouchEnd={handleTouchEnd}
-                  onTouchCancel={handleTouchEnd}
+                <Animated.ScrollView
+                  showsVerticalScrollIndicator={false}
+                  overScrollMode="never"
+                  bounces={false}
+                  scrollEventThrottle={16}
+                  refreshControl={
+                    <RefreshControl
+                      refreshing={refreshing}
+                      onRefresh={handleRefresh}
+                      progressViewOffset={-1000}
+                      colors={['transparent']}
+                      progressBackgroundColor="transparent"
+                      tintColor="transparent"
+                    />
+                  }
+                  onScroll={Animated.event(
+                    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+                    { useNativeDriver: true },
+                  )}
+                  contentContainerStyle={styles.homeScroll}
                 >
-                  <Animated.ScrollView
-                    showsVerticalScrollIndicator={false}
-                    overScrollMode="never"
-                    bounces={false}
-                    scrollEventThrottle={16}
-                    onScroll={Animated.event(
-                      [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-                      {
-                        useNativeDriver: true,
-                        listener: (event: { nativeEvent: { contentOffset: { y: number } } }) => {
-                          scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
-                        },
-                      },
-                    )}
-                    contentContainerStyle={styles.homeScroll}
-                  >
-                    <View style={{ height: headerHeight }}>{headerNode}</View>
-                    <View style={{ height: chipsHeight }} />
-                    <Animated.View style={searchAnimStyle}>
-                      <SoundtrackCard
-                        compact={compact}
-                        progress={soundtrackProgress}
-                        refreshKey={refreshKey}
-                        onSlidesLoaded={setSoundtrackArtUrls}
-                      />
-                      <TrendingSongs compact={compact} refreshKey={refreshKey} />
-                      <PopularAlbums compact={compact} refreshKey={refreshKey} />
-                    </Animated.View>
-                  </Animated.ScrollView>
-                </View>
+                  <View style={{ height: headerHeight }}>{headerNode}</View>
+                  <View style={{ height: chipsHeight }} />
+                  <Animated.View style={searchAnimStyle}>
+                    <SoundtrackCard
+                      compact={compact}
+                      progress={soundtrackProgress}
+                      refreshKey={refreshKey}
+                      onSlidesLoaded={setSoundtrackArtUrls}
+                    />
+                    <TrendingSongs compact={compact} refreshKey={refreshKey} />
+                    <PopularAlbums compact={compact} refreshKey={refreshKey} />
+                  </Animated.View>
+                </Animated.ScrollView>
               ) : (
                 <View style={styles.emptyTab}>
                   <Text style={styles.emptyTabTitle}>
@@ -440,7 +368,7 @@ export default function DashboardScreen({
               },
             ]}
           >
-            <MaterialMorphLoader active={refreshing} pullProgress={pullProgress} />
+            <MaterialMorphLoader active={refreshing} />
           </Animated.View>
         </>
       )}
