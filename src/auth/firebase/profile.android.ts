@@ -17,11 +17,16 @@ export async function syncGoogleProfile(user: User) {
     const previous = snapshot.data();
     if (previous?.lastLoginAt instanceof Timestamp && previous.lastLoginAt.toMillis() >= lastLoginAt.toMillis()) return;
 
+    if (snapshot.exists()) {
+      transaction.update(reference, { lastLoginAt });
+      return;
+    }
+
     transaction.set(reference, {
       name: google.displayName ?? user.displayName,
       photoURL: google.photoURL ?? user.photoURL,
-      createdAt: previous?.createdAt ?? Timestamp.fromDate(new Date(creationTime)),
+      createdAt: Timestamp.fromDate(new Date(creationTime)),
       lastLoginAt,
-    }, { merge: true });
+    });
   });
 }
