@@ -10,7 +10,6 @@ import {
   View,
 } from 'react-native';
 import { getCached, setCached } from '../cache/cacheKeeper';
-import { fetchInnertubeBrowse } from './innertube';
 import { detectUserCountry } from './geo';
 import { SongCarouselSkeleton } from './Skeletons';
 
@@ -122,21 +121,6 @@ function TrendingSongs({
     async function load() {
       try {
         const country = await detectUserCountry(controller.signal);
-        const explore = await fetchInnertubeBrowse('FEmusic_explore', controller.signal, country, refreshKey > 0).catch(() => []);
-        const ytTrending = explore.find(s => s.title.toLowerCase().includes('trending'))?.songs ?? [];
-        if (!controller.signal.aborted && ytTrending.length > 0) {
-          const mapped = ytTrending.map((s, idx) => ({
-            id: s.id,
-            videoId: s.videoId,
-            rank: idx + 1,
-            name: s.name,
-            artistName: s.artistName,
-            artworkUrl: s.artworkUrl,
-          }));
-          setCached('trending-songs', mapped);
-          setSongs(mapped);
-          return;
-        }
 
         let res = await fetch(
           `https://rss.marketingtools.apple.com/api/v2/${country}/music/most-played/32/songs.json`,

@@ -8,7 +8,6 @@ import {
   View,
 } from 'react-native';
 import { getCached, setCached } from '../cache/cacheKeeper';
-import { fetchInnertubeBrowse } from './innertube';
 import { detectUserCountry } from './geo';
 import { AlbumCarouselSkeleton } from './Skeletons';
 
@@ -97,20 +96,6 @@ function PopularAlbums({
     async function load() {
       try {
         const country = await detectUserCountry(controller.signal);
-        const explore = await fetchInnertubeBrowse('FEmusic_explore', controller.signal, country, refreshKey > 0).catch(() => []);
-        const ytAlbums = explore.find(s => s.title.toLowerCase().includes('album'))?.albums ?? [];
-        if (!controller.signal.aborted && ytAlbums.length > 0) {
-          const mapped = ytAlbums.map(a => ({
-            id: a.id,
-            title: a.title,
-            artistName: a.artistName,
-            kindLabel: a.kindLabel,
-            artworkUrl: a.artworkUrl,
-          }));
-          setCached('popular-albums', mapped);
-          setAlbums(mapped);
-          return;
-        }
 
         let res = await fetch(
           `https://rss.marketingtools.apple.com/api/v2/${country}/music/most-played/25/albums.json`,
