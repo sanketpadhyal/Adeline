@@ -1,25 +1,15 @@
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Animated, AppState, Easing, StyleSheet, View } from 'react-native';
+import { getCached, setCached } from '../cache/cacheKeeper';
+import { fetchInnertubeBrowse } from '../dashboard/innertube';
+import { detectUserCountry } from '../dashboard/newbieData';
 import Loader from './Loader';
 
 const fallbackCountry = 'us';
 
 function chartUrlFor(country: string) {
   return `https://rss.marketingtools.apple.com/api/v2/${country}/music/most-played/10/songs.json`;
-}
-
-async function detectCountryCode(signal: AbortSignal): Promise<string> {
-  try {
-    const response = await fetch('https://get.geojs.io/v1/ip/country.json', { signal });
-    if (!response.ok) return fallbackCountry;
-    const data: { country?: unknown } = await response.json();
-    if (typeof data.country === 'string' && /^[A-Za-z]{2}$/.test(data.country)) {
-      return data.country.toLowerCase();
-    }
-  } catch {
-  }
-  return fallbackCountry;
 }
 
 type Song = { name: string; artworkUrl100: string };
@@ -33,8 +23,8 @@ const positions = [
 ] as const;
 
 export default function MusicArtwork({ size, compact }: { size: number; compact: boolean }) {
-  const [covers, setCovers] = useState<Song[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [covers, setCovers] = useState<Song[]>(() => getCached<Song[]>('auth-covers') ?? []);
+  const [loading, setLoading] = useState(() => !getCached<Song[]>('auth-covers'));
   const [index, setIndex] = useState(0);
   const [slide] = useState(() => new Animated.Value(0));
 
@@ -45,7 +35,7 @@ export default function MusicArtwork({ size, compact }: { size: number; compact:
       request?.abort();
       const controller = new AbortController();
       request = controller;
-      setLoading(true);
+      if (!getCached<Song[]>('auth-covers')) setLoading(true);
 
       const timeout = setTimeout(() => {
         controller.abort();
@@ -53,26 +43,41 @@ export default function MusicArtwork({ size, compact }: { size: number; compact:
       }, 10000);
 
       try {
-        const country = await detectCountryCode(controller.signal);
+        const country = await detectUserCountry(controller.signal);
+        const explore = await fetchInnertubeBrowse('FEmusic_explore', controller.signal, country).catch(() => []);
+        const ytAlbums = explore.find(s => s.title.toLowerCase().includes('album'))?.albums ?? [];
+        const ytSongs = explore.find(s => s.title.toLowerCase().includes('trending'))?.songs ?? [];
+        const combined: Song[] = [];
+        const seen = new Set<string>();
+        for (const item of [
+          ...ytAlbums.map(a => ({ name: a.title, artworkUrl100: a.artworkUrl.replace(/=w\d+-h\d+[^&]*/, '=w360-h360-l90-rj') })),
+          ...ytSongs.map(s => ({ name: s.name, artworkUrl100: s.artworkUrl.replace(/=w\d+-h\d+[^&]*/, '=w360-h360-l90-rj') })),
+        ]) {
+          if (!item.artworkUrl100 || seen.has(item.artworkUrl100)) continue;
+          seen.add(item.artworkUrl100);
+          combined.push(item);
+          if (combined.length >= 10) break;
+        }
+
+        if (combined.length > 0) {
+          await Image.prefetch(combined.map(c => c.artworkUrl100), 'memory-disk').catch(() => undefined);
+          if (!controller.signal.aborted) {
+            setCached('auth-covers', combined);
+            setCovers(combined);
+          }
+          return;
+        }
+
         let response = await fetch(chartUrlFor(country), { signal: controller.signal });
         if (!response.ok && country !== fallbackCountry) {
           response = await fetch(chartUrlFor(fallbackCountry), { signal: controller.signal });
         }
         if (!response.ok) return;
 
-        let data: { feed?: { results?: Song[] } } = await response.json();
-        let songs = (data.feed?.results ?? []).filter(
+        const data: { feed?: { results?: Song[] } } = await response.json();
+        const songs = (data.feed?.results ?? []).filter(
           ({ name, artworkUrl100 }) => typeof name === 'string' && typeof artworkUrl100 === 'string',
         );
-        if (songs.length === 0 && country !== fallbackCountry) {
-          const fallbackResponse = await fetch(chartUrlFor(fallbackCountry), { signal: controller.signal });
-          if (fallbackResponse.ok) {
-            data = await fallbackResponse.json();
-            songs = (data.feed?.results ?? []).filter(
-              ({ name, artworkUrl100 }) => typeof name === 'string' && typeof artworkUrl100 === 'string',
-            );
-          }
-        }
         if (songs.length === 0) return;
 
         const chart = songs.map((song) => ({
@@ -80,7 +85,10 @@ export default function MusicArtwork({ size, compact }: { size: number; compact:
           artworkUrl100: song.artworkUrl100.replace('100x100bb', '320x320bb'),
         }));
         await Image.prefetch([...new Set(chart.map((song) => song.artworkUrl100))], 'memory-disk');
-        if (!controller.signal.aborted) setCovers(chart);
+        if (!controller.signal.aborted) {
+          setCached('auth-covers', chart);
+          setCovers(chart);
+        }
       } catch {
         return;
       } finally {

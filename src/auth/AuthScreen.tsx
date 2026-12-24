@@ -103,7 +103,7 @@ export default function AuthScreen({
   const veryCompact = height < 660;
   const columnWidth = Math.min(width / (split ? 2 : 1), 560);
   const artworkSize = Math.round(
-    Math.max(96, Math.min(columnWidth * 0.39, height * (split ? 0.30 : veryCompact ? 0.14 : compact ? 0.18 : 0.21))),
+    Math.max(112, Math.min(columnWidth * 0.45, height * (split ? 0.34 : veryCompact ? 0.16 : compact ? 0.21 : 0.25))),
   );
 
   return (
