@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { observeSession } from './src/auth/firebase/google';
 import { MD3DarkTheme, PaperProvider, Surface, Text } from 'react-native-paper';
 import AuthScreen from './src/auth/AuthScreen';
+import AlertPanel from './src/panel/AlertPanel';
 import LaunchAnimation from './src/LaunchAnimation';
 
 const theme = {
@@ -18,7 +19,9 @@ export default function App() {
   const [isGuest, setIsGuest] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
 
-  useEffect(() => observeSession(setSignedIn), []);
+  const [syncFailed, setSyncFailed] = useState(false);
+
+  useEffect(() => observeSession(setSignedIn, () => setSyncFailed(true)), []);
 
   return (
     <PaperProvider theme={theme}>
@@ -29,6 +32,7 @@ export default function App() {
       ) : (
         <AuthScreen onContinueAsGuest={() => setIsGuest(true)} />
       )}
+      {signedIn && syncFailed && <AlertPanel name="profileSyncFailed" onClose={() => setSyncFailed(false)} />}
       <LaunchAnimation />
       <StatusBar style="light" />
     </PaperProvider>

@@ -1,4 +1,8 @@
 export const panels = {
+  profileSyncFailed: {
+    title: 'Couldn’t save your profile',
+    message: 'You’re signed in. We’ll try again next time you open Adeline.',
+  },
   googleUnavailable: {
     title: 'Google sign-in is unavailable',
     message: 'You can continue as a guest.',

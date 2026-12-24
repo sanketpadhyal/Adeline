@@ -1,5 +1,6 @@
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithCredential } from '@react-native-firebase/auth';
 import { GoogleSignin, isSuccessResponse } from '@react-native-google-signin/google-signin';
+import { syncGoogleProfile } from './profile.android';
 
 const config: {
   client: {
@@ -11,8 +12,16 @@ const config: {
 const client = config.client.find(item => item.client_info.android_client_info.package_name === 'com.adeline.app');
 const webClientId = client?.oauth_client?.find(item => item.client_type === 3)?.client_id;
 
-export function observeSession(update: (signedIn: boolean) => void) {
-  return onAuthStateChanged(getAuth(), user => update(user !== null));
+export function observeSession(update: (signedIn: boolean) => void, onSyncError: () => void) {
+  const auth = getAuth();
+  return onAuthStateChanged(auth, user => {
+    update(user !== null);
+    if (user) {
+      void syncGoogleProfile(user).catch(() => {
+        if (auth.currentUser?.uid === user.uid) onSyncError();
+      });
+    }
+  });
 }
 
 export async function signInWithGoogle() {

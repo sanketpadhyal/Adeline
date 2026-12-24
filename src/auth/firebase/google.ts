@@ -1,4 +1,4 @@
-export function observeSession(update: (signedIn: boolean) => void) {
+export function observeSession(update: (signedIn: boolean) => void, _onSyncError: () => void) {
   update(false);
 }
 
