@@ -327,6 +327,23 @@ export default function SoundtrackCard({
         </View>
 
         <View style={[styles.card, compact && styles.compactCard]}>
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            {slides.map((slide, idx) => (
+              <Animated.View
+                key={`backdrop-${slide.id}`}
+                style={[StyleSheet.absoluteFill, { opacity: slideOpacity(progress, idx, total) }]}
+              >
+                <Image
+                  source={{ uri: slide.artworkUrl }}
+                  contentFit="cover"
+                  blurRadius={45}
+                  transition={0}
+                  style={styles.artwork}
+                />
+              </Animated.View>
+            ))}
+          </View>
+
           <View style={styles.artWrap} pointerEvents="none">
             {slides.map((slide, idx) => (
               <Animated.View
@@ -341,7 +358,8 @@ export default function SoundtrackCard({
               >
                 <Image
                   source={{ uri: slide.artworkUrl }}
-                  contentFit="cover"
+                  contentFit="contain"
+                  contentPosition="right"
                   transition={0}
                   style={styles.artwork}
                 />
@@ -351,8 +369,8 @@ export default function SoundtrackCard({
 
           <LinearGradient
             pointerEvents="none"
-            colors={['rgba(12, 12, 14, 0.62)', 'rgba(12, 12, 14, 0.42)', 'rgba(12, 12, 14, 0.14)', 'rgba(12, 12, 14, 0)']}
-            locations={[0, 0.34, 0.60, 1]}
+            colors={['rgba(12, 12, 14, 0.56)', 'rgba(12, 12, 14, 0.34)', 'rgba(12, 12, 14, 0.08)', 'rgba(12, 12, 14, 0)']}
+            locations={[0, 0.32, 0.54, 0.78]}
             start={{ x: 0, y: 0.5 }}
             end={{ x: 1, y: 0.5 }}
             style={StyleSheet.absoluteFill}
@@ -360,8 +378,8 @@ export default function SoundtrackCard({
 
           <LinearGradient
             pointerEvents="none"
-            colors={['rgba(12, 12, 14, 0)', 'rgba(12, 12, 14, 0.48)']}
-            start={{ x: 0.5, y: 0.45 }}
+            colors={['rgba(12, 12, 14, 0)', 'rgba(12, 12, 14, 0.45)']}
+            start={{ x: 0.5, y: 0.48 }}
             end={{ x: 0.5, y: 1 }}
             style={StyleSheet.absoluteFill}
           />
@@ -501,7 +519,11 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   artWrap: {
-    ...StyleSheet.absoluteFill,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    aspectRatio: 1,
   },
   artwork: {
     width: '100%',
