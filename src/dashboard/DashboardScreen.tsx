@@ -75,8 +75,8 @@ export default function DashboardScreen({
   const loaderOpacity = useMemo(
     () =>
       pullY.interpolate({
-        inputRange: [0, 12, PULL_THRESHOLD * 0.7],
-        outputRange: [0, 0.85, 1],
+        inputRange: [0, 8, 22],
+        outputRange: [0, 1, 1],
         extrapolate: 'clamp',
       }),
     [pullY],
@@ -85,11 +85,11 @@ export default function DashboardScreen({
   const loaderTranslateY = useMemo(
     () =>
       pullY.interpolate({
-        inputRange: [0, PULL_MAX],
-        outputRange: [-18, 66],
+        inputRange: [0, PULL_THRESHOLD, PULL_MAX],
+        outputRange: [-64, insets.top + headerHeight + 10, insets.top + headerHeight + 48],
         extrapolate: 'clamp',
       }),
-    [pullY],
+    [pullY, insets.top, headerHeight],
   );
 
   function handleTouchStart(event: GestureResponderEvent) {
@@ -132,7 +132,7 @@ export default function DashboardScreen({
       refreshTimerRef.current = setTimeout(() => {
         Animated.timing(pullY, {
           toValue: 0,
-          duration: 340,
+          duration: 420,
           easing: Easing.bezier(0.22, 1, 0.36, 1),
           useNativeDriver: true,
         }).start(() => {
@@ -141,10 +141,10 @@ export default function DashboardScreen({
         });
       }, 1200);
     } else if (dragged > 0) {
-      Animated.spring(pullY, {
+      Animated.timing(pullY, {
         toValue: 0,
-        speed: 22,
-        bounciness: 5,
+        duration: 320,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
         useNativeDriver: true,
       }).start();
     }
@@ -416,7 +416,7 @@ export default function DashboardScreen({
             style={[
               styles.loaderWrap,
               {
-                top: insets.top + headerHeight + chipsHeight - 40,
+                top: 0,
                 opacity: loaderOpacity,
                 transform: [{ translateY: loaderTranslateY }],
               },

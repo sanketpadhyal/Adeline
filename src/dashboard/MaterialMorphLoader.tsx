@@ -90,7 +90,7 @@ export default function MaterialMorphLoader({
         <MaterialCommunityIcons
           name={SHAPES[shapeIndex]}
           size={24}
-          color="#B8F22E"
+          color="#FFFFFF"
         />
       </Animated.View>
     </View>
