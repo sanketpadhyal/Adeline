@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 24,
-    backgroundColor: '#111316',
+    backgroundColor: '#000000',
   },
   handleArea: { alignItems: 'center', paddingTop: 12, paddingBottom: 24 },
   handle: { width: 38, height: 4, borderRadius: 2, backgroundColor: '#62686D' },
