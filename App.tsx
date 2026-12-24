@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { MD3DarkTheme, PaperProvider, Surface, Text } from 'react-native-paper';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const theme = {
   ...MD3DarkTheme,
@@ -13,8 +14,10 @@ const theme = {
 export default function App() {
   return (
     <PaperProvider theme={theme}>
-      <Surface elevation={0} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <Text variant="headlineMedium">Adeline</Text>
+      <Surface elevation={0} style={{ flex: 1 }}>
+        <SafeAreaView style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Text variant="headlineMedium">Adeline</Text>
+        </SafeAreaView>
       </Surface>
       <StatusBar style="light" />
     </PaperProvider>

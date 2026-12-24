@@ -21,6 +21,15 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "backgroundColor": "#131313"
+    "backgroundColor": "#131313",
+    "plugins": [
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false,
+          "style": "light"
+        }
+      ]
+    ]
   }
 }
