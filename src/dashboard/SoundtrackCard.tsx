@@ -286,23 +286,6 @@ export default function SoundtrackCard({
   return (
     <View style={[styles.wrap, compact && styles.compactWrap]}>
       <View style={[styles.stackOuter, compact && styles.compactStackOuter]}>
-        <View pointerEvents="none" style={[styles.ambientGlow, compact && styles.compactAmbientGlow]}>
-          {slides.map((slide, idx) => (
-            <Animated.View
-              key={`glow-${slide.id}`}
-              style={[StyleSheet.absoluteFill, { opacity: slideOpacity(progress, idx, total) }]}
-            >
-              <Image
-                source={{ uri: slide.artworkUrl }}
-                contentFit="cover"
-                blurRadius={55}
-                transition={0}
-                style={StyleSheet.absoluteFill}
-              />
-            </Animated.View>
-          ))}
-        </View>
-
         <View
           pointerEvents="none"
           style={[styles.backCard, styles.backCardFar, compact && styles.compactBackCardFar]}
@@ -315,7 +298,6 @@ export default function SoundtrackCard({
               <Image
                 source={{ uri: slide.artworkUrl }}
                 contentFit="cover"
-                blurRadius={4}
                 transition={0}
                 style={StyleSheet.absoluteFill}
               />
@@ -336,7 +318,6 @@ export default function SoundtrackCard({
               <Image
                 source={{ uri: slide.artworkUrl }}
                 contentFit="cover"
-                blurRadius={2}
                 transition={0}
                 style={StyleSheet.absoluteFill}
               />
@@ -384,12 +365,6 @@ export default function SoundtrackCard({
             start={{ x: 0.5, y: 0.58 }}
             end={{ x: 0.5, y: 1 }}
             style={StyleSheet.absoluteFill}
-          />
-
-          <LinearGradient
-            pointerEvents="none"
-            colors={['rgba(255, 255, 255, 0.16)', 'rgba(255, 255, 255, 0)']}
-            style={styles.topGlassRim}
           />
 
           <View style={styles.content}>
@@ -470,46 +445,31 @@ const styles = StyleSheet.create({
   compactStackOuter: {
     paddingTop: 18,
   },
-  ambientGlow: {
-    position: 'absolute',
-    top: 12,
-    bottom: -10,
-    left: -10,
-    right: -10,
-    borderRadius: 34,
-    overflow: 'hidden',
-    opacity: 0.48,
-  },
-  compactAmbientGlow: {
-    top: 10,
-    bottom: -8,
-    left: -8,
-    right: -8,
-    borderRadius: 28,
-  },
   backCard: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 12,
     borderRadius: 24,
+    borderWidth: 1,
     overflow: 'hidden',
     backgroundColor: '#18181B',
     shadowColor: '#000',
-    shadowOpacity: 0.42,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
   },
   backScrimFar: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(14, 14, 18, 0.52)',
+    backgroundColor: 'rgba(14, 14, 18, 0.56)',
   },
   backScrimMid: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(14, 14, 18, 0.30)',
+    backgroundColor: 'rgba(14, 14, 18, 0.34)',
   },
   backCardFar: {
     top: 0,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
     transform: [{ scaleX: 0.88 }],
     elevation: 4,
   },
@@ -519,6 +479,7 @@ const styles = StyleSheet.create({
   },
   backCardMid: {
     top: 11,
+    borderColor: 'rgba(255, 255, 255, 0.20)',
     transform: [{ scaleX: 0.94 }],
     elevation: 8,
   },
@@ -531,20 +492,15 @@ const styles = StyleSheet.create({
     height: 242,
     borderRadius: 24,
     backgroundColor: '#141416',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
     overflow: 'hidden',
     justifyContent: 'flex-end',
-    elevation: 16,
+    elevation: 14,
     shadowColor: '#000',
-    shadowOpacity: 0.60,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
-  },
-  topGlassRim: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 18,
+    shadowOpacity: 0.55,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
   },
   compactCard: {
     height: 208,
