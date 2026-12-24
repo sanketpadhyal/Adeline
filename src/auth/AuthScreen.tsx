@@ -1,6 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { signInWithGoogle } from './firebase/google';
+import Loader from './Loader';
 import { useTheme } from 'react-native-paper';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import MusicArtwork from './MusicArtwork';
@@ -8,6 +11,21 @@ import SignInOptions from './SignInOptions';
 
 export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: () => void }) {
   const { colors } = useTheme();
+  const [pending, setPending] = useState<'google' | 'guest' | null>(null);
+
+  async function enter(method: 'google' | 'guest') {
+    if (pending) return;
+    setPending(method);
+    try {
+      await new Promise<void>((resolve) => setTimeout(resolve, 350));
+      if (method === 'guest') onContinueAsGuest();
+      else await signInWithGoogle();
+    } catch {
+      Alert.alert('Couldn’t sign in', 'Try Google again or continue as a guest.');
+    } finally {
+      setPending(null);
+    }
+  }
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const width = window.width - insets.left - insets.right;
@@ -43,17 +61,24 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
             </Text>
           </View>
         </View>
-        <SignInOptions split={split} compact={compact} />
+        <SignInOptions split={split} compact={compact} pending={pending} onGoogle={() => enter('google')} />
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={styles.guestFooter}>
         <Pressable
           accessibilityRole="button"
-          onPress={onContinueAsGuest}
+          accessibilityLabel="Continue as guest"
+          accessibilityState={{ busy: pending === 'guest' }}
+          disabled={pending !== null}
+          onPress={() => enter('guest')}
           style={({ pressed }) => [styles.guestButton, pressed && styles.pressed]}
         >
-          <MaterialIcons name="account-circle" size={22} color={colors.onSurfaceVariant} />
-          <Text style={[styles.guestLabel, { color: colors.onSurface }]}>Continue as guest</Text>
-          <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
+          {pending === 'guest' ? <Loader size={40} light={false} /> : (
+            <>
+              <MaterialIcons name="account-circle" size={22} color={colors.onSurfaceVariant} />
+              <Text style={[styles.guestLabel, { color: colors.onSurface }]}>Continue as guest</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
+            </>
+          )}
         </Pressable>
       </SafeAreaView>
     </SafeAreaView>

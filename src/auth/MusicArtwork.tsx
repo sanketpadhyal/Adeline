@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, AppState, Easing, StyleSheet, View } from 'react-native';
-import { useTheme } from 'react-native-paper';
+import Loader from './Loader';
 
 const chartUrl = 'https://rss.marketingtools.apple.com/api/v2/in/music/most-played/10/songs.json';
 
@@ -16,11 +16,10 @@ const positions = [
 ] as const;
 
 export default function MusicArtwork({ size, compact }: { size: number; compact: boolean }) {
-  const { dark } = useTheme();
   const [covers, setCovers] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
   const [index, setIndex] = useState(0);
-  const slide = useRef(new Animated.Value(0)).current;
+  const [slide] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     let request: AbortController | undefined;
@@ -103,14 +102,7 @@ export default function MusicArtwork({ size, compact }: { size: number; compact:
         style={[styles.stage, { height: size + 16, marginTop: compact ? 8 : 24 }]}
       >
         {loading ? (
-          <Image
-            source={dark
-              ? require('../../assets/skeleton-for-dark-bg.gif')
-              : require('../../assets/skeleton-for-light-bg.gif')}
-            autoplay
-            contentFit="contain"
-            style={{ width: size, height: size }}
-          />
+          <Loader size={size} />
         ) : (
           <View style={styles.cards}>
             {covers.length > 0 && positions.slice(1).map((position, slot) => {

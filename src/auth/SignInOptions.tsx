@@ -1,4 +1,5 @@
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import Loader from './Loader';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 const benefits = [
@@ -9,7 +10,14 @@ const benefits = [
   ['block', 'Listen without interruptions'],
 ] as const;
 
-export default function SignInOptions({ split, compact }: { split: boolean; compact: boolean }) {
+type Props = {
+  split: boolean;
+  compact: boolean;
+  pending: 'google' | 'guest' | null;
+  onGoogle: () => void;
+};
+
+export default function SignInOptions({ split, compact, pending, onGoogle }: Props) {
   return (
     <View style={[styles.options, split && styles.column, compact && styles.compact]}>
       <View style={styles.benefits}>
@@ -22,11 +30,18 @@ export default function SignInOptions({ split, compact }: { split: boolean; comp
       </View>
       <Pressable
         accessibilityRole="button"
-        onPress={() => Alert.alert('Continue with Google', 'This sign-in option isn’t connected yet.')}
+        accessibilityLabel="Continue with Google"
+        accessibilityState={{ busy: pending === 'google' }}
+        disabled={pending !== null}
+        onPress={onGoogle}
         style={({ pressed }) => [styles.googleButton, pressed && styles.pressed]}
       >
-        <Image source={require('../../assets/google-logo.png')} style={styles.googleLogo} />
-        <Text style={styles.googleLabel}>Continue with Google</Text>
+        {pending === 'google' ? <Loader light size={32} /> : (
+          <>
+            <Image source={require('../../assets/google-logo.png')} style={styles.googleLogo} />
+            <Text style={styles.googleLabel}>Continue with Google</Text>
+          </>
+        )}
       </Pressable>
       <Text style={styles.consent}>
         By continuing, you agree to our <Text style={styles.link}>Terms</Text>, <Text style={styles.link}>Privacy Policy</Text> and <Text style={styles.link}>Cookie Use</Text>.

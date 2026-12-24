@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { observeSession } from './src/auth/firebase/google';
 import { MD3DarkTheme, PaperProvider, Surface, Text } from 'react-native-paper';
 import AuthScreen from './src/auth/AuthScreen';
 import LaunchAnimation from './src/LaunchAnimation';
@@ -15,10 +16,13 @@ const theme = {
 
 export default function App() {
   const [isGuest, setIsGuest] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => observeSession(setSignedIn), []);
 
   return (
     <PaperProvider theme={theme}>
-      {isGuest ? (
+      {isGuest || signedIn ? (
         <Surface elevation={0} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <Text variant="headlineMedium">Adeline</Text>
         </Surface>

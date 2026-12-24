@@ -10,6 +10,7 @@
       "supportsTablet": true
     },
     "android": {
+      "googleServicesFile": "./src/auth/firebase/google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#B8F22E",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -38,7 +39,10 @@
         }
       ],
       "expo-image",
-      "expo-font"
+      "expo-font",
+      "@react-native-firebase/app",
+      "@react-native-firebase/auth",
+      "@react-native-google-signin/google-signin"
     ]
   }
 }
