@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -127,6 +127,10 @@ export default function SoundtrackCard({
     };
   }, []);
 
+  useLayoutEffect(() => {
+    swap.setValue(0);
+  }, [slideIndex, swap]);
+
   useEffect(() => {
     if (slides.length < 2) return;
     const timer = setInterval(() => {
@@ -134,13 +138,12 @@ export default function SoundtrackCard({
       swapping.current = true;
       Animated.timing(swap, {
         toValue: 1,
-        duration: 620,
+        duration: 580,
         easing: Easing.bezier(0.22, 1, 0.36, 1),
         useNativeDriver: true,
       }).start(({ finished }) => {
         if (finished) {
           setSlideIndex(prev => (prev + 1) % slides.length);
-          swap.setValue(0);
         }
         swapping.current = false;
       });
@@ -155,54 +158,31 @@ export default function SoundtrackCard({
   const data = slides[slideIndex] ?? null;
   const nextData = slides.length > 1 ? slides[(slideIndex + 1) % slides.length] : null;
   const farData = slides.length > 2 ? slides[(slideIndex + 2) % slides.length] : nextData;
+  const afterFarData = slides.length > 3 ? slides[(slideIndex + 3) % slides.length] : farData;
 
   const currentArtOpacity = swap.interpolate({
     inputRange: [0, 1],
     outputRange: [1, 0],
-  });
-  const currentArtScale = swap.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1, 1.035],
   });
   const nextArtOpacity = swap.interpolate({
     inputRange: [0, 1],
     outputRange: [0, 1],
   });
   const currentTextOpacity = swap.interpolate({
-    inputRange: [0, 0.5, 1],
+    inputRange: [0, 0.45, 1],
     outputRange: [1, 0, 0],
   });
   const currentTextY = swap.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, 10],
+    outputRange: [0, 8],
   });
   const nextTextOpacity = swap.interpolate({
-    inputRange: [0, 0.35, 1],
+    inputRange: [0, 0.38, 1],
     outputRange: [0, 0, 1],
   });
   const nextTextY = swap.interpolate({
     inputRange: [0, 1],
-    outputRange: [-8, 0],
-  });
-  const backMidY = swap.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, compact ? 7 : 8],
-  });
-  const backMidScale = swap.interpolate({
-    inputRange: [0, 1],
-    outputRange: [compact ? 0.945 : 0.94, 0.99],
-  });
-  const backMidOpacity = swap.interpolate({
-    inputRange: [0, 0.85, 1],
-    outputRange: [1, 0.45, 0.15],
-  });
-  const backFarY = swap.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, compact ? 7 : 8],
-  });
-  const backFarScale = swap.interpolate({
-    inputRange: [0, 1],
-    outputRange: [compact ? 0.89 : 0.88, compact ? 0.945 : 0.94],
+    outputRange: [-6, 0],
   });
 
   function onPressIn() {
@@ -257,55 +237,69 @@ export default function SoundtrackCard({
   return (
     <View style={[styles.wrap, compact && styles.compactWrap]}>
       <View style={[styles.stackOuter, compact && styles.compactStackOuter]}>
-        <Animated.View
+        <View
           pointerEvents="none"
-          style={[
-            styles.backCard,
-            styles.backCardFar,
-            compact && styles.compactBackCardFar,
-            { transform: [{ translateY: backFarY }, { scaleX: backFarScale }] },
-          ]}
+          style={[styles.backCard, styles.backCardFar, compact && styles.compactBackCardFar]}
         >
           {farData?.artworkUrl && (
-            <Image
-              source={{ uri: farData.artworkUrl }}
-              contentFit="cover"
-              style={StyleSheet.absoluteFill}
-            />
+            <Animated.View style={[StyleSheet.absoluteFill, { opacity: currentArtOpacity }]}>
+              <Image
+                source={{ uri: farData.artworkUrl }}
+                contentFit="cover"
+                transition={0}
+                style={StyleSheet.absoluteFill}
+              />
+            </Animated.View>
+          )}
+          {afterFarData?.artworkUrl && (
+            <Animated.View style={[StyleSheet.absoluteFill, { opacity: nextArtOpacity }]}>
+              <Image
+                source={{ uri: afterFarData.artworkUrl }}
+                contentFit="cover"
+                transition={0}
+                style={StyleSheet.absoluteFill}
+              />
+            </Animated.View>
           )}
           <View style={styles.backScrimFar} />
-        </Animated.View>
-        <Animated.View
+        </View>
+        <View
           pointerEvents="none"
-          style={[
-            styles.backCard,
-            styles.backCardMid,
-            compact && styles.compactBackCardMid,
-            { opacity: backMidOpacity, transform: [{ translateY: backMidY }, { scaleX: backMidScale }] },
-          ]}
+          style={[styles.backCard, styles.backCardMid, compact && styles.compactBackCardMid]}
         >
           {nextData?.artworkUrl && (
-            <Image
-              source={{ uri: nextData.artworkUrl }}
-              contentFit="cover"
-              style={StyleSheet.absoluteFill}
-            />
+            <Animated.View style={[StyleSheet.absoluteFill, { opacity: currentArtOpacity }]}>
+              <Image
+                source={{ uri: nextData.artworkUrl }}
+                contentFit="cover"
+                transition={0}
+                style={StyleSheet.absoluteFill}
+              />
+            </Animated.View>
+          )}
+          {farData?.artworkUrl && (
+            <Animated.View style={[StyleSheet.absoluteFill, { opacity: nextArtOpacity }]}>
+              <Image
+                source={{ uri: farData.artworkUrl }}
+                contentFit="cover"
+                transition={0}
+                style={StyleSheet.absoluteFill}
+              />
+            </Animated.View>
           )}
           <View style={styles.backScrimMid} />
-        </Animated.View>
+        </View>
         <View style={[styles.card, compact && styles.compactCard]}>
           {data?.artworkUrl && (
             <Animated.View
-              style={[
-                styles.artWrap,
-                { opacity: currentArtOpacity, transform: [{ scale: currentArtScale }] },
-              ]}
+              style={[styles.artWrap, { opacity: currentArtOpacity }]}
               pointerEvents="none"
             >
               <Image
                 source={{ uri: data.artworkUrl }}
                 contentFit="contain"
                 contentPosition="right"
+                transition={0}
                 style={styles.artwork}
               />
             </Animated.View>
@@ -319,6 +313,7 @@ export default function SoundtrackCard({
                 source={{ uri: nextData.artworkUrl }}
                 contentFit="contain"
                 contentPosition="right"
+                transition={0}
                 style={styles.artwork}
               />
             </Animated.View>
