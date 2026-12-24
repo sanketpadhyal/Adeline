@@ -1,8 +1,8 @@
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, type GestureResponderEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
 import AmbientBackground from './AmbientBackground';
@@ -11,7 +11,6 @@ import {
   ArtistCarouselSection,
   SongCarouselSection,
 } from './FeedSections';
-import MaterialMorphLoader from './MaterialMorphLoader';
 import MoodChips, { type MoodId } from './MoodChips';
 import { loadNewbieFeed, type NewbieFeedData } from './newbieData';
 import PopularAlbums from './PopularAlbums';
@@ -53,21 +52,12 @@ export default function DashboardScreen({
   const scrollY = useRef(new Animated.Value(0)).current;
   const scrollViewRef = useRef<ComponentRef<typeof Animated.ScrollView> | null>(null);
   const scrollOffsetRef = useRef(0);
-  const loaderAnim = useRef(new Animated.Value(0)).current;
-  const touchStartYRef = useRef(0);
-  const touchStartXRef = useRef(0);
-  const canDragLoaderRef = useRef(false);
-  const dragProgressRef = useRef(0);
-  const refreshingRef = useRef(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blurTargetRef = useRef<ComponentRef<typeof BlurTargetView> | null>(null);
 
   useEffect(() => {
-    refreshingRef.current = false;
-    dragProgressRef.current = 0;
     return () => {
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
-      refreshingRef.current = false;
     };
   }, []);
 
@@ -92,123 +82,22 @@ export default function DashboardScreen({
     };
   }, [refreshKey]);
 
-  const loaderTranslateY = loaderAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [-56, insets.top + headerHeight + chipsHeight + 54],
-    extrapolate: 'clamp',
-  });
-
-  const loaderScale = loaderAnim.interpolate({
-    inputRange: [0, 0.5, 1],
-    outputRange: [0.6, 0.92, 1],
-    extrapolate: 'clamp',
-  });
-
-  const loaderOpacity = loaderAnim.interpolate({
-    inputRange: [0, 0.18, 0.85, 1],
-    outputRange: [0, 0.75, 1, 1],
-    extrapolate: 'clamp',
-  });
-
-  function handleTouchStart(event: GestureResponderEvent) {
-    touchStartYRef.current = event.nativeEvent.pageY;
-    touchStartXRef.current = event.nativeEvent.pageX;
-    dragProgressRef.current = 0;
-    canDragLoaderRef.current = scrollOffsetRef.current <= 24 && !refreshingRef.current;
-  }
-
-  function handleTouchMove(event: GestureResponderEvent) {
-    if (refreshingRef.current) return;
-    if (touchStartYRef.current === 0) {
-      touchStartYRef.current = event.nativeEvent.pageY;
-      touchStartXRef.current = event.nativeEvent.pageX;
-      canDragLoaderRef.current = scrollOffsetRef.current <= 24;
-      return;
-    }
-    if (!canDragLoaderRef.current) return;
-    if (scrollOffsetRef.current > 24) {
-      canDragLoaderRef.current = false;
-      dragProgressRef.current = 0;
-      loaderAnim.setValue(0);
-      return;
-    }
-    const dy = event.nativeEvent.pageY - touchStartYRef.current;
-    const dx = event.nativeEvent.pageX - touchStartXRef.current;
-    if (Math.abs(dx) > Math.abs(dy) * 1.8 && Math.abs(dx) > 14) {
-      canDragLoaderRef.current = false;
-      if (dragProgressRef.current !== 0) {
-        dragProgressRef.current = 0;
-        loaderAnim.setValue(0);
-      }
-      return;
-    }
-    if (dy <= 0) {
-      if (dragProgressRef.current !== 0) {
-        dragProgressRef.current = 0;
-        loaderAnim.setValue(0);
-      }
-      return;
-    }
-    const progress = Math.min(1, dy / 115);
-    dragProgressRef.current = progress;
-    loaderAnim.setValue(progress);
-  }
-
-  function triggerRefresh() {
-    if (refreshingRef.current) return;
-    refreshingRef.current = true;
-    canDragLoaderRef.current = false;
-    touchStartYRef.current = 0;
-    dragProgressRef.current = 0;
+  const triggerRefresh = useCallback(() => {
     setRefreshing(true);
     setRefreshKey(prev => prev + 1);
-    loaderAnim.stopAnimation();
-    Animated.timing(loaderAnim, {
-      toValue: 1,
-      duration: 200,
-      easing: Easing.bezier(0.22, 1, 0.36, 1),
-      useNativeDriver: true,
-    }).start();
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     refreshTimerRef.current = setTimeout(() => {
       refreshTimerRef.current = null;
-      Animated.timing(loaderAnim, {
-        toValue: 0,
-        duration: 360,
-        easing: Easing.bezier(0.22, 1, 0.36, 1),
-        useNativeDriver: true,
-      }).start(() => {
-        refreshingRef.current = false;
-        setRefreshing(false);
-      });
-    }, 1150);
-  }
+      setRefreshing(false);
+    }, 1050);
+  }, []);
 
-  function handleHomeDoubleTap() {
+  const handleHomeDoubleTap = useCallback(() => {
     if (scrollOffsetRef.current > 4) {
       scrollViewRef.current?.scrollTo({ y: 0, animated: true });
     }
     triggerRefresh();
-  }
-
-  function handleTouchEnd() {
-    const reached = dragProgressRef.current;
-    canDragLoaderRef.current = false;
-    touchStartYRef.current = 0;
-    dragProgressRef.current = 0;
-    if (refreshingRef.current) return;
-
-    if (reached >= 0.52) {
-      triggerRefresh();
-    } else if (reached > 0) {
-      Animated.timing(loaderAnim, {
-        toValue: 0,
-        duration: 220,
-        easing: Easing.bezier(0.22, 1, 0.36, 1),
-        useNativeDriver: true,
-      }).start();
-    }
-  }
+  }, [triggerRefresh]);
 
   const pinnedTranslateY = scrollY.interpolate({
     inputRange: [0, headerHeight],
@@ -362,31 +251,34 @@ export default function DashboardScreen({
             {activeTab !== 'home' && headerNode}
             <Animated.View style={[styles.tabContent, { opacity: tabFade, transform: [{ translateY: tabFade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
               {activeTab === 'home' ? (
-                <View
-                  style={styles.tabContent}
-                  onTouchStart={handleTouchStart}
-                  onTouchMove={handleTouchMove}
-                  onTouchEnd={handleTouchEnd}
-                  onTouchCancel={handleTouchEnd}
-                >
-                  <Animated.ScrollView
-                    ref={scrollViewRef}
-                    showsVerticalScrollIndicator={false}
-                    overScrollMode="never"
-                    bounces={false}
-                    removeClippedSubviews
-                    scrollEventThrottle={16}
-                    onScroll={Animated.event(
-                      [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-                      {
-                        useNativeDriver: true,
-                        listener: (event: { nativeEvent: { contentOffset: { y: number } } }) => {
-                          scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
-                        },
+                <Animated.ScrollView
+                  ref={scrollViewRef}
+                  showsVerticalScrollIndicator={false}
+                  overScrollMode="never"
+                  bounces={false}
+                  removeClippedSubviews
+                  scrollEventThrottle={16}
+                  refreshControl={
+                    <RefreshControl
+                      refreshing={refreshing}
+                      onRefresh={triggerRefresh}
+                      progressBackgroundColor="#212121"
+                      colors={['#FFFFFF']}
+                      tintColor="#FFFFFF"
+                      progressViewOffset={insets.top + headerHeight + chipsHeight}
+                    />
+                  }
+                  onScroll={Animated.event(
+                    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+                    {
+                      useNativeDriver: true,
+                      listener: (event: { nativeEvent: { contentOffset: { y: number } } }) => {
+                        scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
                       },
-                    )}
-                    contentContainerStyle={styles.homeScroll}
-                  >
+                    },
+                  )}
+                  contentContainerStyle={styles.homeScroll}
+                >
                   <View style={{ height: headerHeight }}>{headerNode}</View>
                   <View style={{ height: chipsHeight }} />
                   <Animated.View style={searchAnimStyle}>
@@ -443,7 +335,6 @@ export default function DashboardScreen({
                     )}
                   </Animated.View>
                 </Animated.ScrollView>
-                </View>
               ) : (
                 <View style={styles.emptyTab}>
                   <Text style={styles.emptyTabTitle}>
@@ -522,20 +413,6 @@ export default function DashboardScreen({
                 onSelect={setSelectedMood}
               />
             </Animated.View>
-          </Animated.View>
-
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.loaderWrap,
-              {
-                top: 0,
-                opacity: loaderOpacity,
-                transform: [{ translateY: loaderTranslateY }, { scale: loaderScale }],
-              },
-            ]}
-          >
-            <MaterialMorphLoader active={refreshing} dragProgress={loaderAnim} />
           </Animated.View>
         </>
       )}
@@ -633,14 +510,6 @@ const styles = StyleSheet.create({
   compactWordmark: { fontSize: 20 },
   name: { fontWeight: '800' },
   tabContent: { flex: 1 },
-  loaderWrap: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    zIndex: 24,
-    elevation: 24,
-  },
   homeScroll: { paddingBottom: 120 },
   emptyTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   emptyTabTitle: { color: '#7A7A80', fontSize: 18, fontWeight: '600', letterSpacing: -0.3 },
