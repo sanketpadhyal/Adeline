@@ -17,18 +17,18 @@ type ChartState =
 
 const playlists: MusicCard[] = [
   {
-    id: 'top-100-usa',
-    name: 'Top 100: USA',
+    id: 'top-100-india',
+    name: 'Top 100: India',
     artistName: 'Apple Music Charts',
-    artworkUrl100: 'https://is1-ssl.mzstatic.com/image/thumb/Features/v4/5a/2d/d7/5a2dd754-88c1-9de9-766d-a589be23a9c9/1a26f042-49d1-4cc1-aec9-26956c88f1a2.png/320x320bb.jpg',
-    url: 'https://music.apple.com/us/playlist/top-100-usa/pl.606afcbb70264d2eb2b51d8dbcfa6a12',
+    artworkUrl100: 'https://is1-ssl.mzstatic.com/image/thumb/Features/v4/d6/2e/cc/d62ecccd-11a8-5d53-6f19-aad3b92b2e6f/12075145-610c-45bc-a6cc-1dd6d618b042.png/320x320bb.jpg',
+    url: 'https://music.apple.com/in/playlist/top-100-india/pl.c0e98d2423e54c39b3df955c24df3cc5',
   },
   {
-    id: 'todays-hits',
-    name: 'Today’s Hits',
+    id: 'bollywood-hits',
+    name: 'Bollywood Hits',
     artistName: 'Apple Music Hits',
-    artworkUrl100: 'https://is1-ssl.mzstatic.com/image/thumb/Features/v4/29/dc/25/29dc2517-59b5-99b7-05e3-0042cc77efe7/f63e275b-4994-4d88-bac8-460856189bb7.png/320x320bb.jpg',
-    url: 'https://music.apple.com/us/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb',
+    artworkUrl100: 'https://is1-ssl.mzstatic.com/image/thumb/Features/v4/64/dd/10/64dd10c4-dbb2-a7ee-73f9-daacd69f6065/be38bd4c-0918-4a2e-9556-7e770b20c204.png/320x320bb.jpg',
+    url: 'https://music.apple.com/in/playlist/bollywood-hits/pl.d60caf02fcce4d7e9788fe01243b7c2c',
   },
 ];
 
@@ -81,7 +81,7 @@ function ChartRow({ title, type }: { title: string; type: 'songs' | 'albums' }) 
     async function load() {
       try {
         const response = await fetch(
-          `https://rss.marketingtools.apple.com/api/v2/us/music/most-played/10/${type}.json`,
+          `https://rss.marketingtools.apple.com/api/v2/in/music/most-played/10/${type}.json`,
           { signal: controller.signal },
         );
         if (!response.ok) throw new Error('Chart request failed');
@@ -130,8 +130,8 @@ export default function MusicDiscovery() {
   return (
     <View style={styles.discovery}>
       <CardRow title="Featured playlists" cards={playlists} />
-      <ChartRow title="Trending songs · US" type="songs" />
-      <ChartRow title="Trending albums · US" type="albums" />
+      <ChartRow title="Trending songs · India" type="songs" />
+      <ChartRow title="Trending albums · India" type="albums" />
     </View>
   );
 }
