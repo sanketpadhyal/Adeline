@@ -61,7 +61,7 @@ function MoodChip({
         accessibilityLabel={mood.label}
         onPress={onPress}
         android_ripple={{
-          color: 'rgba(255, 255, 255, 0.16)',
+          color: selected ? 'rgba(10, 10, 10, 0.16)' : 'rgba(255, 255, 255, 0.16)',
           borderless: false,
           foreground: true,
         }}
@@ -145,17 +145,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chipOuter: {
-    borderRadius: 999,
+    borderRadius: 18,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.12)',
   },
   compactChipOuter: {
-    borderRadius: 999,
+    borderRadius: 17,
   },
   selectedChipOuter: {
-    borderRadius: 999,
-    borderColor: 'rgba(52, 52, 52, 0.96)',
+    borderRadius: 11,
+    borderColor: '#FFFFFF',
   },
   chip: {
     flexDirection: 'row',
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
   },
   selectedChip: {
-    backgroundColor: 'rgba(52, 52, 52, 0.96)',
+    backgroundColor: '#FFFFFF',
   },
   label: {
     color: '#F2F2F2',
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   selectedLabel: {
-    color: '#F7F9F9',
+    color: '#0A0A0A',
     fontWeight: '700',
   },
 });
