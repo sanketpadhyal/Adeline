@@ -83,8 +83,8 @@ function TrendingSongRow({
           accessibilityRole="button"
           accessibilityLabel={`More options for ${song.name}`}
           onPress={onPressOptions}
-          hitSlop={10}
-          android_ripple={{ color: 'rgba(255, 255, 255, 0.16)', borderless: true }}
+          hitSlop={8}
+          android_ripple={{ color: 'rgba(255, 255, 255, 0.16)', borderless: false, foreground: true }}
           style={styles.moreButton}
         >
           <Ionicons
@@ -212,10 +212,7 @@ function TrendingSongs({
         data={columns}
         keyExtractor={(_, idx) => `tr-${idx}`}
         showsHorizontalScrollIndicator={false}
-        decelerationRate="fast"
-        disableIntervalMomentum
-        snapToInterval={snapStride}
-        snapToAlignment="start"
+        decelerationRate="normal"
         getItemLayout={(_, index) => ({
           length: snapStride,
           offset: snapStride * index,
@@ -296,12 +293,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     paddingVertical: 2,
-    paddingRight: 2,
+    paddingRight: 4,
   },
   compactSongRow: {
     gap: 12,
     paddingVertical: 2,
-    paddingRight: 2,
+    paddingRight: 4,
   },
   coverWrap: {
     width: 58,
@@ -341,8 +338,10 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   moreButton: {
-    width: 32,
+    width: 36,
     height: 36,
+    borderRadius: 18,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
