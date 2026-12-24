@@ -112,11 +112,12 @@ export default function DashboardScreen({
   });
 
   useEffect(() => {
+    tabFade.stopAnimation();
     tabFade.setValue(0);
     Animated.timing(tabFade, {
       toValue: 1,
-      duration: 240,
-      easing: Easing.out(Easing.cubic),
+      duration: 280,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
       useNativeDriver: true,
     }).start();
   }, [activeTab, tabFade]);
@@ -249,8 +250,16 @@ export default function DashboardScreen({
         <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
           <View style={styles.container}>
             {activeTab !== 'home' && headerNode}
-            <Animated.View style={[styles.tabContent, { opacity: tabFade, transform: [{ translateY: tabFade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
-              {activeTab === 'home' ? (
+            <Animated.View
+              style={[
+                styles.tabContent,
+                {
+                  opacity: tabFade,
+                  transform: [{ translateY: tabFade.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }],
+                },
+              ]}
+            >
+              <View style={[styles.tabContent, activeTab !== 'home' && styles.hiddenTab]}>
                 <Animated.ScrollView
                   ref={scrollViewRef}
                   showsVerticalScrollIndicator={false}
@@ -335,7 +344,8 @@ export default function DashboardScreen({
                     )}
                   </Animated.View>
                 </Animated.ScrollView>
-              ) : (
+              </View>
+              {activeTab !== 'home' && (
                 <View style={styles.emptyTab}>
                   <Text style={styles.emptyTabTitle}>
                     {activeTab === 'explore'
@@ -510,6 +520,7 @@ const styles = StyleSheet.create({
   compactWordmark: { fontSize: 20 },
   name: { fontWeight: '800' },
   tabContent: { flex: 1 },
+  hiddenTab: { display: 'none' },
   homeScroll: { paddingBottom: 120 },
   emptyTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   emptyTabTitle: { color: '#7A7A80', fontSize: 18, fontWeight: '600', letterSpacing: -0.3 },

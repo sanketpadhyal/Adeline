@@ -63,6 +63,11 @@ function NavItem({
     outputRange: ['rgba(255, 255, 255, 0)', 'rgba(255, 255, 255, 1)'],
   });
 
+  const padH = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [10, compact ? 13 : 16],
+  });
+
   const labelMaxW = progress.interpolate({
     inputRange: [0, 1],
     outputRange: [0, tab.labelWidth],
@@ -100,11 +105,14 @@ function NavItem({
           borderless: false,
           foreground: true,
         }}
-        style={[
-          styles.itemPress,
-          { paddingHorizontal: active ? (compact ? 13 : 16) : 10 },
-        ]}
+        style={styles.itemPress}
       >
+        <Animated.View
+          style={[
+            styles.itemInner,
+            { paddingHorizontal: padH },
+          ]}
+        >
         <View>
           {tab.id === 'home' ? (
             <Image
@@ -155,6 +163,7 @@ function NavItem({
           >
             {tab.label}
           </Animated.Text>
+        </Animated.View>
         </Animated.View>
       </Pressable>
     </Animated.View>
@@ -291,6 +300,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   itemPress: {
+    height: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  itemInner: {
     height: '100%',
     flexDirection: 'row',
     alignItems: 'center',
