@@ -1,0 +1,89 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { memo, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+
+const SHAPES: (keyof typeof MaterialCommunityIcons.glyphMap)[] = [
+  'decagram',
+  'hexagon',
+  'star-four-points',
+  'rhombus',
+  'square-rounded',
+  'clover',
+];
+
+function MaterialMorphLoader({ active }: { active: boolean }) {
+  const [shapeIndex, setShapeIndex] = useState(0);
+  const spin = useRef(new Animated.Value(0)).current;
+  const pop = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (!active) {
+      spin.stopAnimation();
+      spin.setValue(0);
+      pop.setValue(1);
+      setShapeIndex(0);
+      return;
+    }
+
+    const spinLoop = Animated.loop(
+      Animated.timing(spin, {
+        toValue: 1,
+        duration: 1200,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    spinLoop.start();
+
+    const interval = setInterval(() => {
+      setShapeIndex(prev => (prev + 1) % SHAPES.length);
+      pop.setValue(0.72);
+      Animated.spring(pop, {
+        toValue: 1,
+        speed: 28,
+        bounciness: 8,
+        useNativeDriver: true,
+      }).start();
+    }, 280);
+
+    return () => {
+      spinLoop.stop();
+      clearInterval(interval);
+    };
+  }, [active, spin, pop]);
+
+  const rotate = spin.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+
+  return (
+    <View style={styles.container}>
+      <Animated.View style={[styles.iconWrap, { transform: [{ rotate }, { scale: pop }] }]}>
+        <MaterialCommunityIcons name={SHAPES[shapeIndex]} size={26} color="#FFFFFF" />
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#212121',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 18,
+    shadowColor: '#000',
+    shadowOpacity: 0.5,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  iconWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
+
+export default memo(MaterialMorphLoader);
