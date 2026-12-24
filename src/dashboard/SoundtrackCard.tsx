@@ -105,13 +105,20 @@ function slotOpacity(progress: Animated.Value, index: number, offset: number, to
 
 export default function SoundtrackCard({
   compact = false,
+  progress: externalProgress,
+  onSlidesLoaded,
   onPress,
 }: {
   compact?: boolean;
+  progress?: Animated.Value;
+  onSlidesLoaded?: (artworkUrls: string[]) => void;
   onPress?: () => void;
 }) {
   const [slides, setSlides] = useState<SoundtrackSlide[]>([]);
-  const progress = useRef(new Animated.Value(0)).current;
+  const internalProgress = useRef(new Animated.Value(0)).current;
+  const progress = externalProgress ?? internalProgress;
+  const onSlidesLoadedRef = useRef(onSlidesLoaded);
+  onSlidesLoadedRef.current = onSlidesLoaded;
   const currentStep = useRef(0);
   const scale = useRef(new Animated.Value(1)).current;
   const morph = useRef(new Animated.Value(0)).current;
@@ -192,6 +199,7 @@ export default function SoundtrackCard({
           currentStep.current = 0;
           progress.setValue(0);
           setSlides(built);
+          onSlidesLoadedRef.current?.(built.map(s => s.artworkUrl));
         }
       } catch {
       } finally {

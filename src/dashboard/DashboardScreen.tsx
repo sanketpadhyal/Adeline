@@ -29,6 +29,8 @@ export default function DashboardScreen({
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const isNewbie = true;
   const [selectedMood, setSelectedMood] = useState<MoodId | null>(isNewbie ? 'newbie' : null);
+  const [soundtrackArtUrls, setSoundtrackArtUrls] = useState<string[]>([]);
+  const soundtrackProgress = useRef(new Animated.Value(0)).current;
   const headerProgress = useRef(new Animated.Value(0)).current;
   const searchProgress = useRef(new Animated.Value(0)).current;
   const navProgress = useRef(new Animated.Value(0)).current;
@@ -169,7 +171,12 @@ export default function DashboardScreen({
   return (
     <View style={styles.screen}>
       <BlurTargetView ref={blurTargetRef} style={styles.blurTarget}>
-        <AmbientBackground scrollY={scrollY} />
+        <AmbientBackground
+          scrollY={scrollY}
+          progress={soundtrackProgress}
+          artworkUrls={soundtrackArtUrls}
+          syncEnabled={isNewbie && selectedMood === 'newbie'}
+        />
         <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
           <View style={styles.container}>
             {activeTab !== 'home' && headerNode}
@@ -187,7 +194,11 @@ export default function DashboardScreen({
                   <View style={{ height: headerHeight }}>{headerNode}</View>
                   <View style={{ height: chipsHeight }} />
                   <Animated.View style={searchAnimStyle}>
-                    <SoundtrackCard compact={compact} />
+                    <SoundtrackCard
+                      compact={compact}
+                      progress={soundtrackProgress}
+                      onSlidesLoaded={setSoundtrackArtUrls}
+                    />
                     <TrendingSongs compact={compact} />
                     <PopularAlbums compact={compact} />
                   </Animated.View>
