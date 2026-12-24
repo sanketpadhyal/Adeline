@@ -29,7 +29,7 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
           onPress={onContinueAsGuest}
           style={({ pressed }) => [styles.guestButton, pressed && styles.pressed]}
         >
-          <Ionicons name="person-outline" size={20} color={colors.onSurfaceVariant} />
+          <Ionicons name="headset-outline" size={20} color={colors.onSurfaceVariant} />
           <Text style={[styles.guestLabel, { color: colors.onSurface }]}>Continue as guest</Text>
           <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
         </Pressable>
