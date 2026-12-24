@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
+import { memo } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -18,7 +19,7 @@ function chunk<T>(items: T[], size: number): T[][] {
   return out;
 }
 
-export function SongCarouselSection({
+export const SongCarouselSection = memo(function SongCarouselSection({
   title,
   songs,
   compact = false,
@@ -83,7 +84,8 @@ export function SongCarouselSection({
                     <Image
                       source={{ uri: song.artworkUrl }}
                       contentFit="cover"
-                      transition={220}
+                      cachePolicy="memory-disk"
+                      transition={0}
                       style={styles.image}
                     />
                   </View>
@@ -117,9 +119,9 @@ export function SongCarouselSection({
       </ScrollView>
     </View>
   );
-}
+});
 
-export function AlbumCarouselSection({
+export const AlbumCarouselSection = memo(function AlbumCarouselSection({
   title,
   boldSuffix,
   albums,
@@ -174,7 +176,8 @@ export function AlbumCarouselSection({
                 <Image
                   source={{ uri: album.artworkUrl }}
                   contentFit="cover"
-                  transition={220}
+                  cachePolicy="memory-disk"
+                  transition={0}
                   style={styles.image}
                 />
               </View>
@@ -193,9 +196,9 @@ export function AlbumCarouselSection({
       </ScrollView>
     </View>
   );
-}
+});
 
-export function ArtistCarouselSection({
+export const ArtistCarouselSection = memo(function ArtistCarouselSection({
   title,
   artists,
   compact = false,
@@ -245,7 +248,8 @@ export function ArtistCarouselSection({
                 <Image
                   source={{ uri: artist.artworkUrl }}
                   contentFit="cover"
-                  transition={220}
+                  cachePolicy="memory-disk"
+                  transition={0}
                   style={styles.image}
                 />
               </View>
@@ -261,7 +265,7 @@ export function ArtistCarouselSection({
       </ScrollView>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   section: {

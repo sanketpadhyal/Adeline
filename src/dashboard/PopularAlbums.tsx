@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { detectUserCountry } from './newbieData';
 
 const FALLBACK_COUNTRY = 'us';
 
@@ -24,19 +25,6 @@ type RawAlbum = {
   artistName?: string;
   artworkUrl100?: string;
 };
-
-async function detectCountry(signal: AbortSignal): Promise<string> {
-  try {
-    const res = await fetch('https://get.geojs.io/v1/ip/country.json', { signal });
-    if (!res.ok) return FALLBACK_COUNTRY;
-    const data: { country?: unknown } = await res.json();
-    if (typeof data.country === 'string' && /^[A-Za-z]{2}$/.test(data.country)) {
-      return data.country.toLowerCase();
-    }
-  } catch {
-  }
-  return FALLBACK_COUNTRY;
-}
 
 function AlbumCard({
   album,
@@ -68,7 +56,8 @@ function AlbumCard({
           <Image
             source={{ uri: album.artworkUrl }}
             contentFit="cover"
-            transition={240}
+            cachePolicy="memory-disk"
+            transition={0}
             style={styles.cover}
           />
         </View>
@@ -86,7 +75,7 @@ function AlbumCard({
   );
 }
 
-export default function PopularAlbums({
+function PopularAlbums({
   compact = false,
   refreshKey = 0,
   onSelectAlbum,
@@ -103,7 +92,7 @@ export default function PopularAlbums({
 
     async function load() {
       try {
-        const country = await detectCountry(controller.signal);
+        const country = await detectUserCountry(controller.signal);
         let res = await fetch(
           `https://rss.marketingtools.apple.com/api/v2/${country}/music/most-played/25/albums.json`,
           { signal: controller.signal },
@@ -270,3 +259,5 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
   },
 });
+
+export default memo(PopularAlbums);

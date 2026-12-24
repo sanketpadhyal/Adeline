@@ -218,8 +218,8 @@ export default function BottomNavbar({
       <BlurView
         blurTarget={blurTarget}
         blurMethod="dimezisBlurView"
-        intensity={24}
-        blurReductionFactor={1}
+        intensity={28}
+        blurReductionFactor={4}
         tint="systemChromeMaterialDark"
         style={[styles.outer, { height: barHeight }]}
       />

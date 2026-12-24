@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 const AMBIENT_IMAGES = [
@@ -13,6 +13,10 @@ const AMBIENT_IMAGES = [
 
 const SESSION_IMAGE = AMBIENT_IMAGES[Math.floor(Math.random() * AMBIENT_IMAGES.length)];
 const FADE_EASE = Easing.bezier(0.22, 1, 0.36, 1);
+
+function toTinyUrl(url: string) {
+  return url.replace(/\d+x\d+bb/, '100x100bb');
+}
 
 function slideOpacity(progress: Animated.Value, index: number, total: number) {
   if (total <= 1) return 1;
@@ -30,7 +34,7 @@ function slideOpacity(progress: Animated.Value, index: number, total: number) {
   });
 }
 
-export default function AmbientBackground({
+function AmbientBackground({
   scrollY,
   progress,
   artworkUrls = [],
@@ -81,6 +85,7 @@ export default function AmbientBackground({
   return (
     <View pointerEvents="none" style={styles.container}>
       <Animated.View
+        renderToHardwareTextureAndroid
         style={[
           styles.meshWrap,
           {
@@ -101,9 +106,10 @@ export default function AmbientBackground({
                 style={[StyleSheet.absoluteFill, { opacity: slideOpacity(progress, idx, total) }]}
               >
                 <Image
-                  source={{ uri: url }}
+                  source={{ uri: toTinyUrl(url) }}
                   contentFit="cover"
-                  blurRadius={70}
+                  blurRadius={24}
+                  cachePolicy="memory-disk"
                   transition={0}
                   style={styles.meshImage}
                 />
@@ -128,6 +134,8 @@ export default function AmbientBackground({
     </View>
   );
 }
+
+export default memo(AmbientBackground);
 
 const styles = StyleSheet.create({
   container: {

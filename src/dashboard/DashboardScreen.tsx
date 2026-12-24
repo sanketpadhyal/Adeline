@@ -342,6 +342,7 @@ export default function DashboardScreen({
                     showsVerticalScrollIndicator={false}
                     overScrollMode="never"
                     bounces={false}
+                    removeClippedSubviews
                     scrollEventThrottle={16}
                     onScroll={Animated.event(
                       [{ nativeEvent: { contentOffset: { y: scrollY } } }],
@@ -439,8 +440,8 @@ export default function DashboardScreen({
             <BlurView
               blurTarget={blurTargetRef}
               blurMethod="dimezisBlurView"
-              intensity={24}
-              blurReductionFactor={1}
+              intensity={28}
+              blurReductionFactor={4}
               tint="systemChromeMaterialDark"
               style={[styles.continuousBlur, { height: topBarHeight }]}
             />

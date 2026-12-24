@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { detectUserCountry } from './newbieData';
 
 const FALLBACK_COUNTRY = 'us';
 
@@ -26,19 +27,6 @@ type RawSong = {
   artistName?: string;
   artworkUrl100?: string;
 };
-
-async function detectCountry(signal: AbortSignal): Promise<string> {
-  try {
-    const res = await fetch('https://get.geojs.io/v1/ip/country.json', { signal });
-    if (!res.ok) return FALLBACK_COUNTRY;
-    const data: { country?: unknown } = await res.json();
-    if (typeof data.country === 'string' && /^[A-Za-z]{2}$/.test(data.country)) {
-      return data.country.toLowerCase();
-    }
-  } catch {
-  }
-  return FALLBACK_COUNTRY;
-}
 
 function chunk<T>(items: T[], size: number): T[][] {
   const out: T[][] = [];
@@ -72,7 +60,8 @@ function TrendingSongRow({
           <Image
             source={{ uri: song.artworkUrl }}
             contentFit="cover"
-            transition={220}
+            cachePolicy="memory-disk"
+            transition={0}
             style={styles.cover}
           />
         </View>
@@ -105,7 +94,7 @@ function TrendingSongRow({
   );
 }
 
-export default function TrendingSongs({
+function TrendingSongs({
   compact = false,
   refreshKey = 0,
   onSelectSong,
@@ -127,7 +116,7 @@ export default function TrendingSongs({
 
     async function load() {
       try {
-        const country = await detectCountry(controller.signal);
+        const country = await detectUserCountry(controller.signal);
         let res = await fetch(
           `https://rss.marketingtools.apple.com/api/v2/${country}/music/most-played/32/songs.json`,
           { signal: controller.signal },
@@ -325,3 +314,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 });
+
+export default memo(TrendingSongs);

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { detectUserCountry } from './newbieData';
 
 const FALLBACK_COUNTRY = 'us';
 const ROTATE_MS = 9000;
@@ -34,19 +35,6 @@ function shuffle<T>(items: T[]): T[] {
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
-}
-
-async function detectCountry(signal: AbortSignal): Promise<string> {
-  try {
-    const res = await fetch('https://get.geojs.io/v1/ip/country.json', { signal });
-    if (!res.ok) return FALLBACK_COUNTRY;
-    const data: { country?: unknown } = await res.json();
-    if (typeof data.country === 'string' && /^[A-Za-z]{2}$/.test(data.country)) {
-      return data.country.toLowerCase();
-    }
-  } catch {
-  }
-  return FALLBACK_COUNTRY;
 }
 
 function slideOpacity(progress: Animated.Value, index: number, total: number) {
@@ -103,7 +91,7 @@ function slotOpacity(progress: Animated.Value, index: number, offset: number, to
   return slideOpacity(progress, target, total);
 }
 
-export default function SoundtrackCard({
+function SoundtrackCard({
   compact = false,
   progress: externalProgress,
   refreshKey = 0,
@@ -129,7 +117,7 @@ export default function SoundtrackCard({
 
     async function load() {
       try {
-        const country = await detectCountry(controller.signal);
+        const country = await detectUserCountry(controller.signal);
         const fetchFeed = async (target: string, kind: 'songs' | 'albums', limit: number) => {
           let res = await fetch(
             `https://rss.marketingtools.apple.com/api/v2/${target}/music/most-played/${limit}/${kind}.json`,
@@ -547,3 +535,5 @@ const styles = StyleSheet.create({
     marginLeft: 2,
   },
 });
+
+export default memo(SoundtrackCard);
