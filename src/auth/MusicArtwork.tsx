@@ -1,15 +1,17 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, AppState, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 const chartUrl = 'https://rss.marketingtools.apple.com/api/v2/in/music/most-played/10/albums.json';
 
 const positions = [
-  { offset: 0.07, scale: 1, rotation: '-12deg', layer: 3 },
-  { offset: -0.72, scale: 0.86, rotation: '34deg', layer: 2 },
-  { offset: 0.74, scale: 0.79, rotation: '-34deg', layer: 1 },
-  { offset: -0.39, scale: 0.54, rotation: '18deg', layer: 0 },
-  { offset: 0.47, scale: 0.54, rotation: '-18deg', layer: 0 },
+  { offset: -1.16, scale: 0.56, angle: '48deg', opacity: 0, depth: 0 },
+  { offset: -0.91, scale: 0.56, angle: '42deg', opacity: 0.48, depth: 1 },
+  { offset: -0.67, scale: 0.8, angle: '34deg', opacity: 0.92, depth: 2 },
+  { offset: 0, scale: 1, angle: '0deg', opacity: 1, depth: 4 },
+  { offset: 0.67, scale: 0.8, angle: '-34deg', opacity: 0.92, depth: 3 },
+  { offset: 0.91, scale: 0.56, angle: '-42deg', opacity: 0.48, depth: 1 },
+  { offset: 1.16, scale: 0.56, angle: '-48deg', opacity: 0, depth: 0 },
 ] as const;
 
 export default function MusicArtwork() {
@@ -46,11 +48,8 @@ export default function MusicArtwork() {
         const uniqueCovers = [...new Set(artwork)];
         if (uniqueCovers.length === 0) return;
 
-        await Image.prefetch(uniqueCovers.slice(0, positions.length), 'memory-disk');
-        if (!controller.signal.aborted) {
-          setCovers(uniqueCovers);
-          setIndex(0);
-        }
+        await Image.prefetch(uniqueCovers, 'memory-disk');
+        if (!controller.signal.aborted) setCovers(uniqueCovers);
       } catch {
         return;
       } finally {
@@ -74,29 +73,24 @@ export default function MusicArtwork() {
   useEffect(() => {
     if (loading || covers.length < 2) return;
 
-    const interval = setInterval(() => {
-      Animated.timing(slide, { toValue: -1, duration: 180, useNativeDriver: true })
-        .start(({ finished }) => {
-          if (!finished) return;
-          setIndex((current) => (current + 1) % covers.length);
-          slide.setValue(1);
-          Animated.timing(slide, { toValue: 0, duration: 240, useNativeDriver: true }).start();
-        });
-    }, 3000);
+    slide.setValue(index);
+    const animation = Animated.timing(slide, {
+      toValue: index + 1,
+      duration: 1050,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: true,
+    });
+    const timeout = setTimeout(() => {
+      animation.start(({ finished }) => {
+        if (finished) setIndex(index + 1);
+      });
+    }, 2450);
 
     return () => {
-      clearInterval(interval);
-      slide.stopAnimation();
-      slide.setValue(0);
+      clearTimeout(timeout);
+      animation.stop();
     };
-  }, [covers.length, loading, slide]);
-
-  const visibleCovers = covers
-    .slice(index)
-    .concat(covers.slice(0, index))
-    .slice(0, positions.length);
-  const translateX = slide.interpolate({ inputRange: [-1, 1], outputRange: [-28, 28] });
-  const opacity = slide.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] });
+  }, [covers.length, index, loading, slide]);
 
   return (
     <View
@@ -111,34 +105,42 @@ export default function MusicArtwork() {
           style={{ width: size, height: size }}
         />
       ) : (
-        <Animated.View style={[styles.cards, { opacity, transform: [{ translateX }] }]}>
-          {visibleCovers.map((cover, slot) => {
-            const { offset, scale, rotation, layer } = positions[slot];
-            const cardSize = size * scale;
+        <View style={styles.cards}>
+          {covers.length > 0 && positions.slice(1).map((position, slot) => {
+            const next = positions[slot];
+            const ordinal = index + slot - 2;
+            const cover = covers[((ordinal % covers.length) + covers.length) % covers.length];
+            const range = { inputRange: [index, index + 1], extrapolate: 'clamp' as const };
 
             return (
-              <Image
-                key={cover}
-                source={{ uri: cover }}
-                cachePolicy="memory-disk"
-                contentFit="cover"
+              <Animated.View
+                key={ordinal}
                 style={[
                   styles.cover,
                   {
-                    width: cardSize,
-                    height: cardSize,
-                    zIndex: layer,
+                    width: size,
+                    height: size,
+                    zIndex: position.depth,
+                    opacity: slide.interpolate({ ...range, outputRange: [position.opacity, next.opacity] }),
                     transform: [
-                      { translateX: size * offset },
+                      { translateX: slide.interpolate({ ...range, outputRange: [position.offset * size, next.offset * size] }) },
                       { perspective: 680 },
-                      { rotateY: rotation },
+                      { rotateY: slide.interpolate({ ...range, outputRange: [position.angle, next.angle] }) },
+                      { scale: slide.interpolate({ ...range, outputRange: [position.scale, next.scale] }) },
                     ],
                   },
                 ]}
-              />
+              >
+                <Image
+                  source={{ uri: cover }}
+                  cachePolicy="memory-disk"
+                  contentFit="cover"
+                  style={styles.image}
+                />
+              </Animated.View>
             );
           })}
-        </Animated.View>
+        </View>
       )}
     </View>
   );
@@ -158,6 +160,9 @@ const styles = StyleSheet.create({
   },
   cover: {
     position: 'absolute',
+  },
+  image: {
+    flex: 1,
     borderRadius: 14,
   },
 });
