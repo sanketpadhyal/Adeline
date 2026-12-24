@@ -24,7 +24,7 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
         <MusicArtwork />
         <View style={styles.welcome}>
           <Text accessibilityRole="header" style={[styles.welcomeTitle, { color: colors.onSurface }]}>
-            Welcome to Adeline
+            Welcome to adeline
           </Text>
           <Text style={[styles.welcomeBody, { color: colors.onSurfaceVariant }]}>
             Discover what’s trending and find your next favorite.
