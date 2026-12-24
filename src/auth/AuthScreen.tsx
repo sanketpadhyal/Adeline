@@ -15,16 +15,29 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
   const { colors } = useTheme();
   const [pending, setPending] = useState<'google' | 'guest' | null>(null);
   const [panel, setPanel] = useState<PanelName | null>(null);
+  const [diagnostic, setDiagnostic] = useState('');
   const [guestHovered, setGuestHovered] = useState(false);
 
   async function enter(method: 'google' | 'guest') {
     if (pending) return;
     setPending(method);
+    let stage = 'Account picker';
+    setDiagnostic('');
     try {
       await new Promise<void>((resolve) => setTimeout(resolve, 350));
       if (method === 'guest') onContinueAsGuest();
-      else if (await signInWithGoogle() === 'unavailable') setPanel('googleUnavailable');
-    } catch {
+      else {
+        const result = await signInWithGoogle(next => { stage = next; });
+        if (result === 'unavailable') setPanel('googleUnavailable');
+      }
+    } catch (error) {
+      if (__DEV__) {
+        const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
+        const message = error instanceof Error ? error.message : '';
+        const safeCode = typeof code === 'string' && /^(auth\/[a-z-]+|ERR_[A-Z_]+)$/.test(code);
+        const safeMessage = message.replace(/https?:\/\/\S+|[A-Za-z0-9_-]{40,}/g, '').slice(0, 180);
+        setDiagnostic([stage, safeCode ? code : error instanceof TypeError ? 'TypeError' : 'Unknown error', safeMessage].filter(Boolean).join(' · '));
+      }
       setPanel('googleFailed');
     } finally {
       setPending(null);
@@ -92,7 +105,7 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
           )}
         </Pressable>
       </SafeAreaView>
-      {panel && <AlertPanel name={panel} onClose={() => setPanel(null)} />}
+      {panel && <AlertPanel name={panel} diagnostic={diagnostic} onClose={() => setPanel(null)} />}
     </SafeAreaView>
   );
 }
