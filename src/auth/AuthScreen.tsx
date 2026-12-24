@@ -1,25 +1,23 @@
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import MusicDiscovery from './MusicDiscovery';
+import MusicArtwork from './MusicArtwork';
 
 export default function AuthScreen() {
   const { colors } = useTheme();
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <View style={styles.brand}>
-          <Image source={require('../../assets/icon.png')} style={styles.icon} />
-          <Text accessibilityRole="header" style={[styles.wordmark, { color: colors.onSurface }]}>
-            the <Text style={styles.name}>adeline</Text>
-          </Text>
-        </View>
-        <Text style={[styles.tagline, { color: colors.onSurfaceVariant }]}>
-          Your free music app
+      <View style={styles.brand}>
+        <Image source={require('../../assets/icon.png')} style={styles.icon} />
+        <Text accessibilityRole="header" style={[styles.wordmark, { color: colors.onSurface }]}>
+          the <Text style={styles.name}>adeline</Text>
         </Text>
-        <MusicDiscovery />
-      </ScrollView>
+      </View>
+      <Text style={[styles.tagline, { color: colors.onSurfaceVariant }]}>
+        Your free music app
+      </Text>
+      <MusicArtwork />
     </SafeAreaView>
   );
 }
