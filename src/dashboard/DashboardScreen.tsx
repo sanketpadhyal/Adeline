@@ -2,7 +2,7 @@ import { BlurTargetView, BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, type GestureResponderEvent, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
 import AmbientBackground from './AmbientBackground';
@@ -43,15 +43,21 @@ export default function DashboardScreen({
   const navProgress = useRef(new Animated.Value(0)).current;
   const tabFade = useRef(new Animated.Value(1)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
+  const scrollOffsetRef = useRef(0);
   const loaderAnim = useRef(new Animated.Value(0)).current;
+  const touchStartYRef = useRef(0);
+  const touchStartXRef = useRef(0);
+  const canDragLoaderRef = useRef(false);
   const refreshingRef = useRef(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retractTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blurTargetRef = useRef<ComponentRef<typeof BlurTargetView> | null>(null);
 
   useEffect(() => {
     refreshingRef.current = false;
     return () => {
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      if (retractTimerRef.current) clearTimeout(retractTimerRef.current);
       refreshingRef.current = false;
     };
   }, []);
@@ -59,27 +65,74 @@ export default function DashboardScreen({
   const loaderTranslateY = loaderAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [-56, insets.top + headerHeight + chipsHeight + 54],
+    extrapolate: 'clamp',
   });
 
   const loaderScale = loaderAnim.interpolate({
-    inputRange: [0, 0.6, 1],
-    outputRange: [0.65, 0.96, 1],
+    inputRange: [0, 0.5, 1],
+    outputRange: [0.6, 0.92, 1],
+    extrapolate: 'clamp',
   });
 
   const loaderOpacity = loaderAnim.interpolate({
-    inputRange: [0, 0.25, 1],
-    outputRange: [0, 0.9, 1],
+    inputRange: [0, 0.18, 0.85, 1],
+    outputRange: [0, 0.75, 1, 1],
+    extrapolate: 'clamp',
   });
 
+  function handleTouchStart(event: GestureResponderEvent) {
+    touchStartYRef.current = event.nativeEvent.pageY;
+    touchStartXRef.current = event.nativeEvent.pageX;
+    canDragLoaderRef.current = scrollOffsetRef.current <= 8 && !refreshingRef.current;
+  }
+
+  function handleTouchMove(event: GestureResponderEvent) {
+    if (!canDragLoaderRef.current || refreshingRef.current) return;
+    if (scrollOffsetRef.current > 8) {
+      canDragLoaderRef.current = false;
+      loaderAnim.setValue(0);
+      return;
+    }
+    const dy = event.nativeEvent.pageY - touchStartYRef.current;
+    const dx = event.nativeEvent.pageX - touchStartXRef.current;
+    if (dy <= 4 || Math.abs(dy) < Math.abs(dx)) {
+      loaderAnim.setValue(0);
+      return;
+    }
+    const progress = Math.min(1, (dy - 4) / 145);
+    loaderAnim.setValue(progress);
+  }
+
+  function handleTouchEnd() {
+    canDragLoaderRef.current = false;
+    if (refreshingRef.current) return;
+    if (retractTimerRef.current) clearTimeout(retractTimerRef.current);
+    retractTimerRef.current = setTimeout(() => {
+      retractTimerRef.current = null;
+      if (refreshingRef.current) return;
+      Animated.timing(loaderAnim, {
+        toValue: 0,
+        duration: 300,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
+        useNativeDriver: true,
+      }).start();
+    }, 60);
+  }
+
   const handleRefresh = useCallback(() => {
+    if (retractTimerRef.current) {
+      clearTimeout(retractTimerRef.current);
+      retractTimerRef.current = null;
+    }
     if (refreshingRef.current) return;
     refreshingRef.current = true;
+    canDragLoaderRef.current = false;
     setRefreshing(true);
     setRefreshKey(prev => prev + 1);
     loaderAnim.stopAnimation();
     Animated.timing(loaderAnim, {
       toValue: 1,
-      duration: 320,
+      duration: 240,
       easing: Easing.bezier(0.22, 1, 0.36, 1),
       useNativeDriver: true,
     }).start();
@@ -89,7 +142,7 @@ export default function DashboardScreen({
       refreshTimerRef.current = null;
       Animated.timing(loaderAnim, {
         toValue: 0,
-        duration: 380,
+        duration: 420,
         easing: Easing.bezier(0.22, 1, 0.36, 1),
         useNativeDriver: true,
       }).start(() => {
@@ -248,6 +301,10 @@ export default function DashboardScreen({
                   overScrollMode="never"
                   bounces={false}
                   scrollEventThrottle={16}
+                  onTouchStart={handleTouchStart}
+                  onTouchMove={handleTouchMove}
+                  onTouchEnd={handleTouchEnd}
+                  onTouchCancel={handleTouchEnd}
                   refreshControl={
                     <RefreshControl
                       refreshing={refreshing}
@@ -260,7 +317,12 @@ export default function DashboardScreen({
                   }
                   onScroll={Animated.event(
                     [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-                    { useNativeDriver: true },
+                    {
+                      useNativeDriver: true,
+                      listener: (event: { nativeEvent: { contentOffset: { y: number } } }) => {
+                        scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
+                      },
+                    },
                   )}
                   contentContainerStyle={styles.homeScroll}
                 >
@@ -368,7 +430,7 @@ export default function DashboardScreen({
               },
             ]}
           >
-            <MaterialMorphLoader active={refreshing} />
+            <MaterialMorphLoader active={refreshing} dragProgress={loaderAnim} />
           </Animated.View>
         </>
       )}

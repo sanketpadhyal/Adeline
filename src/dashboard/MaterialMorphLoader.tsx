@@ -13,8 +13,10 @@ const SHAPES: (keyof typeof MaterialCommunityIcons.glyphMap)[] = [
 
 export default function MaterialMorphLoader({
   active,
+  dragProgress,
 }: {
   active: boolean;
+  dragProgress: Animated.Value;
 }) {
   const [shapeIndex, setShapeIndex] = useState(0);
   const spin = useRef(new Animated.Value(0)).current;
@@ -56,9 +58,15 @@ export default function MaterialMorphLoader({
     };
   }, [active, spin, pop]);
 
-  const rotate = spin.interpolate({
+  const activeRotate = spin.interpolate({
     inputRange: [0, 1],
     outputRange: ['0deg', '360deg'],
+  });
+
+  const dragRotate = dragProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['-120deg', '180deg'],
+    extrapolate: 'clamp',
   });
 
   return (
@@ -67,7 +75,7 @@ export default function MaterialMorphLoader({
         style={[
           styles.iconWrap,
           {
-            transform: [{ rotate }, { scale: pop }],
+            transform: [{ rotate: active ? activeRotate : dragRotate }, { scale: pop }],
           },
         ]}
       >
