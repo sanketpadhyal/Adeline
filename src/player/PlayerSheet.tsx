@@ -304,7 +304,11 @@ function PlayerSheet({
         style={[styles.miniLayer, { opacity: miniOpacity }]}
       >
         <View style={styles.miniProgressTrack}>
-          <View style={[styles.miniProgressFill, { width: `${progressRatio * 100}%` }]} />
+          {progressRatio > 0 && (
+            <View style={[styles.miniProgressFill, { width: `${progressRatio * 100}%` }]} />
+          )}
+          <View style={styles.miniProgressRemainder} />
+          <View style={styles.miniProgressStopDot} />
         </View>
         <Pressable
           accessibilityRole="button"
@@ -557,12 +561,34 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
   },
   miniProgressTrack: {
-    height: 2,
+    height: 4,
     width: '100%',
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 2,
+    paddingTop: 1,
+    position: 'relative',
   },
   miniProgressFill: {
-    height: '100%',
+    height: 3.5,
+    maxWidth: '98%',
+    borderRadius: 2,
+    backgroundColor: '#FFFFFF',
+  },
+  miniProgressRemainder: {
+    flex: 1,
+    height: 3.5,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+  },
+  miniProgressStopDot: {
+    position: 'absolute',
+    right: 2,
+    top: 1.25,
+    width: 3.5,
+    height: 3.5,
+    borderRadius: 2,
     backgroundColor: '#FFFFFF',
   },
   miniRow: {
