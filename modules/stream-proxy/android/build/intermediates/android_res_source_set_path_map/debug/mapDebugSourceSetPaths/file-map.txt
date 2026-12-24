@@ -1,0 +1,9 @@
+com.adeline.streamproxy.stream-proxy-pngs-0 /Users/sanketpadhyal/SANKET PROJECTS /adeline/adeline/modules/stream-proxy/android/build/generated/res/pngs/debug
+com.adeline.streamproxy.stream-proxy-updated_navigation_xml-1 /Users/sanketpadhyal/SANKET PROJECTS /adeline/adeline/modules/stream-proxy/android/build/generated/updated_navigation_xml/debug
+com.adeline.streamproxy.stream-proxy-mergeDebugResources-2 /Users/sanketpadhyal/SANKET PROJECTS /adeline/adeline/modules/stream-proxy/android/build/intermediates/incremental/debug/mergeDebugResources/merged.dir
+com.adeline.streamproxy.stream-proxy-mergeDebugResources-3 /Users/sanketpadhyal/SANKET PROJECTS /adeline/adeline/modules/stream-proxy/android/build/intermediates/incremental/debug/mergeDebugResources/stripped.dir
+com.adeline.streamproxy.stream-proxy-debug-4 /Users/sanketpadhyal/SANKET PROJECTS /adeline/adeline/modules/stream-proxy/android/build/intermediates/merged_res/debug/mergeDebugResources
+com.adeline.streamproxy.stream-proxy-debug-5 /Users/sanketpadhyal/SANKET PROJECTS /adeline/adeline/modules/stream-proxy/android/build/intermediates/packaged_res/debug/packageDebugResources
+com.adeline.streamproxy.stream-proxy-debug-6 /Users/sanketpadhyal/SANKET PROJECTS /adeline/adeline/modules/stream-proxy/android/src/debug/res
+com.adeline.streamproxy.stream-proxy-main-7 /Users/sanketpadhyal/SANKET PROJECTS /adeline/adeline/modules/stream-proxy/android/src/main/res
+gradleHome-0 /Users/sanketpadhyal/.gradle

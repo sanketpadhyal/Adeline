@@ -14,8 +14,9 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getProxiedStreamUrl } from '../../modules/stream-proxy';
 import { fetchUpNextQueue, searchYouTubeMusicSongs } from '../youtube/queue';
-import { resolveAudioStream } from '../youtube/streamResolver';
+import { getCachedStream, prefetchAudioStreams, resolveAudioStream } from '../youtube/streamResolver';
 
 export type TrackItem = {
   id: string;
@@ -59,9 +60,15 @@ function PlayerSheet({
   const [fallbackDuration, setFallbackDuration] = useState(0);
   const [queue, setQueue] = useState<TrackItem[]>([track]);
   const [trackBarWidth, setTrackBarWidth] = useState(width - 44);
+  const queueRef = useRef<TrackItem[]>([track]);
+  const requestIdRef = useRef(0);
   const playing = status.playing;
   const elapsed = status.currentTime ?? 0;
   const duration = status.duration > 0 ? status.duration : fallbackDuration;
+
+  useEffect(() => {
+    queueRef.current = queue;
+  }, [queue]);
 
   useEffect(() => {
     setAudioModeAsync({
@@ -72,10 +79,30 @@ function PlayerSheet({
   }, []);
 
   useEffect(() => {
+    const reqId = ++requestIdRef.current;
     setLiked(false);
-    setBuffering(true);
     setFallbackDuration(0);
     const controller = new AbortController();
+    player.pause();
+
+    const currentQueue = queueRef.current;
+    const inQueueIdx = currentQueue.findIndex(
+      q => q.id === track.id || (track.videoId && q.videoId === track.videoId),
+    );
+    const needsQueueFetch = currentQueue.length <= 1 || inQueueIdx < 0 || inQueueIdx >= currentQueue.length - 3;
+
+    if (inQueueIdx >= 0 && currentQueue.length > 1) {
+      const upcomingIds: string[] = [];
+      for (const offset of [1, 2, -1]) {
+        const idx = (inQueueIdx + offset + currentQueue.length) % currentQueue.length;
+        const vid = currentQueue[idx]?.videoId;
+        if (vid) upcomingIds.push(vid);
+      }
+      prefetchAudioStreams(upcomingIds);
+    }
+
+    const cachedImmediate = track.videoId ? getCachedStream(track.videoId) : null;
+    setBuffering(!cachedImmediate);
 
     async function loadAndPlay() {
       try {
@@ -84,42 +111,51 @@ function PlayerSheet({
           const results = await searchYouTubeMusicSongs(`${track.title} ${track.artistName}`, controller.signal);
           targetVideoId = results[0]?.videoId;
         }
-        if (!targetVideoId || controller.signal.aborted) {
-          setBuffering(false);
+        if (!targetVideoId || controller.signal.aborted || reqId !== requestIdRef.current) {
+          if (reqId === requestIdRef.current) setBuffering(false);
           return;
         }
 
-        fetchUpNextQueue(targetVideoId, controller.signal)
-          .then(({ queue: fetched }) => {
-            if (!controller.signal.aborted && fetched.length > 0) {
-              setQueue(
-                fetched.map(s => ({
+        if (needsQueueFetch) {
+          fetchUpNextQueue(targetVideoId, controller.signal)
+            .then(({ queue: fetched }) => {
+              if (!controller.signal.aborted && fetched.length > 0) {
+                const mapped = fetched.map(s => ({
                   id: s.id,
                   videoId: s.videoId,
                   title: s.name,
                   artistName: s.artistName,
                   artworkUrl: s.artworkUrl,
-                })),
-              );
-            }
-          })
-          .catch(() => undefined);
+                }));
+                setQueue(mapped);
+                const nextIds = mapped
+                  .slice(1, 4)
+                  .map(item => item.videoId)
+                  .filter((id): id is string => Boolean(id));
+                prefetchAudioStreams(nextIds);
+              }
+            })
+            .catch(() => undefined);
+        }
 
-        const resolved = await resolveAudioStream(targetVideoId, controller.signal);
-        if (!resolved || controller.signal.aborted) {
-          setBuffering(false);
+        const resolved = cachedImmediate ?? (await resolveAudioStream(targetVideoId, controller.signal));
+        if (!resolved || controller.signal.aborted || reqId !== requestIdRef.current) {
+          if (reqId === requestIdRef.current) setBuffering(false);
           return;
         }
         setFallbackDuration(resolved.durationSec);
-        player.replace({
-          uri: resolved.url,
-          headers: { 'User-Agent': resolved.userAgent },
-        });
+        const playableUri = getProxiedStreamUrl(
+          resolved.url,
+          resolved.userAgent,
+          resolved.contentLength,
+          resolved.mimeType,
+        );
+        player.replace({ uri: playableUri });
         player.loop = repeat;
         player.play();
       } catch {
       } finally {
-        if (!controller.signal.aborted) setBuffering(false);
+        if (!controller.signal.aborted && reqId === requestIdRef.current) setBuffering(false);
       }
     }
 
