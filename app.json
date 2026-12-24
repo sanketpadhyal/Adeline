@@ -46,7 +46,13 @@
       "expo-font",
       "@react-native-firebase/app",
       "@react-native-firebase/auth",
-      "expo-audio"
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": true,
+          "recordAudioAndroid": false
+        }
+      ]
     ]
   }
 }
