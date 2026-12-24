@@ -1,7 +1,8 @@
+import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
 import AmbientBackground from './AmbientBackground';
 import MoodChips, { type MoodId } from './MoodChips';
@@ -19,7 +20,10 @@ export default function DashboardScreen({
   ready?: boolean;
 }) {
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const compact = height < 720 || width < 360;
+  const headerHeight = compact ? 46 : 56;
+  const chipsHeight = compact ? 52 : 60;
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const isNewbie = true;
@@ -29,6 +33,18 @@ export default function DashboardScreen({
   const navProgress = useRef(new Animated.Value(0)).current;
   const tabFade = useRef(new Animated.Value(1)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
+
+  const pinnedTranslateY = scrollY.interpolate({
+    inputRange: [0, headerHeight],
+    outputRange: [headerHeight, 0],
+    extrapolate: 'clamp',
+  });
+
+  const blurOpacity = scrollY.interpolate({
+    inputRange: [headerHeight * 0.4, headerHeight + 18],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  });
 
   useEffect(() => {
     tabFade.setValue(0);
@@ -155,18 +171,50 @@ export default function DashboardScreen({
       {activeTab !== 'home' && headerNode}
       <Animated.View style={[styles.tabContent, { opacity: tabFade, transform: [{ translateY: tabFade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
         {activeTab === 'home' ? (
-          <Animated.ScrollView
-            showsVerticalScrollIndicator={false}
-            stickyHeaderIndices={[1]}
-            scrollEventThrottle={16}
-            onScroll={Animated.event(
-              [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-              { useNativeDriver: true },
-            )}
-            contentContainerStyle={styles.homeScroll}
-          >
-            <View>{headerNode}</View>
-            <View style={styles.stickyChipsWrap}>
+          <>
+            <Animated.ScrollView
+              showsVerticalScrollIndicator={false}
+              scrollEventThrottle={16}
+              onScroll={Animated.event(
+                [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+                { useNativeDriver: true },
+              )}
+              contentContainerStyle={styles.homeScroll}
+            >
+              <View style={{ height: headerHeight }}>{headerNode}</View>
+              <View style={{ height: chipsHeight }} />
+              <Animated.View style={searchAnimStyle}>
+                <SoundtrackCard compact={compact} />
+                <TrendingSongs compact={compact} />
+                <PopularAlbums compact={compact} />
+              </Animated.View>
+            </Animated.ScrollView>
+
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.continuousBlur,
+                {
+                  top: -insets.top,
+                  height: insets.top + chipsHeight + 6,
+                  opacity: blurOpacity,
+                },
+              ]}
+            >
+              <BlurView
+                intensity={100}
+                tint="dark"
+                experimentalBlurMethod="dimezisBlurView"
+                style={StyleSheet.absoluteFill}
+              />
+            </Animated.View>
+
+            <Animated.View
+              style={[
+                styles.floatingChips,
+                { transform: [{ translateY: pinnedTranslateY }] },
+              ]}
+            >
               <Animated.View style={searchAnimStyle}>
                 <MoodChips
                   compact={compact}
@@ -175,13 +223,8 @@ export default function DashboardScreen({
                   onSelect={setSelectedMood}
                 />
               </Animated.View>
-            </View>
-            <Animated.View style={searchAnimStyle}>
-              <SoundtrackCard compact={compact} />
-              <TrendingSongs compact={compact} />
-              <PopularAlbums compact={compact} />
             </Animated.View>
-          </Animated.ScrollView>
+          </>
         ) : (
           <View style={styles.emptyTab}>
             <Text style={styles.emptyTabTitle}>
@@ -220,16 +263,24 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#030303',
   },
-  stickyChipsWrap: {
-    paddingBottom: 10,
-    backgroundColor: 'transparent',
-  },
   container: {
     flex: 1,
     width: '100%',
     maxWidth: 680,
     alignSelf: 'center',
+  },
+  continuousBlur: {
+    position: 'absolute',
+    left: -100,
+    right: -100,
     overflow: 'hidden',
+  },
+  floatingChips: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingBottom: 10,
   },
   header: {
     marginTop: 12,
