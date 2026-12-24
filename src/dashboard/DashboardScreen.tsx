@@ -1,6 +1,5 @@
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -217,7 +216,7 @@ export default function DashboardScreen({
             style={[
               styles.continuousBlurWrap,
               {
-                height: insets.top + chipsHeight + 38,
+                height: insets.top + chipsHeight,
                 opacity: blurOpacity,
               },
             ]}
@@ -225,31 +224,9 @@ export default function DashboardScreen({
             <BlurView
               blurTarget={blurTargetRef}
               blurMethod="dimezisBlurView"
-              intensity={4}
-              blurReductionFactor={1}
-              tint="systemUltraThinMaterialDark"
-              style={[styles.blurLayer, { height: insets.top + chipsHeight + 32 }]}
-            />
-            <BlurView
-              blurTarget={blurTargetRef}
-              blurMethod="dimezisBlurView"
-              intensity={10}
-              blurReductionFactor={1}
-              tint="systemUltraThinMaterialDark"
-              style={[styles.blurLayer, { height: insets.top + chipsHeight + 16 }]}
-            />
-            <BlurView
-              blurTarget={blurTargetRef}
-              blurMethod="dimezisBlurView"
               intensity={24}
               blurReductionFactor={1}
               tint="dark"
-              style={[styles.blurLayer, { height: insets.top + chipsHeight }]}
-            />
-            <LinearGradient
-              pointerEvents="none"
-              colors={['rgba(3, 3, 3, 0.72)', 'rgba(3, 3, 3, 0.44)', 'rgba(3, 3, 3, 0.16)', 'rgba(3, 3, 3, 0)']}
-              locations={[0, 0.48, 0.78, 1]}
               style={StyleSheet.absoluteFill}
             />
           </Animated.View>
@@ -321,12 +298,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     overflow: 'hidden',
-  },
-  blurLayer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
   },
   floatingChips: {
     position: 'absolute',
