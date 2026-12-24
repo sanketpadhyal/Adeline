@@ -13,6 +13,9 @@ export default function AuthScreen() {
           the <Text style={styles.name}>adeline</Text>
         </Text>
       </View>
+      <Text style={[styles.tagline, { color: colors.onSurfaceVariant }]}>
+        Your free music app
+      </Text>
     </SafeAreaView>
   );
 }
@@ -43,5 +46,11 @@ const styles = StyleSheet.create({
   },
   name: {
     fontWeight: '800',
+  },
+  tagline: {
+    marginTop: 8,
+    marginHorizontal: 20,
+    fontSize: 15,
+    lineHeight: 20,
   },
 });
