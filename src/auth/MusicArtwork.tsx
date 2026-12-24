@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, AppState, Easing, StyleSheet, View } from 'react-native';
 
 const chartUrl = 'https://rss.marketingtools.apple.com/api/v2/in/music/most-played/10/songs.json';
 
@@ -14,9 +14,7 @@ const positions = [
   { offset: 1.48, scale: 0.54, angle: '-48deg', opacity: 0 },
 ] as const;
 
-export default function MusicArtwork() {
-  const { width, height } = useWindowDimensions();
-  const size = Math.min(width * 0.39, height * 0.4, 224);
+export default function MusicArtwork({ size, compact }: { size: number; compact: boolean }) {
   const [covers, setCovers] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
   const [index, setIndex] = useState(0);
@@ -100,7 +98,7 @@ export default function MusicArtwork() {
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={[styles.stage, { height: size + 16 }]}
+        style={[styles.stage, { height: size + 16, marginTop: compact ? 8 : 24 }]}
       >
         {loading ? (
           <Image
@@ -151,7 +149,6 @@ export default function MusicArtwork() {
 
 const styles = StyleSheet.create({
   stage: {
-    marginTop: 24,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',

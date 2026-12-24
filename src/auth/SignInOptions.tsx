@@ -9,9 +9,9 @@ const benefits = [
   ['block', 'Listen without interruptions'],
 ] as const;
 
-export default function SignInOptions() {
+export default function SignInOptions({ split, compact }: { split: boolean; compact: boolean }) {
   return (
-    <View style={styles.options}>
+    <View style={[styles.options, split && styles.column, compact && styles.compact]}>
       <View style={styles.benefits}>
         {benefits.map(([icon, label]) => (
           <View key={label} style={styles.benefit}>
@@ -45,6 +45,14 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 28,
   },
+  column: {
+    width: '50%',
+    marginTop: 0,
+  },
+  compact: {
+    paddingTop: 12,
+    paddingBottom: 12,
+  },
   googleButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -67,6 +75,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   benefitLabel: {
+    flexShrink: 1,
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '500',
