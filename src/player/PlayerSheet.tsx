@@ -152,6 +152,18 @@ function PlayerSheet({
           resolved.mimeType,
         );
         player.replace({ uri: playableUri });
+        player.setActiveForLockScreen(
+          true,
+          {
+            title: track.title,
+            artist: track.artistName,
+            artworkUrl: track.artworkUrl,
+          },
+          {
+            showSeekForward: true,
+            showSeekBackward: true,
+          },
+        );
         player.loop = repeat;
         player.play();
       } catch {
