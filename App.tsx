@@ -1,7 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { MD3DarkTheme, PaperProvider, Surface, Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import SplashScreen from './src/SplashScreen';
 
 const theme = {
   ...MD3DarkTheme,
@@ -20,7 +19,6 @@ export default function App() {
           <Text variant="headlineMedium">Adeline</Text>
         </SafeAreaView>
       </Surface>
-      <SplashScreen />
       <StatusBar style="light" />
     </PaperProvider>
   );
