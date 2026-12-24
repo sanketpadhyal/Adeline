@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
-import { MD3DarkTheme, PaperProvider, Surface } from 'react-native-paper';
-import AuthScreen from './src/auth/AuthScreen';
+import { MD3DarkTheme, PaperProvider, Surface, Text } from 'react-native-paper';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import LaunchAnimation from './src/LaunchAnimation';
 
 const theme = {
@@ -16,7 +16,9 @@ export default function App() {
   return (
     <PaperProvider theme={theme}>
       <Surface elevation={0} style={{ flex: 1 }}>
-        <AuthScreen />
+        <SafeAreaView style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Text variant="headlineMedium">Adeline</Text>
+        </SafeAreaView>
       </Surface>
       <LaunchAnimation />
       <StatusBar style="light" />
