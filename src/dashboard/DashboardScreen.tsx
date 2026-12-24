@@ -216,10 +216,7 @@ export default function DashboardScreen({
             pointerEvents="none"
             style={[
               styles.continuousBlurWrap,
-              {
-                height: insets.top + chipsHeight,
-                opacity: blurOpacity,
-              },
+              { opacity: blurOpacity },
             ]}
           >
             <BlurView
@@ -228,7 +225,7 @@ export default function DashboardScreen({
               intensity={24}
               blurReductionFactor={1}
               tint="dark"
-              style={StyleSheet.absoluteFill}
+              style={[styles.continuousBlur, { height: insets.top + chipsHeight }]}
             >
               <LinearGradient
                 pointerEvents="none"
@@ -237,6 +234,12 @@ export default function DashboardScreen({
                 style={StyleSheet.absoluteFill}
               />
             </BlurView>
+            <LinearGradient
+              pointerEvents="none"
+              colors={['rgba(3, 3, 3, 0.88)', 'rgba(3, 3, 3, 0.62)', 'rgba(3, 3, 3, 0.22)', 'rgba(3, 3, 3, 0)']}
+              locations={[0, 0.28, 0.65, 1]}
+              style={styles.bottomFeather}
+            />
           </Animated.View>
 
           <Animated.View
@@ -305,7 +308,15 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
+  },
+  continuousBlur: {
+    width: '100%',
     overflow: 'hidden',
+  },
+  bottomFeather: {
+    width: '100%',
+    height: 52,
+    marginTop: -1,
   },
   floatingChips: {
     position: 'absolute',
