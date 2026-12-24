@@ -81,13 +81,12 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   welcome: {
-    flexGrow: 1,
     alignSelf: 'center',
-    justifyContent: 'center',
     width: '100%',
     maxWidth: 440,
     paddingHorizontal: 28,
-    paddingVertical: 24,
+    paddingTop: 24,
+    paddingBottom: 12,
     gap: 10,
   },
   welcomeHeading: {
