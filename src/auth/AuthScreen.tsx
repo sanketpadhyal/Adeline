@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   guestFooter: {
-    backgroundColor: '#000000',
+    backgroundColor: '#1B1B1B',
   },
   guestButton: {
     minHeight: 64,
