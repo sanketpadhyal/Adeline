@@ -5,11 +5,13 @@ import { StyleSheet, View } from 'react-native';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-export default function LaunchAnimation() {
+export default function LaunchAnimation({ onFinish }: { onFinish?: () => void }) {
   const image = useRef<Image>(null);
   const started = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [visible, setVisible] = useState(true);
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
 
   useEffect(() => {
     return () => {
@@ -20,6 +22,7 @@ export default function LaunchAnimation() {
   function finish() {
     SplashScreen.hide();
     setVisible(false);
+    onFinishRef.current?.();
   }
 
   async function play() {
@@ -31,7 +34,10 @@ export default function LaunchAnimation() {
     try {
       await animation.startAnimating();
       if (image.current === animation) {
-        timer.current = setTimeout(() => setVisible(false), 1250);
+        timer.current = setTimeout(() => {
+          setVisible(false);
+          onFinishRef.current?.();
+        }, 1250);
       }
     } catch {
       finish();

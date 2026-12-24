@@ -3,7 +3,24 @@ import { useEffect, useState } from 'react';
 import { Animated, AppState, Easing, StyleSheet, View } from 'react-native';
 import Loader from './Loader';
 
-const chartUrl = 'https://rss.marketingtools.apple.com/api/v2/in/music/most-played/10/songs.json';
+const fallbackCountry = 'us';
+
+function chartUrlFor(country: string) {
+  return `https://rss.marketingtools.apple.com/api/v2/${country}/music/most-played/10/songs.json`;
+}
+
+async function detectCountryCode(signal: AbortSignal): Promise<string> {
+  try {
+    const response = await fetch('https://get.geojs.io/v1/ip/country.json', { signal });
+    if (!response.ok) return fallbackCountry;
+    const data: { country?: unknown } = await response.json();
+    if (typeof data.country === 'string' && /^[A-Za-z]{2}$/.test(data.country)) {
+      return data.country.toLowerCase();
+    }
+  } catch {
+  }
+  return fallbackCountry;
+}
 
 type Song = { name: string; artworkUrl100: string };
 
@@ -36,13 +53,26 @@ export default function MusicArtwork({ size, compact }: { size: number; compact:
       }, 10000);
 
       try {
-        const response = await fetch(chartUrl, { signal: controller.signal });
+        const country = await detectCountryCode(controller.signal);
+        let response = await fetch(chartUrlFor(country), { signal: controller.signal });
+        if (!response.ok && country !== fallbackCountry) {
+          response = await fetch(chartUrlFor(fallbackCountry), { signal: controller.signal });
+        }
         if (!response.ok) return;
 
-        const data: { feed?: { results?: Song[] } } = await response.json();
-        const songs = (data.feed?.results ?? []).filter(
+        let data: { feed?: { results?: Song[] } } = await response.json();
+        let songs = (data.feed?.results ?? []).filter(
           ({ name, artworkUrl100 }) => typeof name === 'string' && typeof artworkUrl100 === 'string',
         );
+        if (songs.length === 0 && country !== fallbackCountry) {
+          const fallbackResponse = await fetch(chartUrlFor(fallbackCountry), { signal: controller.signal });
+          if (fallbackResponse.ok) {
+            data = await fallbackResponse.json();
+            songs = (data.feed?.results ?? []).filter(
+              ({ name, artworkUrl100 }) => typeof name === 'string' && typeof artworkUrl100 === 'string',
+            );
+          }
+        }
         if (songs.length === 0) return;
 
         const chart = songs.map((song) => ({

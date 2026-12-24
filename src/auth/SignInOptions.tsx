@@ -14,20 +14,21 @@ const benefits = [
 type Props = {
   split: boolean;
   compact: boolean;
+  veryCompact?: boolean;
   pending: 'google' | 'guest' | null;
   onGoogle: () => void;
 };
 
-export default function SignInOptions({ split, compact, pending, onGoogle }: Props) {
+export default function SignInOptions({ split, compact, veryCompact = false, pending, onGoogle }: Props) {
   const [hovered, setHovered] = useState(false);
 
   return (
-    <View style={[styles.options, split && styles.column, compact && styles.compact]}>
-      <View style={styles.benefits}>
+    <View style={[styles.options, split && styles.column, compact && styles.compact, veryCompact && styles.veryCompact]}>
+      <View style={[styles.benefits, compact && styles.compactBenefits, veryCompact && styles.veryCompactBenefits]}>
         {benefits.map(([icon, label]) => (
           <View key={label} style={styles.benefit}>
-            <MaterialIcons name={icon} size={21} color="#FFFFFF" />
-            <Text style={styles.benefitLabel}>{label}</Text>
+            <MaterialIcons name={icon} size={veryCompact ? 18 : 21} color="#FFFFFF" />
+            <Text style={[styles.benefitLabel, veryCompact && styles.smallBenefitLabel]}>{label}</Text>
           </View>
         ))}
       </View>
@@ -42,6 +43,7 @@ export default function SignInOptions({ split, compact, pending, onGoogle }: Pro
         android_ripple={{ color: 'rgba(0,0,0,0.10)', foreground: true }}
         style={({ pressed }) => [
           styles.googleButton,
+          veryCompact && styles.compactGoogleButton,
           hovered && !pending && styles.hovered,
           pressed && Platform.OS !== 'android' && styles.pressed,
         ]}
@@ -53,7 +55,7 @@ export default function SignInOptions({ split, compact, pending, onGoogle }: Pro
           </>
         )}
       </Pressable>
-      <Text style={styles.consent}>
+      <Text style={[styles.consent, compact && styles.compactConsent, veryCompact && styles.veryCompactConsent]}>
         By continuing, you agree to our <Text style={styles.link}>Terms</Text>, <Text style={styles.link}>Privacy Policy</Text> and <Text style={styles.link}>Cookie Use</Text>.
       </Text>
     </View>
@@ -65,35 +67,50 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     width: '100%',
     maxWidth: 480,
-    marginTop: 'auto',
     paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 28,
+    paddingTop: 14,
+    paddingBottom: 22,
   },
   column: {
     width: '50%',
     marginTop: 0,
   },
   compact: {
-    paddingTop: 12,
-    paddingBottom: 12,
+    paddingTop: 8,
+    paddingBottom: 14,
+  },
+  veryCompact: {
+    paddingTop: 6,
+    paddingBottom: 10,
   },
   googleButton: {
     overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 56,
+    minHeight: 54,
     borderRadius: 28,
     backgroundColor: '#F8FAFA',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 10,
     gap: 12,
+  },
+  compactGoogleButton: {
+    minHeight: 48,
+    paddingVertical: 8,
   },
   benefits: {
     gap: 6,
-    marginBottom: 28,
+    marginBottom: 22,
     paddingHorizontal: 8,
+  },
+  compactBenefits: {
+    gap: 4,
+    marginBottom: 14,
+  },
+  veryCompactBenefits: {
+    gap: 3,
+    marginBottom: 10,
   },
   benefit: {
     flexDirection: 'row',
@@ -105,6 +122,9 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '500',
+  },
+  smallBenefitLabel: {
+    fontSize: 13,
   },
   googleLogo: {
     width: 22,
@@ -119,12 +139,22 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   consent: {
-    marginTop: 18,
+    marginTop: 14,
     paddingHorizontal: 12,
     color: '#8E8E98',
     fontSize: 13,
     lineHeight: 19,
     textAlign: 'center',
+  },
+  compactConsent: {
+    marginTop: 10,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  veryCompactConsent: {
+    marginTop: 8,
+    fontSize: 11.5,
+    lineHeight: 16,
   },
   link: {
     color: '#75AFFF',

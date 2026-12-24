@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useState } from 'react';
-import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Modal, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { panels, type PanelName } from './config';
 
@@ -10,6 +10,7 @@ type Props = { name: PanelName; onClose: () => void; onConfirm?: () => void; dia
 export default function AlertPanel({ name, onClose, onConfirm, diagnostic }: Props) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const compact = height < 720;
   const [offset] = useState(() => new Animated.Value(height));
   const { title, message } = panels[name];
 
@@ -52,40 +53,40 @@ export default function AlertPanel({ name, onClose, onConfirm, diagnostic }: Pro
           onAccessibilityEscape={close}
           style={[styles.sheet, { transform: [{ translateY: offset }] }]}
         >
-          <View style={styles.handleArea} {...drag.panHandlers}>
+          <View style={[styles.handleArea, compact && styles.compactHandleArea]} {...drag.panHandlers}>
             <View style={styles.handle} />
           </View>
-          <ScrollView bounces={false} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 18, 32) }}>
-            <Text accessibilityRole="alert" style={styles.title}>{title}</Text>
+          <View style={{ paddingBottom: Math.max(insets.bottom + (compact ? 12 : 18), compact ? 20 : 32) }}>
+            <Text accessibilityRole="alert" style={[styles.title, compact && styles.compactTitle]}>{title}</Text>
             {name === 'guestConfirmation' ? (
-              <View accessibilityElementsHidden style={[styles.guestIllustration, { height: Math.min(174, height * 0.22) }]}>
-                <View style={styles.device}>
+              <View accessibilityElementsHidden style={[styles.guestIllustration, { height: Math.min(174, height * (compact ? 0.19 : 0.22)) }]}>
+                <View style={[styles.device, compact && styles.compactDevice]}>
                   <View style={styles.deviceHeader}><View style={styles.deviceDot} /><View style={styles.deviceLine} /></View>
                   <View style={styles.deviceCard}>
-                    <MaterialIcons name="headphones" size={38} color="#B8F22E" />
+                    <MaterialIcons name="headphones" size={compact ? 32 : 38} color="#B8F22E" />
                     <View style={styles.cardLines}><View style={styles.cardLine} /><View style={[styles.cardLine, styles.shortCardLine]} /></View>
                   </View>
-                  <View style={styles.deviceFooter}><MaterialIcons name="download-done" size={24} color="#B8F22E" /><Text style={styles.localText}>ON DEVICE</Text></View>
+                  <View style={styles.deviceFooter}><MaterialIcons name="download-done" size={compact ? 20 : 24} color="#B8F22E" /><Text style={styles.localText}>ON DEVICE</Text></View>
                 </View>
-                <View style={styles.localBadge}><MaterialIcons name="cloud-off" size={27} color="#131313" /></View>
+                <View style={[styles.localBadge, compact && styles.compactLocalBadge]}><MaterialIcons name="cloud-off" size={compact ? 22 : 27} color="#131313" /></View>
               </View>
             ) : (
               <Image
                 source={require('../../assets/sign-in-illustration.png')}
                 contentFit="contain"
                 accessible={false}
-                style={{ width: '100%', height: Math.min(190, height * 0.24) }}
+                style={{ width: '100%', height: Math.min(190, height * (compact ? 0.20 : 0.24)) }}
               />
             )}
-            <Text style={styles.message}>{message}</Text>
-            {__DEV__ && diagnostic ? <Text selectable style={styles.message}>{diagnostic}</Text> : null}
-            <Pressable accessibilityRole="button" onPress={onConfirm ? () => { close(); onConfirm(); } : close} style={styles.button}>
+            <Text style={[styles.message, compact && styles.compactMessage]}>{message}</Text>
+            {__DEV__ && diagnostic ? <Text selectable style={[styles.message, compact && styles.compactMessage]}>{diagnostic}</Text> : null}
+            <Pressable accessibilityRole="button" onPress={onConfirm ? () => { close(); onConfirm(); } : close} style={[styles.button, compact && styles.compactButton]}>
               <Text style={styles.label}>{name === 'guestConfirmation' ? panels.guestConfirmation.confirmLabel : 'OK'}</Text>
             </Pressable>
-            {onConfirm && <Pressable accessibilityRole="button" onPress={close} style={styles.cancel}>
+            {onConfirm && <Pressable accessibilityRole="button" onPress={close} style={[styles.cancel, compact && styles.compactCancel]}>
               <Text style={styles.cancelLabel}>Cancel</Text>
             </Pressable>}
-          </ScrollView>
+          </View>
         </Animated.View>
       </View>
     </Modal>
@@ -105,13 +106,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#131313',
   },
   handleArea: { alignItems: 'center', paddingTop: 12, paddingBottom: 24 },
+  compactHandleArea: { paddingTop: 10, paddingBottom: 14 },
   handle: { width: 38, height: 4, borderRadius: 2, backgroundColor: '#62686D' },
   title: { color: '#F7F9F9', fontSize: 21, lineHeight: 27, fontWeight: '800', textAlign: 'center' },
+  compactTitle: { fontSize: 19, lineHeight: 24 },
   message: { color: '#A6ABB0', fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 8, marginBottom: 22 },
+  compactMessage: { fontSize: 13, lineHeight: 18, marginTop: 6, marginBottom: 14 },
   button: { backgroundColor: '#F7F9F9', borderRadius: 26, padding: 15, alignItems: 'center' },
+  compactButton: { padding: 12 },
   label: { fontSize: 16, fontWeight: '700', color: '#111316' },
   guestIllustration: { width: '100%', alignItems: 'center', justifyContent: 'center' },
   device: { width: 132, height: 142, borderRadius: 22, borderWidth: 2, borderColor: '#5E6064', backgroundColor: '#202124', padding: 12, transform: [{ rotate: '-7deg' }] },
+  compactDevice: { width: 112, height: 120, borderRadius: 18, padding: 10 },
   deviceHeader: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 13 },
   deviceDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#B8F22E' },
   deviceLine: { width: 44, height: 4, borderRadius: 2, backgroundColor: '#6C7075' },
@@ -122,6 +128,8 @@ const styles = StyleSheet.create({
   deviceFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 8 },
   localText: { color: '#D5D7D9', fontSize: 8, fontWeight: '700', letterSpacing: 1 },
   localBadge: { position: 'absolute', right: '26%', bottom: 16, width: 46, height: 46, borderRadius: 23, backgroundColor: '#B8F22E', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#131313' },
+  compactLocalBadge: { width: 38, height: 38, borderRadius: 19, bottom: 10 },
   cancel: { alignItems: 'center', padding: 14 },
+  compactCancel: { padding: 10 },
   cancelLabel: { color: '#F7F9F9', fontSize: 15, fontWeight: '600' },
 });

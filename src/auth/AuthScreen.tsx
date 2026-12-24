@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, Linking, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import AlertPanel from '../panel/AlertPanel';
 import type { PanelName } from '../panel/config';
 import { signInWithGoogle } from './firebase/google';
@@ -11,12 +11,62 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import MusicArtwork from './MusicArtwork';
 import SignInOptions from './SignInOptions';
 
-export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: () => void }) {
+const REPO_URL = 'https://github.com/sanketpadhyal/Adeline';
+
+export default function AuthScreen({
+  onContinueAsGuest,
+  ready = true,
+}: {
+  onContinueAsGuest: () => void;
+  ready?: boolean;
+}) {
   const { colors } = useTheme();
   const [pending, setPending] = useState<'google' | 'guest' | null>(null);
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [diagnostic, setDiagnostic] = useState('');
   const [guestHovered, setGuestHovered] = useState(false);
+
+  const heroProgress = useRef(new Animated.Value(0)).current;
+  const optionsProgress = useRef(new Animated.Value(0)).current;
+  const footerProgress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!ready) return;
+    const animation = Animated.stagger(80, [
+      Animated.timing(heroProgress, {
+        toValue: 1,
+        duration: 480,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(optionsProgress, {
+        toValue: 1,
+        duration: 480,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(footerProgress, {
+        toValue: 1,
+        duration: 460,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [ready, heroProgress, optionsProgress, footerProgress]);
+
+  const makeSlideUp = (progress: Animated.Value, distance: number) => ({
+    opacity: progress,
+    transform: [
+      {
+        translateY: progress.interpolate({
+          inputRange: [0, 1],
+          outputRange: [distance, 0],
+        }),
+      },
+    ],
+  });
 
   async function enter(method: 'google' | 'guest') {
     if (method === 'guest') {
@@ -49,38 +99,67 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
   const width = window.width - insets.left - insets.right;
   const height = window.height - insets.top - insets.bottom;
   const split = width >= 680 && width > height && window.fontScale <= 1.3;
-  const compact = height < 780;
+  const compact = height < 760;
+  const veryCompact = height < 660;
   const columnWidth = Math.min(width / (split ? 2 : 1), 560);
-  const artworkSize = Math.min(columnWidth * 0.39, height * (split ? 0.32 : compact ? 0.18 : 0.22));
+  const artworkSize = Math.round(
+    Math.max(96, Math.min(columnWidth * 0.39, height * (split ? 0.30 : veryCompact ? 0.14 : compact ? 0.18 : 0.21))),
+  );
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={[styles.content, split && styles.columns]}>
-        <View style={{ width: columnWidth }}>
-          <View style={styles.brand}>
-            <Image source={require('../../assets/icon.png')} style={styles.icon} />
-            <Text accessibilityRole="header" style={[styles.wordmark, { color: colors.onSurface }]}>
-              the <Text style={styles.name}>adeline</Text>
-            </Text>
-          </View>
-          <Text style={[styles.tagline, { color: colors.onSurfaceVariant }]}>
-            Your free music app
-          </Text>
-          <MusicArtwork size={artworkSize} compact={compact} />
-          <View style={[styles.welcome, compact && styles.compactWelcome]}>
-            <View accessible accessibilityRole="header" accessibilityLabel="Welcome to the adeline" style={styles.welcomeHeading}>
-              <Text style={[styles.welcomeIntro, { color: colors.onSurfaceVariant }]}>Welcome to</Text>
-              <Text style={[styles.welcomeTitle, { color: colors.onSurface }]}>
+      <View style={[styles.content, split && styles.columns]}>
+        <Animated.View style={[styles.hero, { width: columnWidth }, split && styles.heroSplit, makeSlideUp(heroProgress, 24)]}>
+          <View style={[styles.brandRow, compact && styles.compactBrandRow]}>
+            <View style={styles.brand}>
+              <Image source={require('../../assets/icon.png')} style={[styles.icon, veryCompact && styles.smallIcon]} />
+              <Text accessibilityRole="header" style={[styles.wordmark, veryCompact && styles.smallWordmark, { color: colors.onSurface }]}>
                 the <Text style={styles.name}>adeline</Text>
               </Text>
             </View>
-            <Text style={[styles.welcomeBody, { color: colors.onSurfaceVariant }]}>
+            <View style={styles.brandActions}>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel="Open Adeline website"
+                style={({ pressed }) => [styles.actionButton, pressed && styles.actionPressed]}
+              >
+                <Ionicons name="globe-outline" size={25} color={colors.onSurface} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel="Open Adeline GitHub repository"
+                onPress={() => void Linking.openURL(REPO_URL)}
+                style={({ pressed }) => [styles.actionButton, pressed && styles.actionPressed]}
+              >
+                <Ionicons name="logo-github" size={26} color={colors.onSurface} />
+              </Pressable>
+            </View>
+          </View>
+          <Text style={[styles.tagline, compact && styles.compactTagline, { color: colors.onSurfaceVariant }]}>
+            Your free music app
+          </Text>
+          <MusicArtwork size={artworkSize} compact={compact} />
+          <View style={[styles.welcome, compact && styles.compactWelcome, veryCompact && styles.veryCompactWelcome]}>
+            <View accessible accessibilityRole="header" accessibilityLabel="Welcome to the adeline" style={styles.welcomeHeading}>
+              <Text style={[styles.welcomeIntro, veryCompact && styles.smallText, { color: colors.onSurfaceVariant }]}>Welcome to</Text>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[styles.welcomeTitle, compact && styles.compactWelcomeTitle, veryCompact && styles.veryCompactWelcomeTitle, { color: colors.onSurface }]}
+              >
+                the <Text style={styles.name}>adeline</Text>
+              </Text>
+            </View>
+            <Text style={[styles.welcomeBody, veryCompact && styles.smallText, { color: colors.onSurfaceVariant }]}>
               Find your next favorite song.
             </Text>
           </View>
-        </View>
-        <SignInOptions split={split} compact={compact} pending={pending} onGoogle={() => enter('google')} />
-      </ScrollView>
+        </Animated.View>
+        <Animated.View style={[split ? styles.optionsSplit : styles.optionsStacked, makeSlideUp(optionsProgress, 28)]}>
+          <SignInOptions split={false} compact={compact} veryCompact={veryCompact} pending={pending} onGoogle={() => enter('google')} />
+        </Animated.View>
+      </View>
+      <Animated.View style={makeSlideUp(footerProgress, 20)}>
       <SafeAreaView edges={['bottom']} style={styles.guestFooter}>
         <Pressable
           accessibilityRole="button"
@@ -93,6 +172,7 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
           android_ripple={{ color: 'rgba(255,255,255,0.10)', foreground: true }}
           style={({ pressed }) => [
             styles.guestButton,
+            veryCompact && styles.compactGuestButton,
             guestHovered && !pending && styles.guestHover,
             pressed && Platform.OS !== 'android' && styles.guestPressed,
           ]}
@@ -106,6 +186,7 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
           )}
         </Pressable>
       </SafeAreaView>
+      </Animated.View>
       {panel && <AlertPanel name={panel} diagnostic={diagnostic} onClose={() => setPanel(null)} onConfirm={panel === 'guestConfirmation' ? onContinueAsGuest : undefined} />}
     </SafeAreaView>
   );
@@ -116,26 +197,73 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    flexGrow: 1,
+    flex: 1,
+    overflow: 'hidden',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
   },
   columns: {
     flexDirection: 'row',
+    justifyContent: 'center',
+  },
+  hero: {
+    flexShrink: 1,
+    justifyContent: 'space-between',
+  },
+  heroSplit: {
+    justifyContent: 'center',
+  },
+  optionsStacked: {
+    width: '100%',
+    flexShrink: 0,
+  },
+  optionsSplit: {
+    width: '50%',
+    flexShrink: 1,
+    justifyContent: 'center',
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 14,
+    marginStart: 20,
+    marginEnd: 16,
+    gap: 10,
+  },
+  compactBrandRow: {
+    marginTop: 8,
   },
   brand: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
-    marginTop: 16,
-    marginStart: 20,
-    marginEnd: 20,
+    flexShrink: 1,
     gap: 10,
+  },
+  brandActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  actionButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionPressed: {
+    opacity: 0.7,
   },
   icon: {
     width: 40,
     height: 40,
     borderRadius: 10,
+  },
+  smallIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 9,
   },
   wordmark: {
     flexShrink: 1,
@@ -143,6 +271,9 @@ const styles = StyleSheet.create({
     fontWeight: '300',
     letterSpacing: -0.8,
     includeFontPadding: false,
+  },
+  smallWordmark: {
+    fontSize: 24,
   },
   name: {
     fontWeight: '800',
@@ -152,14 +283,19 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 440,
     paddingHorizontal: 28,
-    paddingTop: 40,
-    paddingBottom: 12,
-    gap: 10,
+    paddingTop: 28,
+    paddingBottom: 8,
+    gap: 8,
   },
   compactWelcome: {
     paddingTop: 12,
     paddingBottom: 4,
-    gap: 6,
+    gap: 4,
+  },
+  veryCompactWelcome: {
+    paddingTop: 6,
+    paddingBottom: 2,
+    gap: 2,
   },
   welcomeHeading: {
     alignItems: 'center',
@@ -170,12 +306,24 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     textAlign: 'center',
   },
+  smallText: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
   welcomeTitle: {
     fontSize: 44,
     fontWeight: '300',
     letterSpacing: -1.8,
     textAlign: 'center',
     includeFontPadding: false,
+  },
+  compactWelcomeTitle: {
+    fontSize: 38,
+    letterSpacing: -1.4,
+  },
+  veryCompactWelcomeTitle: {
+    fontSize: 32,
+    letterSpacing: -1.2,
   },
   welcomeBody: {
     fontSize: 15,
@@ -186,13 +334,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#1B1B1B',
   },
   guestButton: {
-    minHeight: 64,
+    minHeight: 60,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
     paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingVertical: 10,
+  },
+  compactGuestButton: {
+    minHeight: 52,
+    paddingVertical: 8,
   },
   guestLabel: {
     flexShrink: 1,
@@ -206,9 +358,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.10)',
   },
   tagline: {
-    marginTop: 8,
+    marginTop: 6,
     marginHorizontal: 20,
     fontSize: 15,
     lineHeight: 20,
+  },
+  compactTagline: {
+    marginTop: 4,
+    fontSize: 14,
+    lineHeight: 18,
   },
 });

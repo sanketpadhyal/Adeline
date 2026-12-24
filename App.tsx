@@ -4,6 +4,8 @@ import { getProfilePhoto, observeSession } from './src/auth/firebase/google';
 import { MD3DarkTheme, PaperProvider } from 'react-native-paper';
 import AuthScreen from './src/auth/AuthScreen';
 import DashboardScreen from './src/dashboard/DashboardScreen';
+import NotificationsSetup, { needsNotificationPermission } from './src/setup-pages/notifications';
+import BackgroundPlaySetup, { needsBackgroundPlayPermission } from './src/setup-pages/backgroundPlay';
 import AlertPanel from './src/panel/AlertPanel';
 import LaunchAnimation from './src/LaunchAnimation';
 
@@ -19,20 +21,59 @@ const theme = {
 export default function App() {
   const [isGuest, setIsGuest] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [launchDone, setLaunchDone] = useState(false);
+  const [setupStep, setSetupStep] = useState<'pending' | 'notifications' | 'backgroundPlay' | 'done'>('pending');
 
   const [syncFailed, setSyncFailed] = useState(false);
 
   useEffect(() => observeSession(setSignedIn, () => setSyncFailed(true)), []);
 
+  useEffect(() => {
+    if (!signedIn) {
+      setSetupStep('pending');
+      return;
+    }
+    let active = true;
+    void Promise.all([needsNotificationPermission(), needsBackgroundPlayPermission()]).then(
+      ([needsNotif, needsBg]) => {
+        if (!active) return;
+        if (needsNotif) setSetupStep('notifications');
+        else if (needsBg) setSetupStep('backgroundPlay');
+        else setSetupStep('done');
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [signedIn]);
+
+  const showSetup = signedIn && setupStep !== 'done';
+
   return (
     <PaperProvider theme={theme}>
-      {isGuest || signedIn ? (
-        <DashboardScreen profilePhoto={signedIn ? getProfilePhoto() : null} />
-      ) : (
-        <AuthScreen onContinueAsGuest={() => setIsGuest(true)} />
+      {signedIn && setupStep === 'notifications' ? (
+        <NotificationsSetup
+          key="notifications"
+          ready={launchDone}
+          onDone={() => {
+            void needsBackgroundPlayPermission().then(needsBg => {
+              setSetupStep(needsBg ? 'backgroundPlay' : 'done');
+            });
+          }}
+        />
+      ) : signedIn && setupStep === 'backgroundPlay' ? (
+        <BackgroundPlaySetup key="backgroundPlay" ready={launchDone} onDone={() => setSetupStep('done')} />
+      ) : isGuest || (signedIn && !showSetup) ? (
+        <DashboardScreen
+          key="dashboard"
+          profilePhoto={signedIn ? getProfilePhoto() : null}
+          ready={launchDone}
+        />
+      ) : signedIn ? null : (
+        <AuthScreen onContinueAsGuest={() => setIsGuest(true)} ready={launchDone} />
       )}
       {signedIn && syncFailed && <AlertPanel name="profileSyncFailed" onClose={() => setSyncFailed(false)} />}
-      <LaunchAnimation />
+      <LaunchAnimation onFinish={() => setLaunchDone(true)} />
       <StatusBar style="light" />
     </PaperProvider>
   );
