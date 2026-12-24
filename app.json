@@ -29,6 +29,14 @@
           "enforceContrast": false,
           "style": "light"
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#131313",
+          "image": "./assets/icon.png",
+          "imageWidth": 120
+        }
       ]
     ]
   }
