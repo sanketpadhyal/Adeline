@@ -1,14 +1,15 @@
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MusicArtwork from './MusicArtwork';
 import SignInOptions from './SignInOptions';
 
-export default function AuthScreen() {
+export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: () => void }) {
   const { colors } = useTheme();
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.brand}>
           <Image source={require('../../assets/icon.png')} style={styles.icon} />
@@ -22,6 +23,17 @@ export default function AuthScreen() {
         <MusicArtwork />
         <SignInOptions />
       </ScrollView>
+      <SafeAreaView edges={['bottom']} style={styles.guestFooter}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onContinueAsGuest}
+          style={({ pressed }) => [styles.guestButton, pressed && styles.pressed]}
+        >
+          <Ionicons name="person-outline" size={20} color={colors.onSurfaceVariant} />
+          <Text style={[styles.guestLabel, { color: colors.onSurface }]}>Continue as guest</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
+        </Pressable>
+      </SafeAreaView>
     </SafeAreaView>
   );
 }
@@ -55,6 +67,26 @@ const styles = StyleSheet.create({
   },
   name: {
     fontWeight: '800',
+  },
+  guestFooter: {
+    backgroundColor: '#000000',
+  },
+  guestButton: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+  },
+  guestLabel: {
+    flexShrink: 1,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  pressed: {
+    opacity: 0.72,
   },
   tagline: {
     marginTop: 8,

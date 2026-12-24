@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
-import { MD3DarkTheme, PaperProvider } from 'react-native-paper';
+import { useState } from 'react';
+import { MD3DarkTheme, PaperProvider, Surface, Text } from 'react-native-paper';
 import AuthScreen from './src/auth/AuthScreen';
 import LaunchAnimation from './src/LaunchAnimation';
 
@@ -13,9 +14,17 @@ const theme = {
 };
 
 export default function App() {
+  const [isGuest, setIsGuest] = useState(false);
+
   return (
     <PaperProvider theme={theme}>
-      <AuthScreen />
+      {isGuest ? (
+        <Surface elevation={0} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Text variant="headlineMedium">Adeline</Text>
+        </Surface>
+      ) : (
+        <AuthScreen onContinueAsGuest={() => setIsGuest(true)} />
+      )}
       <LaunchAnimation />
       <StatusBar style="light" />
     </PaperProvider>
