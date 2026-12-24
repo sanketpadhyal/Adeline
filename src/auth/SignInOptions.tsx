@@ -6,7 +6,6 @@ const benefits = [
   ['download-for-offline', 'Download for offline listening'],
   ['explore', 'Discover what is trending'],
   ['queue-music', 'Build playlists you love'],
-  ['block', 'No interruptions'],
 ] as const;
 
 export default function SignInOptions() {
