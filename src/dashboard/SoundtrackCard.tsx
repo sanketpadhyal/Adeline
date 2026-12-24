@@ -438,8 +438,8 @@ const styles = StyleSheet.create({
     transform: [{ scaleX: 0.945 }],
   },
   card: {
-    height: 228,
-    borderRadius: 24,
+    height: 206,
+    borderRadius: 22,
     backgroundColor: '#141416',
     overflow: 'hidden',
     justifyContent: 'flex-end',
@@ -450,8 +450,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 12 },
   },
   compactCard: {
-    height: 198,
-    borderRadius: 20,
+    height: 182,
+    borderRadius: 18,
   },
   artWrap: {
     position: 'absolute',
@@ -473,26 +473,26 @@ const styles = StyleSheet.create({
   },
   title: {
     color: '#FFFFFF',
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: '300',
-    letterSpacing: -0.9,
-    lineHeight: 33,
+    letterSpacing: -0.7,
+    lineHeight: 28,
   },
   titleBold: {
     fontWeight: '800',
   },
   compactTitle: {
-    fontSize: 24,
-    lineHeight: 28,
+    fontSize: 21,
+    lineHeight: 25,
   },
   subtitleSlot: {
     position: 'relative',
-    minHeight: 38,
+    minHeight: 34,
   },
   subtitle: {
     color: '#9A9AA4',
-    fontSize: 13.5,
-    lineHeight: 19,
+    fontSize: 12.5,
+    lineHeight: 17,
   },
   subtitleOverlay: {
     position: 'absolute',
@@ -526,16 +526,16 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   playButton: {
-    width: 56,
-    height: 56,
+    width: 48,
+    height: 48,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   compactPlayButton: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
   },
   playGlyph: {
     marginLeft: 2,

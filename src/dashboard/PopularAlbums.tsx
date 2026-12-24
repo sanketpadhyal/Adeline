@@ -38,7 +38,7 @@ function AlbumCard({
   compact: boolean;
   onPress?: () => void;
 }) {
-  const coverSize = compact ? 136 : 156;
+  const coverSize = compact ? 118 : 134;
 
   return (
     <View
@@ -163,8 +163,8 @@ function PopularAlbums({
 
   if (albums.length === 0) return <AlbumCarouselSkeleton compact={compact} />;
 
-  const sidePad = compact ? 16 : 20;
-  const itemStride = (compact ? 136 : 156) + 22;
+  const sidePad = compact ? 14 : 16;
+  const itemStride = (compact ? 118 : 134) + 20;
 
   return (
     <View style={[styles.section, compact && styles.compactSection]}>
@@ -207,28 +207,28 @@ function PopularAlbums({
 
 const styles = StyleSheet.create({
   section: {
-    marginTop: 26,
+    marginTop: 22,
   },
   compactSection: {
-    marginTop: 20,
+    marginTop: 18,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: 10,
   },
   heading: {
     color: '#F4F4F5',
-    fontSize: 22,
+    fontSize: 19,
     fontWeight: '300',
-    letterSpacing: -0.5,
+    letterSpacing: -0.45,
   },
   headingBold: {
     fontWeight: '800',
   },
   compactHeading: {
-    fontSize: 19,
+    fontSize: 17,
   },
   carousel: {
     alignItems: 'stretch',
@@ -266,28 +266,28 @@ const styles = StyleSheet.create({
   },
   kind: {
     color: '#9A9AA4',
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '500',
   },
   title: {
     color: '#F4F4F5',
-    fontSize: 14.5,
+    fontSize: 13,
     fontWeight: '700',
-    lineHeight: 19,
+    lineHeight: 17,
     letterSpacing: -0.2,
   },
   compactTitle: {
-    fontSize: 13.5,
-    lineHeight: 18,
+    fontSize: 12.5,
+    lineHeight: 16,
   },
   artist: {
     color: '#9A9AA4',
-    fontSize: 12.5,
+    fontSize: 11.5,
     fontWeight: '400',
     marginTop: 1,
   },
   compactArtist: {
-    fontSize: 11.5,
+    fontSize: 11,
   },
 });
 

@@ -184,9 +184,9 @@ function TrendingSongs({
   if (songs.length === 0) return <SongCarouselSkeleton compact={compact} />;
 
   const columns = chunk(songs, 4);
-  const sidePad = compact ? 16 : 20;
-  const columnWidth = Math.min(Math.round(Math.min(width, 680) - sidePad - 36), 348);
-  const snapStride = columnWidth + 16;
+  const sidePad = compact ? 14 : 16;
+  const columnWidth = Math.min(Math.round(Math.min(width, 680) - sidePad - 36), 318);
+  const snapStride = columnWidth + 14;
 
   return (
     <View style={[styles.section, compact && styles.compactSection]}>
@@ -212,7 +212,9 @@ function TrendingSongs({
         data={columns}
         keyExtractor={(_, idx) => `tr-${idx}`}
         showsHorizontalScrollIndicator={false}
-        decelerationRate="normal"
+        decelerationRate="fast"
+        snapToInterval={snapStride}
+        snapToAlignment="start"
         getItemLayout={(_, index) => ({
           length: snapStride,
           offset: snapStride * index,
@@ -223,7 +225,7 @@ function TrendingSongs({
         windowSize={5}
         contentContainerStyle={[
           styles.carousel,
-          { paddingHorizontal: sidePad, gap: 16 },
+          { paddingHorizontal: sidePad, gap: 14 },
         ]}
         renderItem={({ item: group }) => (
           <View style={[styles.column, { width: columnWidth }]}>
@@ -245,44 +247,44 @@ function TrendingSongs({
 
 const styles = StyleSheet.create({
   section: {
-    marginTop: 26,
+    marginTop: 22,
   },
   compactSection: {
-    marginTop: 20,
+    marginTop: 18,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 14,
+    marginBottom: 10,
   },
   heading: {
     color: '#FFFFFF',
-    fontSize: 22,
+    fontSize: 19,
     fontWeight: '700',
-    letterSpacing: -0.4,
+    letterSpacing: -0.35,
   },
   compactHeading: {
-    fontSize: 19,
+    fontSize: 17,
   },
   playAllButton: {
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.24)',
     borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
     overflow: 'hidden',
   },
   playAllLabel: {
     color: '#FFFFFF',
-    fontSize: 12.5,
+    fontSize: 11.5,
     fontWeight: '500',
   },
   carousel: {
     alignItems: 'flex-start',
   },
   column: {
-    gap: 10,
+    gap: 8,
   },
   songRowOuter: {
     borderRadius: 8,
@@ -291,25 +293,25 @@ const styles = StyleSheet.create({
   songRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 2,
-    paddingRight: 4,
-  },
-  compactSongRow: {
     gap: 12,
     paddingVertical: 2,
     paddingRight: 4,
   },
+  compactSongRow: {
+    gap: 10,
+    paddingVertical: 2,
+    paddingRight: 4,
+  },
   coverWrap: {
-    width: 58,
-    height: 58,
+    width: 50,
+    height: 50,
     borderRadius: 6,
     overflow: 'hidden',
     backgroundColor: '#242424',
   },
   compactCoverWrap: {
-    width: 52,
-    height: 52,
+    width: 46,
+    height: 46,
     borderRadius: 5,
   },
   cover: {
@@ -318,24 +320,24 @@ const styles = StyleSheet.create({
   },
   meta: {
     flex: 1,
-    gap: 3,
+    gap: 2,
   },
   songTitle: {
     color: '#FFFFFF',
-    fontSize: 15.5,
+    fontSize: 14,
     fontWeight: '700',
     letterSpacing: -0.2,
   },
   compactSongTitle: {
-    fontSize: 14.5,
+    fontSize: 13,
   },
   artist: {
     color: '#A1A1AA',
-    fontSize: 13.5,
+    fontSize: 12,
     fontWeight: '400',
   },
   compactArtist: {
-    fontSize: 12.5,
+    fontSize: 11.5,
   },
   moreButton: {
     width: 36,

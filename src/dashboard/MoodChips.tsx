@@ -137,13 +137,13 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   row: {
-    paddingHorizontal: 22,
-    gap: 10,
+    paddingHorizontal: 16,
+    gap: 8,
     alignItems: 'center',
   },
   compactRow: {
-    paddingHorizontal: 16,
-    gap: 8,
+    paddingHorizontal: 14,
+    gap: 7,
   },
   chipOuter: {
     borderRadius: 18,
@@ -161,25 +161,25 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 36,
-    paddingHorizontal: 18,
+    height: 32,
+    paddingHorizontal: 14,
     backgroundColor: 'rgba(255, 255, 255, 0.09)',
   },
   compactChip: {
-    height: 33,
-    paddingHorizontal: 15,
+    height: 30,
+    paddingHorizontal: 12,
   },
   selectedChip: {
     backgroundColor: '#FFFFFF',
   },
   label: {
     color: '#F2F2F2',
-    fontSize: 13.5,
+    fontSize: 12.5,
     fontWeight: '500',
     letterSpacing: 0,
   },
   compactLabel: {
-    fontSize: 12.5,
+    fontSize: 12,
   },
   selectedLabel: {
     color: '#0A0A0A',

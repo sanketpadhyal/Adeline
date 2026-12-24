@@ -31,8 +31,8 @@ export default function DashboardScreen({
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const compact = height < 720 || width < 360;
-  const headerHeight = compact ? 46 : 56;
-  const chipsHeight = compact ? 52 : 60;
+  const headerHeight = compact ? 44 : 50;
+  const chipsHeight = compact ? 46 : 52;
   const topBarHeight = insets.top + chipsHeight;
   const topFeatherHeight = 84;
   const topScrimHeight = topBarHeight + topFeatherHeight;
