@@ -11,6 +11,9 @@ export default function SignInOptions() {
         <Image source={require('../../assets/google-logo.png')} style={styles.googleLogo} />
         <Text style={styles.googleLabel}>Continue with Google</Text>
       </Pressable>
+      <Text style={styles.consent}>
+        By continuing, you agree to our <Text style={styles.link}>Terms</Text>, <Text style={styles.link}>Privacy Policy</Text> and <Text style={styles.link}>Cookie Use</Text>.
+      </Text>
     </View>
   );
 }
@@ -47,6 +50,18 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     flexShrink: 1,
     textAlign: 'center',
+  },
+  consent: {
+    marginTop: 18,
+    paddingHorizontal: 12,
+    color: '#8E8E98',
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: 'center',
+  },
+  link: {
+    color: '#75AFFF',
+    fontWeight: '600',
   },
   pressed: {
     opacity: 0.75,
