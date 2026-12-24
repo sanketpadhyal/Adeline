@@ -12,8 +12,8 @@ import {
 } from 'react-native';
 
 const FALLBACK_COUNTRY = 'us';
-const ROTATE_MS = 4800;
-const TRANSITION_MS = 880;
+const ROTATE_MS = 9000;
+const TRANSITION_MS = 1200;
 
 type ChartSong = {
   name?: string;
