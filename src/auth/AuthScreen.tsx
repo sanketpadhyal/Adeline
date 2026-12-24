@@ -113,7 +113,14 @@ export default function AuthScreen({
           <View style={[styles.brandRow, compact && styles.compactBrandRow]}>
             <View style={styles.brand}>
               <Image source={require('../../assets/icon.png')} style={[styles.icon, veryCompact && styles.smallIcon]} />
-              <Text accessibilityRole="header" style={[styles.wordmark, veryCompact && styles.smallWordmark, { color: colors.onSurface }]}>
+              <Text
+                accessibilityRole="header"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                maxFontSizeMultiplier={1.1}
+                style={[styles.wordmark, veryCompact && styles.smallWordmark, { color: colors.onSurface }]}
+              >
                 the <Text style={styles.name}>adeline</Text>
               </Text>
             </View>
@@ -235,14 +242,16 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   brand: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    flexShrink: 1,
     gap: 10,
   },
   brandActions: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: 4,
   },
   actionButton: {
@@ -266,14 +275,14 @@ const styles = StyleSheet.create({
     borderRadius: 9,
   },
   wordmark: {
-    flexShrink: 1,
-    fontSize: 28,
+    flex: 1,
+    fontSize: 25,
     fontWeight: '300',
-    letterSpacing: -0.8,
+    letterSpacing: -0.7,
     includeFontPadding: false,
   },
   smallWordmark: {
-    fontSize: 24,
+    fontSize: 22,
   },
   name: {
     fontWeight: '800',

@@ -73,6 +73,7 @@ function MoodChip({
       >
         <Text
           numberOfLines={1}
+          maxFontSizeMultiplier={1.1}
           style={[
             styles.label,
             compact && styles.compactLabel,

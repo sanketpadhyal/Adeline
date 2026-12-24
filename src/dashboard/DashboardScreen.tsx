@@ -277,7 +277,15 @@ export default function DashboardScreen({
     <Animated.View style={[styles.header, compact && styles.compactHeader, headerAnimStyle]}>
       <View style={styles.brand}>
         <Image source={require('../../assets/icon.png')} style={[styles.logo, compact && styles.compactLogo]} />
-        <Text numberOfLines={1} style={[styles.wordmark, compact && styles.compactWordmark]}>the <Text style={styles.name}>adeline</Text></Text>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.72}
+          maxFontSizeMultiplier={1.1}
+          style={[styles.wordmark, compact && styles.compactWordmark]}
+        >
+          the <Text style={styles.name}>adeline</Text>
+        </Text>
       </View>
       <View style={[styles.headerActions, compact && styles.compactHeaderActions]}>
         <Pressable
@@ -587,7 +595,7 @@ const styles = StyleSheet.create({
   },
   header: {
     marginTop: 12,
-    marginHorizontal: 22,
+    marginHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -595,25 +603,25 @@ const styles = StyleSheet.create({
   },
   compactHeader: {
     marginTop: 8,
-    marginHorizontal: 16,
+    marginHorizontal: 14,
   },
-  brand: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: 10 },
-  logo: { width: 40, height: 40, borderRadius: 11 },
-  compactLogo: { width: 34, height: 34, borderRadius: 9 },
-  profileButton: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#292929', overflow: 'hidden' },
+  brand: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  logo: { width: 36, height: 36, borderRadius: 10 },
+  compactLogo: { width: 32, height: 32, borderRadius: 9 },
+  profileButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#292929', overflow: 'hidden' },
   profileImage: { width: '100%', height: '100%' },
-  compactProfilePhoto: { width: 36, height: 36, borderRadius: 18 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  compactHeaderActions: { gap: 4 },
-  updateButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  compactActionButton: { width: 34, height: 34, borderRadius: 17 },
-  historyIcon: { width: 26, height: 26 },
-  compactHistoryIcon: { width: 22, height: 22 },
-  updateIcon: { width: 28, height: 28 },
-  compactUpdateIcon: { width: 24, height: 24 },
+  compactProfilePhoto: { width: 34, height: 34, borderRadius: 17 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, gap: 4 },
+  compactHeaderActions: { gap: 2 },
+  updateButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  compactActionButton: { width: 32, height: 32, borderRadius: 16 },
+  historyIcon: { width: 24, height: 24 },
+  compactHistoryIcon: { width: 21, height: 21 },
+  updateIcon: { width: 26, height: 26 },
+  compactUpdateIcon: { width: 22, height: 22 },
   pressed: { opacity: 0.78 },
-  wordmark: { color: '#F2F2F2', fontSize: 25, fontWeight: '300', letterSpacing: -0.8, flexShrink: 1 },
-  compactWordmark: { fontSize: 21 },
+  wordmark: { color: '#F2F2F2', fontSize: 23, fontWeight: '300', letterSpacing: -0.7, flex: 1 },
+  compactWordmark: { fontSize: 20 },
   name: { fontWeight: '800' },
   tabContent: { flex: 1 },
   loaderWrap: {
