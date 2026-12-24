@@ -21,6 +21,9 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
         <Text style={[styles.tagline, { color: colors.onSurfaceVariant }]}>
           Your free music app
         </Text>
+        <Text style={[styles.chartDescription, { color: colors.onSurfaceVariant }]}>
+          Explore what India is listening to right now.
+        </Text>
         <MusicArtwork />
         <View style={styles.welcome}>
           <Text accessibilityRole="header" style={[styles.welcomeTitle, { color: colors.onSurface }]}>
@@ -117,6 +120,12 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.72,
+  },
+  chartDescription: {
+    marginTop: 4,
+    marginHorizontal: 20,
+    fontSize: 13,
+    lineHeight: 18,
   },
   tagline: {
     marginTop: 8,
