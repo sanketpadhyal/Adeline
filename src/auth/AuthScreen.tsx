@@ -22,6 +22,14 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
           Your free music app
         </Text>
         <MusicArtwork />
+        <View style={styles.welcome}>
+          <Text accessibilityRole="header" style={[styles.welcomeTitle, { color: colors.onSurface }]}>
+            Welcome to Adeline
+          </Text>
+          <Text style={[styles.welcomeBody, { color: colors.onSurfaceVariant }]}>
+            Discover what’s trending and find your next favorite.
+          </Text>
+        </View>
         <SignInOptions />
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={styles.guestFooter}>
@@ -68,6 +76,27 @@ const styles = StyleSheet.create({
   },
   name: {
     fontWeight: '800',
+  },
+  welcome: {
+    flexGrow: 1,
+    alignSelf: 'center',
+    justifyContent: 'center',
+    width: '100%',
+    maxWidth: 440,
+    paddingHorizontal: 28,
+    paddingVertical: 24,
+    gap: 10,
+  },
+  welcomeTitle: {
+    fontSize: 36,
+    fontWeight: '700',
+    letterSpacing: -1.5,
+    textAlign: 'center',
+  },
+  welcomeBody: {
+    fontSize: 16,
+    lineHeight: 23,
+    textAlign: 'center',
   },
   guestFooter: {
     backgroundColor: '#1B1B1B',
