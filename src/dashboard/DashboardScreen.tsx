@@ -25,6 +25,10 @@ export default function DashboardScreen({
   const compact = height < 720 || width < 360;
   const headerHeight = compact ? 46 : 56;
   const chipsHeight = compact ? 52 : 60;
+  const topBarHeight = insets.top + chipsHeight;
+  const topFeatherHeight = 84;
+  const topScrimHeight = topBarHeight + topFeatherHeight;
+  const topBlurEnd = topBarHeight / topScrimHeight;
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const isNewbie = true;
@@ -227,7 +231,7 @@ export default function DashboardScreen({
             pointerEvents="none"
             style={[
               styles.continuousBlurWrap,
-              { opacity: blurOpacity },
+              { height: topScrimHeight, opacity: blurOpacity },
             ]}
           >
             <BlurView
@@ -235,21 +239,32 @@ export default function DashboardScreen({
               blurMethod="dimezisBlurView"
               intensity={24}
               blurReductionFactor={1}
-              tint="dark"
-              style={[styles.continuousBlur, { height: insets.top + chipsHeight }]}
-            >
-              <LinearGradient
-                pointerEvents="none"
-                colors={['rgba(3, 3, 3, 0.98)', 'rgba(3, 3, 3, 0.95)', 'rgba(3, 3, 3, 0.88)']}
-                locations={[0, 0.5, 1]}
-                style={StyleSheet.absoluteFill}
-              />
-            </BlurView>
+              tint="systemChromeMaterialDark"
+              style={[styles.continuousBlur, { height: topBarHeight }]}
+            />
             <LinearGradient
               pointerEvents="none"
-              colors={['rgba(3, 3, 3, 0.88)', 'rgba(3, 3, 3, 0.62)', 'rgba(3, 3, 3, 0.22)', 'rgba(3, 3, 3, 0)']}
-              locations={[0, 0.28, 0.65, 1]}
-              style={styles.bottomFeather}
+              colors={[
+                'rgba(3, 3, 3, 0.97)',
+                'rgba(3, 3, 3, 0.94)',
+                'rgba(3, 3, 3, 0.84)',
+                'rgba(3, 3, 3, 0.62)',
+                'rgba(3, 3, 3, 0.36)',
+                'rgba(3, 3, 3, 0.16)',
+                'rgba(3, 3, 3, 0.04)',
+                'rgba(3, 3, 3, 0)',
+              ]}
+              locations={[
+                0,
+                topBlurEnd,
+                topBlurEnd + (1 - topBlurEnd) * 0.12,
+                topBlurEnd + (1 - topBlurEnd) * 0.26,
+                topBlurEnd + (1 - topBlurEnd) * 0.42,
+                topBlurEnd + (1 - topBlurEnd) * 0.6,
+                topBlurEnd + (1 - topBlurEnd) * 0.8,
+                1,
+              ]}
+              style={StyleSheet.absoluteFill}
             />
           </Animated.View>
 
@@ -321,13 +336,11 @@ const styles = StyleSheet.create({
     right: 0,
   },
   continuousBlur: {
-    width: '100%',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     overflow: 'hidden',
-  },
-  bottomFeather: {
-    width: '100%',
-    height: 52,
-    marginTop: -1,
   },
   floatingChips: {
     position: 'absolute',

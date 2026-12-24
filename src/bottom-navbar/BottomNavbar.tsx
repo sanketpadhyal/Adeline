@@ -205,29 +205,51 @@ export default function BottomNavbar({
   const { width } = useWindowDimensions();
   const compact = width < 360;
   const bottomPadding = Math.max(insets.bottom, 10);
+  const featherHeight = 84;
+  const barHeight = (compact ? 54 : 58) + bottomPadding;
+  const totalHeight = featherHeight + barHeight;
+  const blurStart = featherHeight / totalHeight;
 
   return (
-    <View style={styles.wrapper} pointerEvents="box-none">
-      <LinearGradient
-        pointerEvents="none"
-        colors={['rgba(3, 3, 3, 0)', 'rgba(3, 3, 3, 0.22)', 'rgba(3, 3, 3, 0.62)', 'rgba(3, 3, 3, 0.88)']}
-        locations={[0, 0.35, 0.72, 1]}
-        style={styles.topFeather}
-      />
+    <View style={[styles.wrapper, { height: totalHeight }]} pointerEvents="box-none">
       <BlurView
         blurTarget={blurTarget}
         blurMethod="dimezisBlurView"
         intensity={24}
         blurReductionFactor={1}
-        tint="dark"
-        style={[styles.outer, { paddingBottom: bottomPadding }]}
+        tint="systemChromeMaterialDark"
+        style={[styles.outer, { height: barHeight }]}
+      />
+      <LinearGradient
+        pointerEvents="none"
+        colors={[
+          'rgba(3, 3, 3, 0)',
+          'rgba(3, 3, 3, 0.04)',
+          'rgba(3, 3, 3, 0.16)',
+          'rgba(3, 3, 3, 0.36)',
+          'rgba(3, 3, 3, 0.62)',
+          'rgba(3, 3, 3, 0.84)',
+          'rgba(3, 3, 3, 0.94)',
+          'rgba(3, 3, 3, 0.97)',
+        ]}
+        locations={[
+          0,
+          blurStart * 0.2,
+          blurStart * 0.4,
+          blurStart * 0.58,
+          blurStart * 0.74,
+          blurStart * 0.88,
+          blurStart,
+          1,
+        ]}
+        style={StyleSheet.absoluteFill}
+      />
+      <View
+        style={[
+          styles.barWrap,
+          { paddingBottom: bottomPadding },
+        ]}
       >
-        <LinearGradient
-          pointerEvents="none"
-          colors={['rgba(3, 3, 3, 0.88)', 'rgba(3, 3, 3, 0.95)', 'rgba(3, 3, 3, 0.98)']}
-          locations={[0, 0.5, 1]}
-          style={StyleSheet.absoluteFill}
-        />
         <View style={[styles.bar, compact && styles.compactBar]}>
           {TABS.map(tab => (
             <NavItem
@@ -241,7 +263,7 @@ export default function BottomNavbar({
             />
           ))}
         </View>
-      </BlurView>
+      </View>
     </View>
   );
 }
@@ -249,17 +271,18 @@ export default function BottomNavbar({
 const styles = StyleSheet.create({
   wrapper: {
     width: '100%',
-  },
-  topFeather: {
-    width: '100%',
-    height: 52,
-    marginBottom: -1,
+    justifyContent: 'flex-end',
   },
   outer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    overflow: 'hidden',
+  },
+  barWrap: {
     width: '100%',
     alignItems: 'center',
-    overflow: 'hidden',
-    backgroundColor: 'rgba(3, 3, 3, 0.88)',
     paddingHorizontal: 14,
     paddingTop: 6,
   },
