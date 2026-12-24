@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -53,6 +54,12 @@ export default function AlertPanel({ name, onClose }: { name: PanelName; onClose
           </View>
           <ScrollView bounces={false} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 18, 32) }}>
             <Text accessibilityRole="alert" style={styles.title}>{title}</Text>
+            <Image
+              source={require('../../assets/sign-in-illustration.png')}
+              contentFit="contain"
+              accessible={false}
+              style={{ width: '100%', height: Math.min(190, height * 0.24) }}
+            />
             <Text style={styles.message}>{message}</Text>
             <Pressable accessibilityRole="button" onPress={close} style={styles.button}>
               <Text style={styles.label}>OK</Text>
