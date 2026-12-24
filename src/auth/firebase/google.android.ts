@@ -1,6 +1,5 @@
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithCredential } from '@react-native-firebase/auth';
 import { GoogleSignin, isSuccessResponse } from '@react-native-google-signin/google-signin';
-import { Alert } from 'react-native';
 
 const config: {
   client: {
@@ -17,10 +16,7 @@ export function observeSession(update: (signedIn: boolean) => void) {
 }
 
 export async function signInWithGoogle() {
-  if (!webClientId) {
-    Alert.alert('Google sign-in is unavailable', 'You can continue as a guest.');
-    return;
-  }
+  if (!webClientId) return 'unavailable' as const;
 
   GoogleSignin.configure({ webClientId });
   await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });

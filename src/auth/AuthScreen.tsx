@@ -1,7 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import AlertPanel from '../panel/AlertPanel';
+import type { PanelName } from '../panel/config';
 import { signInWithGoogle } from './firebase/google';
 import Loader from './Loader';
 import { useTheme } from 'react-native-paper';
@@ -12,6 +14,7 @@ import SignInOptions from './SignInOptions';
 export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: () => void }) {
   const { colors } = useTheme();
   const [pending, setPending] = useState<'google' | 'guest' | null>(null);
+  const [panel, setPanel] = useState<PanelName | null>(null);
 
   async function enter(method: 'google' | 'guest') {
     if (pending) return;
@@ -19,9 +22,9 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
     try {
       await new Promise<void>((resolve) => setTimeout(resolve, 350));
       if (method === 'guest') onContinueAsGuest();
-      else await signInWithGoogle();
+      else if (await signInWithGoogle() === 'unavailable') setPanel('googleUnavailable');
     } catch {
-      Alert.alert('Couldn’t sign in', 'Try Google again or continue as a guest.');
+      setPanel('googleFailed');
     } finally {
       setPending(null);
     }
@@ -81,6 +84,7 @@ export default function AuthScreen({ onContinueAsGuest }: { onContinueAsGuest: (
           )}
         </Pressable>
       </SafeAreaView>
+      {panel && <AlertPanel name={panel} onClose={() => setPanel(null)} />}
     </SafeAreaView>
   );
 }
