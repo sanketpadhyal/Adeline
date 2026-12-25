@@ -57,6 +57,8 @@ export default function DashboardScreen({
   const [newbieFeed, setNewbieFeed] = useState<NewbieFeedData | null>(null);
   const [moodFeeds, setMoodFeeds] = useState<Partial<Record<CatalogMoodId, MoodFeedData>>>({});
   const [loadingMood, setLoadingMood] = useState<CatalogMoodId | null>(null);
+  const [showMoodSkeleton, setShowMoodSkeleton] = useState(false);
+  const [moodRevealReady, setMoodRevealReady] = useState(false);
   const [activeAlbum, setActiveAlbum] = useState<FeedAlbum | null>(null);
   const [activeTrack, setActiveTrack] = useState<TrackItem | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -71,11 +73,13 @@ export default function DashboardScreen({
   const scrollViewRef = useRef<ComponentRef<typeof Animated.ScrollView> | null>(null);
   const scrollOffsetRef = useRef(0);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const moodRevealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blurTargetRef = useRef<ComponentRef<typeof BlurTargetView> | null>(null);
 
   useEffect(() => {
     return () => {
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      if (moodRevealTimerRef.current) clearTimeout(moodRevealTimerRef.current);
     };
   }, []);
 
@@ -115,9 +119,7 @@ export default function DashboardScreen({
       .catch(() => undefined)
       .finally(() => {
         clearTimeout(timeout);
-        if (!controller.signal.aborted) {
-          setLoadingMood(current => current === mood ? null : current);
-        }
+        setLoadingMood(current => current === mood ? null : current);
       });
     return () => {
       clearTimeout(timeout);
@@ -157,9 +159,11 @@ export default function DashboardScreen({
 
   const handleMoodSelect = useCallback((mood: MoodId | null) => {
     if (mood === selectedMood) return;
+    if (moodRevealTimerRef.current) clearTimeout(moodRevealTimerRef.current);
     scrollOffsetRef.current = 0;
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
     scrollY.setValue(0);
+    setMoodRevealReady(false);
     moodProgress.stopAnimation();
     Animated.timing(moodProgress, {
       toValue: 0,
@@ -168,10 +172,15 @@ export default function DashboardScreen({
       useNativeDriver: true,
     }).start(({ finished }) => {
       if (!finished) return;
+      setShowMoodSkeleton(true);
       setSelectedMood(mood);
+      moodRevealTimerRef.current = setTimeout(() => {
+        moodRevealTimerRef.current = null;
+        setMoodRevealReady(true);
+      }, 300);
       Animated.timing(moodProgress, {
         toValue: 1,
-        duration: 170,
+        duration: 120,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }).start();
@@ -187,6 +196,28 @@ export default function DashboardScreen({
   const openCatalogItem = useCallback((url?: string) => {
     if (url) void Linking.openURL(url).catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    const feedReady = selectedMood === 'newbie' ? newbieFeed !== null : moodFeed !== null;
+    if (!showMoodSkeleton || !moodRevealReady || !feedReady) return;
+    moodProgress.stopAnimation();
+    Animated.timing(moodProgress, {
+      toValue: 0,
+      duration: 80,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (!finished) return;
+      setShowMoodSkeleton(false);
+      moodProgress.setValue(0);
+      Animated.timing(moodProgress, {
+        toValue: 1,
+        duration: 170,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+    });
+  }, [moodFeed, moodProgress, moodRevealReady, newbieFeed, selectedMood, showMoodSkeleton]);
 
   const moodContentStyle = {
     opacity: moodProgress,
@@ -396,7 +427,12 @@ export default function DashboardScreen({
                   <View style={{ height: chipsHeight }} />
                   <Animated.View style={searchAnimStyle}>
                     <Animated.View style={moodContentStyle}>
-                      {newbieFeed ? (
+                      {showMoodSkeleton ? (
+                        <>
+                          <SongCarouselSkeleton compact={compact} />
+                          <AlbumCarouselSkeleton compact={compact} />
+                        </>
+                      ) : newbieFeed ? (
                         selectedMood === 'newbie' ? (
                           <>
                             <SoundtrackCard
