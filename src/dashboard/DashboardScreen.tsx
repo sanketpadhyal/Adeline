@@ -174,6 +174,7 @@ export default function DashboardScreen({
 
   const handleSelectSong = useCallback(
     (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => {
+      setPlayingAlbum(null);
       setActiveTrack({
         id: song.id,
         videoId: song.videoId,
