@@ -113,14 +113,26 @@ export default function AlbumDetailScreen({
   const [saved, setSaved] = useState(false);
   const didAutoplayRef = useRef<string | null>(null);
   const slideAnim = useRef(new Animated.Value(0)).current;
+  const scrollY = useRef(new Animated.Value(0)).current;
   const coverSize = Math.min(width - 76, 320);
   const totalDuration = useMemo(() => tracks.reduce((sum, track) => sum + track.durationMs, 0), [tracks]);
+  const headerFade = scrollY.interpolate({
+    inputRange: [56, 120],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  });
+  const headerTranslate = scrollY.interpolate({
+    inputRange: [56, 120],
+    outputRange: [10, 0],
+    extrapolate: 'clamp',
+  });
 
   useEffect(() => {
     if (album) {
       setDisplayedAlbum(album);
       slideAnim.stopAnimation();
       slideAnim.setValue(0);
+      scrollY.setValue(0);
       Animated.timing(slideAnim, {
         toValue: 1,
         duration: 260,
@@ -216,15 +228,54 @@ export default function AlbumDetailScreen({
             style={StyleSheet.absoluteFill}
           />
           <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-            <View style={styles.header}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Back to music" onPress={onClose} hitSlop={12} style={styles.headerButton}>
-                <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
-              </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Share album" onPress={shareAlbum} hitSlop={12} style={styles.headerButton}>
-                <Ionicons name="ellipsis-vertical" size={21} color="#FFFFFF" />
-              </Pressable>
+            <View style={styles.headerWrap}>
+              <Animated.View
+                pointerEvents="none"
+                style={[StyleSheet.absoluteFill, styles.headerBg, { opacity: headerFade }]}
+              >
+                <Image
+                  source={{ uri: active.artworkUrl }}
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
+                  blurRadius={24}
+                  style={StyleSheet.absoluteFill}
+                />
+                <View style={styles.headerScrim} />
+              </Animated.View>
+              <View style={styles.header}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Back to music" onPress={onClose} hitSlop={12} style={styles.headerButton}>
+                  <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+                </Pressable>
+                <Animated.View
+                  style={[
+                    styles.headerMeta,
+                    { opacity: headerFade, transform: [{ translateY: headerTranslate }] },
+                  ]}
+                >
+                  <Image
+                    source={{ uri: active.artworkUrl }}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                    style={styles.headerThumb}
+                  />
+                  <Text numberOfLines={1} style={styles.headerTitle}>
+                    {active.title}
+                  </Text>
+                </Animated.View>
+                <Pressable accessibilityRole="button" accessibilityLabel="Share album" onPress={shareAlbum} hitSlop={12} style={styles.headerButton}>
+                  <Ionicons name="ellipsis-vertical" size={21} color="#FFFFFF" />
+                </Pressable>
+              </View>
             </View>
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+            <Animated.ScrollView
+              showsVerticalScrollIndicator={false}
+              scrollEventThrottle={16}
+              onScroll={Animated.event(
+                [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+                { useNativeDriver: true },
+              )}
+              contentContainerStyle={styles.content}
+            >
               <View style={styles.heroRow}>
                 <Image
                   source={{ uri: active.artworkUrl }}
@@ -300,7 +351,7 @@ export default function AlbumDetailScreen({
                   {active.externalUrl && <Pressable onPress={() => playTrack()} style={styles.catalogButton}><Text style={styles.catalogButtonText}>Open album in Apple Music</Text><Ionicons name="open-outline" size={17} color="#141414" /></Pressable>}
                 </View>
               )}
-            </ScrollView>
+            </Animated.ScrollView>
           </SafeAreaView>
     </Animated.View>
   );
@@ -309,7 +360,13 @@ export default function AlbumDetailScreen({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#080808' },
   safeArea: { flex: 1 },
-  header: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 },
+  headerWrap: { position: 'relative', zIndex: 10, overflow: 'hidden' },
+  headerBg: { overflow: 'hidden' },
+  headerScrim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(8, 8, 8, 0.58)' },
+  header: { height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, gap: 10 },
+  headerMeta: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  headerThumb: { width: 32, height: 32, borderRadius: 6, backgroundColor: '#202024' },
+  headerTitle: { flex: 1, color: '#FFFFFF', fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
   headerButton: { width: 42, height: 42, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 15, 15, 0.34)' },
   headerLabel: { color: 'rgba(255,255,255,0.78)', fontSize: 12, fontWeight: '800', letterSpacing: 1.8 },
   content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 140 },
