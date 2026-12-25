@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -456,6 +457,18 @@ export default function DashboardScreen({
         </Text>
       </View>
       <View style={[styles.headerActions, compact && styles.compactHeaderActions]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Cloud"
+          android_ripple={{ color: 'rgba(255, 255, 255, 0.16)', borderless: false, foreground: true }}
+          style={({ pressed }) => [
+            styles.cloudButton,
+            compact && styles.compactCloudButton,
+            pressed && styles.updatePillPressed,
+          ]}
+        >
+          <Ionicons name="cloud-outline" size={compact ? 17 : 19} color="#F2F2F2" />
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Check for app updates"
@@ -996,6 +1009,8 @@ const styles = StyleSheet.create({
   compactHeaderActions: { gap: 2 },
   updateButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   updatePill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#1C1C1C', overflow: 'hidden' },
+  cloudButton: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1C1C1C', overflow: 'hidden' },
+  compactCloudButton: { width: 32, height: 32, borderRadius: 11 },
   updatePillPressed: { borderRadius: 9, opacity: 0.9 },
   compactUpdatePill: { height: 32, paddingHorizontal: 12, borderRadius: 11, gap: 5 },
   updateLabel: { color: '#F2F2F2', fontSize: 13, fontWeight: '700' },
