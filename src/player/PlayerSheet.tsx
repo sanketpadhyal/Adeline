@@ -416,21 +416,30 @@ function PlayerSheet({
 
   return (
     <Animated.View
-      {...panResponder.panHandlers}
+      pointerEvents="box-none"
       style={[
-        styles.sheet,
+        StyleSheet.absoluteFill,
         {
-          top: sheetTop,
-          left: sheetLeft,
-          right: sheetRight,
-          bottom: sheetBottom,
-          borderRadius: sheetRadius,
-          backgroundColor: sheetBg,
+          zIndex: 40,
           opacity: enterAnim,
           transform: [{ translateY: enterTranslateY }, { scale: enterScale }],
         },
       ]}
     >
+      <Animated.View
+        {...panResponder.panHandlers}
+        style={[
+          styles.sheet,
+          {
+            top: sheetTop,
+            left: sheetLeft,
+            right: sheetRight,
+            bottom: sheetBottom,
+            borderRadius: sheetRadius,
+            backgroundColor: sheetBg,
+          },
+        ]}
+      >
       <Animated.View
         pointerEvents={expanded ? 'none' : 'auto'}
         style={[styles.miniLayer, { opacity: miniOpacity }]}
@@ -679,6 +688,7 @@ function PlayerSheet({
             </Pressable>
           </View>
         </View>
+      </Animated.View>
       </Animated.View>
     </Animated.View>
   );
