@@ -739,7 +739,7 @@ const styles = StyleSheet.create({
   filters: { gap: 8, paddingHorizontal: 18, paddingBottom: 14 },
   filtersInline: { gap: 8, paddingTop: 2, paddingBottom: 12 },
   filter: { height: 36, borderRadius: 18, overflow: 'hidden' },
-  filterPress: { flex: 1, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.09)' },
+  filterPress: { flex: 1, borderRadius: 18, overflow: 'hidden', paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.09)' },
   filterActive: { backgroundColor: '#FFFFFF' },
   filterText: { color: '#F5F5F5', fontSize: 14, fontWeight: '600' },
   filterTextActive: { color: '#111111' },
