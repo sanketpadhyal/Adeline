@@ -199,10 +199,14 @@ const DEFAULT_SUGGESTIONS = [
 
 export default function SearchScreen({
   onSelectAlbum,
+  onSelectSong,
+  onSelectArtist,
   headerNode,
   topInset = 0,
 }: {
   onSelectAlbum: (album: FeedAlbum) => void;
+  onSelectSong?: (song: { id: string; name: string; artistName: string; artworkUrl: string }) => void;
+  onSelectArtist?: (artist: { id: string; name: string; artworkUrl: string; externalUrl?: string }) => void;
   headerNode?: React.ReactNode;
   topInset?: number;
 }) {
@@ -437,9 +441,23 @@ export default function SearchScreen({
                       key={item.id}
                       android_ripple={{ color: 'rgba(255,255,255,0.12)', borderless: false, foreground: true }}
                       onPress={() => {
-                        if (isAlbum) onSelectAlbum(item);
-                        else if (isArtist) void Linking.openURL(item.externalUrl).catch(() => undefined);
-                        else void Linking.openURL(item.externalUrl).catch(() => undefined);
+                        if (isAlbum) {
+                          onSelectAlbum(item);
+                        } else if (isArtist) {
+                          onSelectArtist?.({
+                            id: item.id,
+                            name: item.name,
+                            artworkUrl: item.artworkUrl,
+                            externalUrl: item.externalUrl,
+                          });
+                        } else {
+                          onSelectSong?.({
+                            id: item.id,
+                            name: item.title,
+                            artistName: item.artistName,
+                            artworkUrl: item.artworkUrl,
+                          });
+                        }
                       }}
                       style={({ pressed }) => [styles.resultRow, pressed && styles.pressed]}
                     >

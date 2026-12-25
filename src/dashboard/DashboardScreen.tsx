@@ -742,7 +742,13 @@ export default function DashboardScreen({
 
       {activeTab === 'search' && (
         <View style={[StyleSheet.absoluteFill, { zIndex: 1 }]}>
-          <SearchScreen onSelectAlbum={setActiveAlbum} headerNode={headerNode} topInset={insets.top} />
+          <SearchScreen
+            onSelectAlbum={setActiveAlbum}
+            onSelectSong={handleSelectSong}
+            onSelectArtist={handleSelectArtist}
+            headerNode={headerNode}
+            topInset={insets.top}
+          />
         </View>
       )}
 

@@ -422,6 +422,8 @@ export default function AlbumDetailScreen({
         StyleSheet.absoluteFill,
         styles.screen,
         {
+          zIndex: 30,
+          elevation: 30,
           transform: [
             {
               translateY: Animated.add(
