@@ -80,7 +80,7 @@ function PlayerSheet({
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const player = useAudioPlayer(null, { updateInterval: 250 });
+  const player = useAudioPlayer(null, { updateInterval: 500 });
   const status = useAudioPlayerStatus(player);
   const expand = useRef(new Animated.Value(0)).current;
   const enterAnim = useRef(new Animated.Value(0)).current;
@@ -511,7 +511,7 @@ function PlayerSheet({
     setExpanded(true);
     Animated.timing(expand, {
       toValue: 1,
-      duration: 360,
+      duration: 260,
       easing: M3_EASE,
       useNativeDriver: false,
     }).start();
@@ -524,7 +524,7 @@ function PlayerSheet({
     }
     Animated.timing(expand, {
       toValue: 0,
-      duration: 300,
+      duration: 220,
       easing: M3_EASE,
       useNativeDriver: false,
     }).start(() => {
