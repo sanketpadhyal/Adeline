@@ -214,7 +214,7 @@ function PlayerSheet({
   useEffect(() => {
     Animated.timing(enterAnim, {
       toValue: 1,
-      duration: 340,
+      duration: 420,
       easing: Easing.bezier(0.05, 0.7, 0.1, 1),
       useNativeDriver: true,
     }).start();
@@ -685,11 +685,11 @@ function PlayerSheet({
 
   const enterTranslateY = enterAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [28, 0],
+    outputRange: [48, 0],
   });
   const enterScale = enterAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.96, 1],
+    outputRange: [0.94, 1],
   });
 
   const artSize = Math.min(width - 44, height * 0.42);
@@ -777,7 +777,9 @@ function PlayerSheet({
           pointerEvents={expanded ? 'none' : 'auto'}
           style={[styles.miniLayer, { opacity: miniOpacity }]}
         >
-          <WavyProgressBar progress={progressRatio} playing={playing} />
+          <View pointerEvents="none" style={styles.miniProgressWrap}>
+            <WavyProgressBar progress={progressRatio} playing={playing} />
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Open player for ${track.title}`}
@@ -1272,17 +1274,26 @@ const styles = StyleSheet.create({
   miniLayer: {
     ...StyleSheet.absoluteFill,
   },
+  miniProgressWrap: {
+    position: 'absolute',
+    top: -3,
+    left: 0,
+    right: 0,
+    zIndex: 2,
+  },
   miniRow: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
+    paddingLeft: 14,
+    paddingRight: 10,
+    paddingTop: 2,
     gap: 12,
   },
   miniArtWrap: {
     width: 44,
     height: 44,
-    borderRadius: 4,
+    borderRadius: 8,
     overflow: 'hidden',
     backgroundColor: '#242428',
   },
@@ -1308,7 +1319,7 @@ const styles = StyleSheet.create({
   miniControls: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 4,
   },
   miniIconBtn: {
     width: 40,
