@@ -29,14 +29,22 @@ export default function App() {
 
   const [syncFailed, setSyncFailed] = useState(false);
 
-  useEffect(() => observeSession(setSignedIn, () => setSyncFailed(true)), []);
-
   useEffect(() => {
-    const timer = setTimeout(() => {
-      void SplashScreen.hideAsync();
-      setLaunchDone(true);
-    }, 420);
-    return () => clearTimeout(timer);
+    let active = true;
+    let frame: number | undefined;
+    observeSession(nextSignedIn => {
+      setSignedIn(nextSignedIn);
+      frame = requestAnimationFrame(() => {
+        if (!active) return;
+        void SplashScreen.hideAsync().finally(() => {
+          if (active) setLaunchDone(true);
+        });
+      });
+    }, () => setSyncFailed(true));
+    return () => {
+      active = false;
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
   }, []);
 
   useEffect(() => {
