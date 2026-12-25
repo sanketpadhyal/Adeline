@@ -31,32 +31,49 @@ function toHdArtworkUrl(url: string): string {
 }
 
 function EqualizerBars({ playing }: { playing: boolean }) {
-  const pulse = useRef(new Animated.Value(playing ? 1 : 0.65)).current;
+  const b1 = useRef(new Animated.Value(playing ? 0.8 : 0.22)).current;
+  const b2 = useRef(new Animated.Value(playing ? 0.45 : 0.22)).current;
+  const b3 = useRef(new Animated.Value(playing ? 0.95 : 0.22)).current;
+  const b4 = useRef(new Animated.Value(playing ? 0.6 : 0.22)).current;
 
   useEffect(() => {
+    const bars = [b1, b2, b3, b4];
     if (!playing) {
-      pulse.stopAnimation();
-      Animated.timing(pulse, {
-        toValue: 0.65,
-        duration: 180,
-        useNativeDriver: true,
-      }).start();
+      bars.forEach(b => {
+        b.stopAnimation();
+        Animated.timing(b, {
+          toValue: 0.22,
+          duration: 200,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }).start();
+      });
       return;
     }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1.08, duration: 280, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.68, duration: 280, useNativeDriver: true }),
-      ]),
+    const specs: Array<[Animated.Value, number, number, number]> = [
+      [b1, 0.28, 0.92, 340],
+      [b2, 0.35, 1.0, 260],
+      [b3, 0.25, 0.86, 390],
+      [b4, 0.32, 0.96, 300],
+    ];
+    const loops = specs.map(([anim, low, high, dur]) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(anim, { toValue: high, duration: dur, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+          Animated.timing(anim, { toValue: low, duration: dur, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        ]),
+      ),
     );
-    loop.start();
-    return () => loop.stop();
-  }, [playing, pulse]);
+    loops.forEach(l => l.start());
+    return () => loops.forEach(l => l.stop());
+  }, [playing, b1, b2, b3, b4]);
 
   return (
-    <Animated.View style={[styles.eqWrap, { opacity: playing ? 1 : 0.55, transform: [{ scaleY: pulse }] }]}>
-      <MaterialIcons name="graphic-eq" size={20} color="#FFFFFF" />
-    </Animated.View>
+    <View style={[styles.eqWrap, { opacity: playing ? 1 : 0.6 }]}>
+      {[b1, b2, b3, b4].map((anim, i) => (
+        <Animated.View key={i} style={[styles.eqBar, { transform: [{ scaleY: anim }] }]} />
+      ))}
+    </View>
   );
 }
 
@@ -543,7 +560,8 @@ const styles = StyleSheet.create({
   trackCount: { color: '#A4A4A8', fontSize: 13 },
   trackRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 8, borderRadius: 10, paddingHorizontal: 4 },
   trackRowActive: { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
-  eqWrap: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
+  eqWrap: { width: 22, height: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2.5 },
+  eqBar: { width: 2.5, height: 15, borderRadius: 2, backgroundColor: '#FFFFFF' },
   trackNumber: { width: 22, color: '#A4A4A8', fontSize: 14, textAlign: 'center' },
   trackInfo: { flex: 1, minWidth: 0, gap: 4 },
   trackName: { color: '#F5F5F5', fontSize: 16, fontWeight: '600' },
