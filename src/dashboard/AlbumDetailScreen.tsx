@@ -220,7 +220,6 @@ export default function AlbumDetailScreen({
               <Pressable accessibilityRole="button" accessibilityLabel="Back to music" onPress={onClose} hitSlop={12} style={styles.headerButton}>
                 <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
               </Pressable>
-              <Text style={styles.headerLabel}>ALBUM</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Share album" onPress={shareAlbum} hitSlop={12} style={styles.headerButton}>
                 <Ionicons name="ellipsis-vertical" size={21} color="#FFFFFF" />
               </Pressable>
