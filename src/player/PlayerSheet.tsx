@@ -73,6 +73,7 @@ function PlayerSheet({
   const status = useAudioPlayerStatus(player);
   const expand = useRef(new Animated.Value(0)).current;
   const enterAnim = useRef(new Animated.Value(0)).current;
+  const likeScale = useRef(new Animated.Value(1)).current;
   const isExpandedRef = useRef(false);
   const gestureTickedRef = useRef(false);
   const [expanded, setExpanded] = useState(false);
@@ -375,6 +376,18 @@ function PlayerSheet({
       isExpandedRef.current = false;
       setExpanded(false);
     });
+  }
+
+  function toggleLike() {
+    Vibration.vibrate(10);
+    setLiked(prev => !prev);
+    likeScale.setValue(0.74);
+    Animated.spring(likeScale, {
+      toValue: 1,
+      speed: 22,
+      bounciness: 12,
+      useNativeDriver: true,
+    }).start();
   }
 
   function skip(delta: number) {
@@ -726,16 +739,21 @@ function PlayerSheet({
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Like song"
-              onPress={() => setLiked(prev => !prev)}
+              accessibilityLabel={liked ? 'Unlike song' : 'Like song'}
+              onPress={toggleLike}
               android_ripple={{ color: 'rgba(184,242,46,0.2)', borderless: false, foreground: true }}
-              style={[styles.tonalPillRight, { backgroundColor: palette.tonal }]}
+              style={[
+                styles.tonalPillRight,
+                { backgroundColor: liked ? palette.accent : palette.tonal },
+              ]}
             >
-              <Ionicons
-                name={liked ? 'heart' : 'heart-outline'}
-                size={20}
-                color={liked ? palette.accent : '#FFFFFF'}
-              />
+              <Animated.View style={{ transform: [{ scale: likeScale }] }}>
+                <MaterialIcons
+                  name={liked ? 'favorite' : 'favorite-border'}
+                  size={20}
+                  color={liked ? palette.onAccent : '#FFFFFF'}
+                />
+              </Animated.View>
             </Pressable>
           </View>
         </View>
