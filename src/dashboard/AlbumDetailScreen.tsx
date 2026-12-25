@@ -336,11 +336,13 @@ export default function AlbumDetailScreen({
                 />
                 <View style={styles.heroInfo}>
                   <Text numberOfLines={2} style={styles.title}>{active.title}</Text>
-                  <Text numberOfLines={2} style={styles.artist}>{active.artistName}</Text>
-                  <Text numberOfLines={1} style={styles.metadata}>
-                    {active.kindLabel}
-                    {tracks.length > 0 ? ` · ${tracks.length} songs · ${formatAlbumLength(totalDuration)}` : ''}
-                  </Text>
+                  <Text numberOfLines={1} style={styles.artist}>{active.artistName}</Text>
+                  <View style={styles.metaPill}>
+                    <Text numberOfLines={1} style={styles.metadata}>
+                      {active.kindLabel}
+                      {tracks.length > 0 ? ` · ${tracks.length} songs · ${formatAlbumLength(totalDuration)}` : ''}
+                    </Text>
+                  </View>
                 </View>
               </View>
               <View style={styles.actionRow}>
@@ -428,11 +430,12 @@ const styles = StyleSheet.create({
   headerLabel: { color: 'rgba(255,255,255,0.78)', fontSize: 12, fontWeight: '800', letterSpacing: 1.8 },
   content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 140 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  heroInfo: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 5 },
-  cover: { width: 112, height: 112, borderRadius: 14, backgroundColor: '#202024', elevation: 8 },
-  title: { color: '#FFFFFF', fontSize: 21, lineHeight: 26, fontWeight: '800', letterSpacing: -0.5 },
-  artist: { color: '#D4D4D8', fontSize: 14, lineHeight: 19, fontWeight: '600' },
-  metadata: { color: '#A1A1AA', fontSize: 12, marginTop: 2 },
+  heroInfo: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 6 },
+  cover: { width: 104, height: 104, borderRadius: 18, backgroundColor: '#202024', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', elevation: 8 },
+  title: { color: '#FFFFFF', fontSize: 20, lineHeight: 24, fontWeight: '800', letterSpacing: -0.4 },
+  artist: { color: '#E4E4E7', fontSize: 13.5, lineHeight: 18, fontWeight: '600' },
+  metaPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 2 },
+  metadata: { color: '#E4E4E7', fontSize: 11.5, fontWeight: '600' },
   duration: { color: '#A4A4A8', fontSize: 12 },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, marginBottom: 20 },
   secondaryAction: { width: 44, height: 44, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
