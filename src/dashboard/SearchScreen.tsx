@@ -116,7 +116,13 @@ const DEFAULT_SUGGESTIONS = [
   'Diljit Dosanjh',
 ];
 
-export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album: FeedAlbum) => void }) {
+export default function SearchScreen({
+  onSelectAlbum,
+  headerNode,
+}: {
+  onSelectAlbum: (album: FeedAlbum) => void;
+  headerNode?: React.ReactNode;
+}) {
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<SearchKind>('All');
   const [data, setData] = useState<SearchData>({ tracks: [], albums: [], artists: [] });
@@ -183,8 +189,13 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
 
   const selectRecent = (value: string) => setQuery(value);
   const scrollY = useRef(new Animated.Value(0)).current;
+  const headerTranslateY = scrollY.interpolate({
+    inputRange: [0, 64],
+    outputRange: [0, -64],
+    extrapolate: 'clamp',
+  });
   const headerScrimOpacity = scrollY.interpolate({
-    inputRange: [8, 48],
+    inputRange: [8, 56],
     outputRange: [0, 1],
     extrapolate: 'clamp',
   });
@@ -200,7 +211,13 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
 
   return (
     <View style={styles.screen}>
-      <View style={styles.pinnedHeader}>
+      <Animated.View
+        pointerEvents="box-none"
+        style={[
+          styles.pinnedHeader,
+          headerNode ? { transform: [{ translateY: headerTranslateY }] } : null,
+        ]}
+      >
         <Animated.View
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, { opacity: headerScrimOpacity }]}
@@ -211,6 +228,7 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
             style={StyleSheet.absoluteFill}
           />
         </Animated.View>
+        {headerNode && <View style={styles.topHeaderSlot}>{headerNode}</View>}
         <View style={styles.searchBar}>
           <MaterialIcons name="search" size={22} color="#141416" />
           <TextInput
@@ -230,7 +248,7 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
             </Pressable>
           ) : null}
         </View>
-      </View>
+      </Animated.View>
       {!query.trim() ? (
         <Animated.ScrollView
           contentContainerStyle={styles.emptyContent}
@@ -308,10 +326,11 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: 'transparent' },
-  pinnedHeader: { position: 'relative', zIndex: 10, paddingBottom: 4 },
-  searchBar: { height: 50, marginHorizontal: 18, marginTop: 18, marginBottom: 12, paddingHorizontal: 18, borderRadius: 25, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F4F4F5' },
+  pinnedHeader: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, paddingBottom: 4 },
+  topHeaderSlot: { height: 64, justifyContent: 'center' },
+  searchBar: { height: 50, marginHorizontal: 18, marginTop: 10, marginBottom: 10, paddingHorizontal: 18, borderRadius: 25, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F4F4F5' },
   input: { flex: 1, minWidth: 0, color: '#141416', fontSize: 15.5, fontWeight: '500', paddingVertical: 0 },
-  emptyContent: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 6, paddingBottom: 180 },
+  emptyContent: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 138, paddingBottom: 180 },
   emptyIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 17 },
   emptyTitle: { color: '#FFFFFF', fontSize: 21, fontWeight: '700', textAlign: 'center' },
   emptyMessage: { color: '#A1A1AA', fontSize: 14, textAlign: 'center', marginTop: 7, marginBottom: 28 },
@@ -321,7 +340,7 @@ const styles = StyleSheet.create({
   filterActive: { backgroundColor: '#FFFFFF' },
   filterText: { color: '#E4E4E7', fontSize: 13.5, fontWeight: '600' },
   filterTextActive: { color: '#0D0D0F' },
-  results: { paddingHorizontal: 18, paddingBottom: 200 },
+  results: { paddingHorizontal: 18, paddingTop: 138, paddingBottom: 200 },
   sectionHeading: { color: '#FFFFFF', fontSize: 19, fontWeight: '700', letterSpacing: -0.3, marginTop: 14, marginBottom: 10 },
   resultRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.06)' },
   pressed: { opacity: 0.72 },

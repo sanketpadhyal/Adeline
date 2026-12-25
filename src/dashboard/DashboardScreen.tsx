@@ -742,7 +742,7 @@ export default function DashboardScreen({
 
       {activeTab === 'search' && (
         <View style={[StyleSheet.absoluteFill, { paddingTop: insets.top }]}>
-          <SearchScreen onSelectAlbum={setActiveAlbum} />
+          <SearchScreen onSelectAlbum={setActiveAlbum} headerNode={headerNode} />
         </View>
       )}
 
