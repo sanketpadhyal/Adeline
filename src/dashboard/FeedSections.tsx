@@ -24,14 +24,12 @@ export const SongCarouselSection = memo(function SongCarouselSection({
   songs,
   compact = false,
   onSelectSong,
-  onPlayAll,
   onSelectOptions,
 }: {
   title: string;
   songs: FeedSong[];
   compact?: boolean;
   onSelectSong?: (song: FeedSong) => void;
-  onPlayAll?: (songs: FeedSong[]) => void;
   onSelectOptions?: (song: FeedSong) => void;
 }) {
   const { width } = useWindowDimensions();
@@ -49,15 +47,6 @@ export const SongCarouselSection = memo(function SongCarouselSection({
         <Text style={[styles.heading, compact && styles.compactHeading]}>
           {title}
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Play all ${title}`}
-          onPress={() => onPlayAll?.(songs)}
-          android_ripple={{ color: 'rgba(255, 255, 255, 0.16)', borderless: false, foreground: true }}
-          style={styles.playAllButton}
-        >
-          <Text style={styles.playAllLabel}>Play all</Text>
-        </Pressable>
       </View>
 
       <FlatList
@@ -343,19 +332,6 @@ const styles = StyleSheet.create({
   },
   compactHeading: {
     fontSize: 17,
-  },
-  playAllButton: {
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.24)',
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    overflow: 'hidden',
-  },
-  playAllLabel: {
-    color: '#FFFFFF',
-    fontSize: 11.5,
-    fontWeight: '500',
   },
   carousel: {
     alignItems: 'flex-start',

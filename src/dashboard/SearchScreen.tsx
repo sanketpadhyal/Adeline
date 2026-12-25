@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import type { FeedAlbum } from './newbieData';
 import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
-import { getYouTubeMusicSearchSuggestions, searchYouTubeMusicSummary, type YTSearchFilter } from '../youtube/search';
+import { getYouTubeMusicSearchSuggestions, searchYouTubeMusicAll, searchYouTubeMusicSummary, type YTSearchFilter } from '../youtube/search';
 
 type CatalogTrack = {
   id: string;
@@ -37,13 +37,13 @@ type CatalogArtist = {
   externalUrl: string;
 };
 
-type SearchData = { tracks: CatalogTrack[]; albums: CatalogAlbum[]; artists: CatalogArtist[] };
+type SearchData = { tracks: CatalogTrack[]; videos: CatalogTrack[]; albums: CatalogAlbum[]; artists: CatalogArtist[] };
 type SearchKind = 'All' | 'Songs' | 'Videos' | 'Albums' | 'Artists';
 type SearchSuggestions = { queries: string[]; tracks: CatalogTrack[]; albums: CatalogAlbum[]; artists: CatalogArtist[] };
 
 const SEARCH_CACHE_KEY = '@adeline/catalog-search:';
 const SEARCH_KINDS: SearchKind[] = ['All', 'Songs', 'Videos', 'Albums', 'Artists'];
-const EMPTY_SEARCH_DATA: SearchData = { tracks: [], albums: [], artists: [] };
+const EMPTY_SEARCH_DATA: SearchData = { tracks: [], videos: [], albums: [], artists: [] };
 const EMPTY_SUGGESTIONS: SearchSuggestions = { queries: [], tracks: [], albums: [], artists: [] };
 
 function isCatalogAlbum(item: CatalogTrack | CatalogAlbum | CatalogArtist): item is CatalogAlbum {
@@ -72,41 +72,11 @@ async function writeSearchCache(query: string, kind: SearchKind, data: SearchDat
   }
 }
 
-function SearchResultsSkeleton() {
-  const pulse = useRef(new Animated.Value(0.45)).current;
-
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 0.9, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.45, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [pulse]);
-
-  const row = (key: string) => (
-    <View key={key} style={styles.skelRow}>
-      <View style={styles.skelArt} />
-      <View style={styles.skelTextCol}>
-        <View style={styles.skelLineLong} />
-        <View style={styles.skelLineShort} />
-      </View>
-    </View>
-  );
-
+function SearchResultsLoading() {
   return (
-    <Animated.View style={[styles.skelWrap, { opacity: pulse }]}>
-      <View style={styles.skelHeading} />
-      {row('a1')}
-      {row('a2')}
-      <View style={[styles.skelHeading, { marginTop: 18 }]} />
-      {row('b1')}
-      {row('b2')}
-      {row('b3')}
-      {row('b4')}
-    </Animated.View>
+    <View style={styles.searchLoading}>
+      <M3LoadingIndicator size={46} color="#FFFFFF" />
+    </View>
   );
 }
 
@@ -179,16 +149,18 @@ export default function SearchScreen({
   onSelectArtist,
   headerNode,
   topInset = 0,
+  onArtworkChange,
 }: {
   onSelectAlbum: (album: FeedAlbum) => void;
   onSelectSong?: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
   onSelectArtist?: (artist: { id: string; name: string; artworkUrl: string; externalUrl?: string }) => void;
   headerNode?: React.ReactNode;
   topInset?: number;
+  onArtworkChange?: (url: string | null) => void;
 }) {
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<SearchKind>('All');
-  const [data, setData] = useState<SearchData>({ tracks: [], albums: [], artists: [] });
+  const [data, setData] = useState<SearchData>(EMPTY_SEARCH_DATA);
   const [suggestionData, setSuggestionData] = useState<SearchSuggestions>(EMPTY_SUGGESTIONS);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -251,9 +223,18 @@ export default function SearchScreen({
               ? 'artist'
               : undefined;
       void readSearchCache(normalized, kind).then(cached => {
-        if (cached && !controller.signal.aborted) setData(cached);
+        if (cached && !controller.signal.aborted) setData({ ...EMPTY_SEARCH_DATA, ...cached, videos: cached.videos ?? [] });
+        if (kind === 'All') {
+          return searchYouTubeMusicAll(normalized, controller.signal).then(yt => ({
+            tracks: yt.tracks,
+            videos: yt.videos,
+            albums: yt.albums.map(a => ({ ...a, externalUrl: a.externalUrl ?? '' })),
+            artists: yt.artists,
+          }));
+        }
         return searchYouTubeMusicSummary(normalized, controller.signal, searchFilter).then(yt => ({
-          tracks: yt.tracks,
+          tracks: kind === 'Videos' ? [] : yt.tracks,
+          videos: kind === 'Videos' ? yt.tracks : [],
           albums: yt.albums.map(a => ({ ...a, externalUrl: a.externalUrl ?? '' })),
           artists: yt.artists,
         }));
@@ -319,12 +300,18 @@ export default function SearchScreen({
 
   const sections = useMemo(() => {
     const available = [
-      { title: kind === 'Videos' ? 'Videos' : 'Songs', enabled: kind === 'All' || kind === 'Songs' || kind === 'Videos', items: data.tracks },
+      { title: 'Songs', enabled: kind === 'All' || kind === 'Songs', items: data.tracks },
+      { title: 'Videos', enabled: kind === 'All' || kind === 'Videos', items: data.videos },
       { title: 'Albums', enabled: kind === 'All' || kind === 'Albums', items: data.albums },
       { title: 'Artists', enabled: kind === 'All' || kind === 'Artists', items: data.artists },
     ];
     return available.filter(section => section.enabled && section.items.length > 0);
   }, [data, kind]);
+
+  useEffect(() => {
+    const artwork = data.artists[0]?.artworkUrl || data.albums[0]?.artworkUrl || data.tracks[0]?.artworkUrl || data.videos[0]?.artworkUrl || null;
+    onArtworkChange?.(artwork);
+  }, [data, onArtworkChange]);
 
   const liveSuggestions = useMemo(() => {
     const q = query.trim();
@@ -402,7 +389,7 @@ export default function SearchScreen({
         }}
       >
         <LinearGradient
-          colors={['#240007', '#240007', 'rgba(36,0,7,0.92)', 'rgba(36,0,7,0)']}
+          colors={['#030303', '#030303', 'rgba(3,3,3,0.92)', 'rgba(3,3,3,0)']}
           locations={[0, 0.45, 0.78, 1]}
           style={StyleSheet.absoluteFill}
         />
@@ -429,7 +416,7 @@ export default function SearchScreen({
             style={[StyleSheet.absoluteFill, { opacity: headerScrimOpacity }]}
           >
             <LinearGradient
-              colors={['#240007', '#240007', 'rgba(36,0,7,0.92)', 'rgba(36,0,7,0)']}
+              colors={['#030303', '#030303', 'rgba(3,3,3,0.92)', 'rgba(3,3,3,0)']}
               locations={[0, 0.55, 0.84, 1]}
               style={StyleSheet.absoluteFill}
             />
@@ -444,17 +431,17 @@ export default function SearchScreen({
               setSearchFailed(false);
               setLoading(false);
             }} hitSlop={10}>
-              <Ionicons name="arrow-back" size={22} color="#FFD4D5" />
+              <Ionicons name="arrow-back" size={22} color="#F5F5F5" />
             </Pressable>
           ) : (
-            <MaterialIcons name="search" size={22} color="#FFD4D5" />
+            <MaterialIcons name="search" size={22} color="#F5F5F5" />
           )}
           <TextInput
             value={query}
             onChangeText={handleQueryChange}
             placeholder="Search songs, artists, albums"
-            placeholderTextColor="#D4868D"
-            selectionColor="#FF6B61"
+            placeholderTextColor="#A1A1AA"
+            selectionColor="#B8F22E"
             returnKeyType="search"
             onSubmitEditing={() => {
               const q = queryRef.current.trim();
@@ -463,9 +450,9 @@ export default function SearchScreen({
             style={styles.input}
             accessibilityLabel="Search music catalog"
           />
-          {loading ? <M3LoadingIndicator size={20} color="#FF817A" /> : query.length > 0 ? (
+          {loading ? <M3LoadingIndicator size={20} color="#FFFFFF" /> : query.length > 0 ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => handleQueryChange('')} hitSlop={12}>
-              <Ionicons name="close-circle" size={22} color="#E99298" />
+              <Ionicons name="close-circle" size={22} color="#A1A1AA" />
             </Pressable>
           ) : null}
         </View>
@@ -491,9 +478,9 @@ export default function SearchScreen({
                   android_ripple={{ color: 'rgba(255,255,255,0.14)', borderless: false, foreground: true }}
                   style={[styles.recentRow, groupRowRadius(idx, arr.length)]}
                 >
-                  <Ionicons name="time-outline" size={20} color="#E99A9F" />
+                  <Ionicons name="time-outline" size={20} color="#A1A1AA" />
                   <Text numberOfLines={1} style={styles.recentText}>{value}</Text>
-                  <Ionicons name="arrow-up-outline" size={18} color="#E99A9F" />
+                  <Ionicons name="arrow-up-outline" size={18} color="#A1A1AA" />
                 </Pressable>
               ))}
             </>
@@ -606,7 +593,7 @@ export default function SearchScreen({
               />
             ))}
           </ScrollView>
-          {kind === 'All' && (data.artists.length > 0 || data.tracks.length > 0) && (
+          {kind === 'All' && (data.artists.length > 0 || data.tracks.length > 0 || data.videos.length > 0) && (
             <View style={styles.topResultsSection}>
               <Text style={styles.sectionHeading}>Top results</Text>
               <View style={styles.topResultsCard}>
@@ -620,7 +607,7 @@ export default function SearchScreen({
                       style={StyleSheet.absoluteFill}
                     />
                     <LinearGradient
-                      colors={['rgba(50, 6, 14, 0.56)', 'rgba(36, 0, 7, 0.84)', 'rgba(20, 0, 4, 0.94)']}
+                      colors={['rgba(28, 28, 28, 0.52)', 'rgba(12, 12, 12, 0.86)', 'rgba(3, 3, 3, 0.96)']}
                       locations={[0, 0.55, 1]}
                       style={StyleSheet.absoluteFill}
                     />
@@ -663,8 +650,8 @@ export default function SearchScreen({
               </View>
             </View>
           )}
-            {loading && data.tracks.length + data.albums.length + data.artists.length === 0 ? (
-              <SearchResultsSkeleton />
+            {loading && data.tracks.length + data.videos.length + data.albums.length + data.artists.length === 0 ? (
+              <SearchResultsLoading />
             ) : searchFailed ? (
               <Pressable style={styles.searchError} onPress={() => setSearchRevision(current => current + 1)}>
                 <Text style={styles.searchErrorTitle}>Couldn’t load search results</Text>
@@ -737,57 +724,49 @@ export default function SearchScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#240007' },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   clipArea: { flex: 1, overflow: 'hidden', zIndex: 2 },
   pinnedHeader: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, paddingBottom: 4 },
   topHeaderSlot: { height: 54, marginTop: -2, justifyContent: 'center' },
-  searchBar: { height: 54, marginHorizontal: 18, marginTop: 18, marginBottom: 10, paddingHorizontal: 18, borderRadius: 27, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#450914', borderWidth: 1, borderColor: 'rgba(255,133,136,0.08)' },
-  input: { flex: 1, minWidth: 0, color: '#FFE4E5', fontSize: 16, fontWeight: '500', paddingVertical: 0 },
+  searchBar: { height: 54, marginHorizontal: 18, marginTop: 18, marginBottom: 10, paddingHorizontal: 18, borderRadius: 27, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(28,28,28,0.96)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  input: { flex: 1, minWidth: 0, color: '#F5F5F5', fontSize: 16, fontWeight: '500', paddingVertical: 0 },
   emptyContent: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 146, paddingBottom: 180 },
   startTyping: { flex: 1, minHeight: 360, alignItems: 'center', justifyContent: 'center' },
-  startTypingText: { color: '#E99A9F', fontSize: 17, fontWeight: '600', textAlign: 'center' },
+  startTypingText: { color: '#D4D4D8', fontSize: 17, fontWeight: '600', textAlign: 'center' },
   emptyIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 17 },
   emptyTitle: { color: '#FFFFFF', fontSize: 21, fontWeight: '700', textAlign: 'center' },
   emptyMessage: { color: '#A1A1AA', fontSize: 14, textAlign: 'center', marginTop: 7, marginBottom: 28 },
   filters: { gap: 8, paddingHorizontal: 18, paddingBottom: 14 },
   filtersInline: { gap: 8, paddingTop: 2, paddingBottom: 12 },
   filter: { height: 36, borderRadius: 18, overflow: 'hidden' },
-  filterPress: { flex: 1, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#3A0711' },
-  filterActive: { backgroundColor: '#FF6B61' },
-  filterText: { color: '#F6C9CC', fontSize: 14, fontWeight: '600' },
-  filterTextActive: { color: '#36040B' },
+  filterPress: { flex: 1, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.09)' },
+  filterActive: { backgroundColor: '#FFFFFF' },
+  filterText: { color: '#F5F5F5', fontSize: 14, fontWeight: '600' },
+  filterTextActive: { color: '#111111' },
   results: { paddingHorizontal: 18, paddingTop: 146, paddingBottom: 200 },
-  sectionHeading: { color: '#FF8178', fontSize: 20, fontWeight: '700', letterSpacing: -0.3, marginTop: 14, marginBottom: 10 },
-  resultRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 12, overflow: 'hidden', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,130,132,0.08)' },
+  sectionHeading: { color: '#F5F5F5', fontSize: 20, fontWeight: '700', letterSpacing: -0.3, marginTop: 14, marginBottom: 10 },
+  resultRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 12, overflow: 'hidden', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.08)' },
   pressed: { opacity: 0.72 },
-  art: { width: 52, height: 52, borderRadius: 12, backgroundColor: '#3A0711' },
+  art: { width: 52, height: 52, borderRadius: 12, backgroundColor: '#1C1C1C' },
   artFallback: { alignItems: 'center', justifyContent: 'center' },
   artistArt: { borderRadius: 27 },
   resultMeta: { flex: 1, minWidth: 0 },
-  resultTitle: { color: '#FFE5E6', fontSize: 16, fontWeight: '700' },
-  resultSubtitle: { color: '#D99A9F', fontSize: 13, marginTop: 3 },
-  loading: { minHeight: 220, justifyContent: 'center', alignItems: 'center', gap: 13 },
-  loadingText: { color: 'rgba(255,255,255,0.72)', fontSize: 14 },
-  noResults: { color: '#D99A9F', fontSize: 16, textAlign: 'center', paddingTop: 52 },
+  resultTitle: { color: '#F5F5F5', fontSize: 16, fontWeight: '700' },
+  resultSubtitle: { color: '#A1A1AA', fontSize: 13, marginTop: 3 },
+  searchLoading: { minHeight: 220, alignItems: 'center', justifyContent: 'center' },
+  noResults: { color: '#A1A1AA', fontSize: 16, textAlign: 'center', paddingTop: 52 },
   searchError: { alignItems: 'center', paddingTop: 44, paddingHorizontal: 12, gap: 8 },
-  searchErrorTitle: { color: '#FFE4E5', fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  searchErrorAction: { color: '#FF8178', fontSize: 14, fontWeight: '600' },
-  recentRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 56, paddingHorizontal: 14, overflow: 'hidden', backgroundColor: '#33050D', marginBottom: 3 },
-  suggestionRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 56, paddingHorizontal: 14, overflow: 'hidden', backgroundColor: '#33050D', marginBottom: 3 },
-  suggestionIconWrap: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#9D1238', alignItems: 'center', justifyContent: 'center' },
-  recommendedCard: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 10, minHeight: 72, borderRadius: 16, overflow: 'hidden', backgroundColor: '#3B0812', marginBottom: 4 },
+  searchErrorTitle: { color: '#F5F5F5', fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  searchErrorAction: { color: '#B8F22E', fontSize: 14, fontWeight: '600' },
+  recentRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 56, paddingHorizontal: 14, overflow: 'hidden', backgroundColor: 'rgba(28,28,28,0.92)', marginBottom: 3 },
+  suggestionRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 56, paddingHorizontal: 14, overflow: 'hidden', backgroundColor: 'rgba(28,28,28,0.92)', marginBottom: 3 },
+  suggestionIconWrap: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
+  recommendedCard: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 10, minHeight: 72, borderRadius: 16, overflow: 'hidden', backgroundColor: 'rgba(28,28,28,0.92)', marginBottom: 4 },
   topResultsSection: { marginBottom: 6 },
-  skelWrap: { paddingTop: 12, gap: 10 },
-  skelHeading: { width: 132, height: 22, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.1)', marginBottom: 4 },
-  skelRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 4 },
-  skelArt: { width: 52, height: 52, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.1)' },
-  skelTextCol: { flex: 1, gap: 8 },
-  skelLineLong: { width: '78%', height: 14, borderRadius: 7, backgroundColor: 'rgba(255,255,255,0.1)' },
-  skelLineShort: { width: '46%', height: 12, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.07)' },
-  topResultsCard: { borderRadius: 24, overflow: 'hidden', backgroundColor: '#4B1722', borderWidth: 1, borderColor: 'rgba(255,130,132,0.10)', paddingVertical: 8 },
-  topResultHeroRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,191,194,0.12)', overflow: 'hidden' },
-  topHeroArt: { width: 58, height: 58, borderRadius: 14, backgroundColor: '#3A0711' },
-  topHeroTitle: { color: '#FFE5E6', fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
+  topResultsCard: { borderRadius: 24, overflow: 'hidden', backgroundColor: 'rgba(28,28,28,0.92)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', paddingVertical: 8 },
+  topResultHeroRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' },
+  topHeroArt: { width: 58, height: 58, borderRadius: 14, backgroundColor: '#1C1C1C' },
+  topHeroTitle: { color: '#F5F5F5', fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
   topResultTrackRow: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 8, overflow: 'hidden' },
-  recentText: { color: '#FFE4E5', flex: 1, fontSize: 15, fontWeight: '500' },
+  recentText: { color: '#F5F5F5', flex: 1, fontSize: 15, fontWeight: '500' },
 });

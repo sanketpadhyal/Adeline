@@ -15,7 +15,6 @@ import MoodChips, { type MoodId } from './MoodChips';
 import { loadMoodFeed, loadNewbieFeed, type FeedAlbum, type MoodFeedData, type NewbieFeedData } from './newbieData';
 import PopularAlbums from './PopularAlbums';
 import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
-import { AlbumCarouselSkeleton, SongCarouselSkeleton } from './Skeletons';
 import SoundtrackCard from './SoundtrackCard';
 import TrendingSongs from './TrendingSongs';
 import AlertPanel from '../panel/AlertPanel';
@@ -27,6 +26,28 @@ import { loadPlaybackState } from '../player/playbackPersistence';
 import { useAppBackHandler } from '../navigation/backHandler';
 
 type CatalogMoodId = Exclude<MoodId, 'newbie'>;
+type MoodSectionId = 'songs' | 'albums' | 'artists' | 'moreSongs' | 'moreAlbums' | 'singles' | 'deepCuts' | 'artistMix' | 'albumMix';
+const MOOD_SECTION_ORDER: MoodSectionId[] = ['songs', 'albums', 'artists', 'moreSongs', 'moreAlbums', 'singles', 'deepCuts', 'artistMix', 'albumMix'];
+
+function shuffleItems<T>(items: T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+function shuffleWithSeed<T>(items: T[], seed: number): T[] {
+  const result = [...items];
+  let value = seed || 1;
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    value = (value * 1664525 + 1013904223) >>> 0;
+    const j = value % (i + 1);
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
 
 function isCatalogMood(mood: MoodId | null): mood is CatalogMoodId {
   return mood !== null && mood !== 'newbie';
@@ -58,8 +79,11 @@ export default function DashboardScreen({
   const isNewbie = true;
   const [selectedMood, setSelectedMood] = useState<MoodId | null>(isNewbie ? 'newbie' : null);
   const [soundtrackArtUrls, setSoundtrackArtUrls] = useState<string[]>([]);
+  const [searchArtworkUrl, setSearchArtworkUrl] = useState<string | null>(null);
   const [newbieFeed, setNewbieFeed] = useState<NewbieFeedData | null>(null);
   const [moodFeeds, setMoodFeeds] = useState<Partial<Record<CatalogMoodId, MoodFeedData>>>({});
+  const [moodSectionOrder, setMoodSectionOrder] = useState(MOOD_SECTION_ORDER);
+  const [moodShuffleVersion, setMoodShuffleVersion] = useState(0);
   const [loadingMood, setLoadingMood] = useState<CatalogMoodId | null>(null);
   const [showMoodSkeleton, setShowMoodSkeleton] = useState(false);
   const [moodRevealReady, setMoodRevealReady] = useState(false);
@@ -128,6 +152,7 @@ export default function DashboardScreen({
   const scrollOffsetRef = useRef(0);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const moodRevealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const moodTransitionRef = useRef(0);
   const blurTargetRef = useRef<ComponentRef<typeof BlurTargetView> | null>(null);
 
   useEffect(() => {
@@ -163,14 +188,17 @@ export default function DashboardScreen({
     const mood = selectedMood;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
-    setLoadingMood(mood);
     loadMoodFeed(mood, controller.signal)
       .then(feed => {
         if (!controller.signal.aborted) {
           setMoodFeeds(current => ({ ...current, [mood]: feed }));
         }
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setMoodFeeds(current => ({ ...current, [mood]: { songs: [], albums: [], artists: [] } }));
+        }
+      })
       .finally(() => {
         clearTimeout(timeout);
         setLoadingMood(current => current === mood ? null : current);
@@ -214,39 +242,46 @@ export default function DashboardScreen({
 
   const handleMoodSelect = useCallback((mood: MoodId | null) => {
     if (mood === selectedMood) return;
+    const transition = ++moodTransitionRef.current;
     if (moodRevealTimerRef.current) clearTimeout(moodRevealTimerRef.current);
+    setMoodSectionOrder(shuffleItems(MOOD_SECTION_ORDER));
+    setMoodShuffleVersion(version => version + 1);
+    setLoadingMood(isCatalogMood(mood) && !moodFeeds[mood] ? mood : null);
+    setShowMoodSkeleton(true);
     scrollOffsetRef.current = 0;
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
     scrollY.setValue(0);
     setMoodRevealReady(false);
     moodProgress.stopAnimation();
+    moodProgress.setValue(0);
+    setSelectedMood(mood);
+    moodRevealTimerRef.current = setTimeout(() => {
+      moodRevealTimerRef.current = null;
+      if (moodTransitionRef.current === transition) setMoodRevealReady(true);
+    }, 180);
     Animated.timing(moodProgress, {
-      toValue: 0,
-      duration: 70,
-      easing: Easing.out(Easing.quad),
+      toValue: 1,
+      duration: 160,
+      easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (!finished) return;
-      setShowMoodSkeleton(true);
-      setSelectedMood(mood);
-      moodRevealTimerRef.current = setTimeout(() => {
-        moodRevealTimerRef.current = null;
-        setMoodRevealReady(true);
-      }, 300);
-      Animated.timing(moodProgress, {
-        toValue: 1,
-        duration: 120,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }).start();
-    });
-  }, [moodProgress, scrollY, selectedMood]);
+    }).start();
+  }, [moodFeeds, moodProgress, scrollY, selectedMood]);
 
   const moodFeed = useMemo(
     () => isCatalogMood(selectedMood) ? moodFeeds[selectedMood] ?? null : null,
     [moodFeeds, selectedMood],
   );
   const activeMoodName = isCatalogMood(selectedMood) ? moodLabel(selectedMood) : null;
+
+  const visibleMoodFeed = useMemo(() => {
+    if (!isCatalogMood(selectedMood) || !moodFeed) return null;
+    const moodSeed = selectedMood.split('').reduce((sum, char) => sum + char.charCodeAt(0), moodShuffleVersion + 1);
+    return {
+      songs: shuffleWithSeed(moodFeed.songs, moodSeed),
+      albums: shuffleWithSeed(moodFeed.albums, moodSeed + 17),
+      artists: shuffleWithSeed(moodFeed.artists, moodSeed + 37),
+    };
+  }, [moodFeed, moodShuffleVersion, selectedMood]);
 
   const handleSoundtrackPlay = useCallback((album: FeedAlbum) => {
     setActiveAlbum(album);
@@ -271,8 +306,9 @@ export default function DashboardScreen({
   );
 
   useEffect(() => {
-    const feedReady = selectedMood === 'newbie' ? newbieFeed !== null : moodFeed !== null;
+    const feedReady = selectedMood === 'newbie' ? newbieFeed !== null : visibleMoodFeed !== null || moodFeed !== null;
     if (!showMoodSkeleton || !moodRevealReady || !feedReady) return;
+    const transition = moodTransitionRef.current;
     moodProgress.stopAnimation();
     Animated.timing(moodProgress, {
       toValue: 0,
@@ -280,7 +316,7 @@ export default function DashboardScreen({
       easing: Easing.out(Easing.quad),
       useNativeDriver: true,
     }).start(({ finished }) => {
-      if (!finished) return;
+      if (!finished || moodTransitionRef.current !== transition) return;
       setShowMoodSkeleton(false);
       moodProgress.setValue(0);
       Animated.timing(moodProgress, {
@@ -290,7 +326,7 @@ export default function DashboardScreen({
         useNativeDriver: true,
       }).start();
     });
-  }, [moodFeed, moodProgress, moodRevealReady, newbieFeed, selectedMood, showMoodSkeleton]);
+  }, [moodFeed, moodProgress, moodRevealReady, newbieFeed, selectedMood, showMoodSkeleton, visibleMoodFeed]);
 
   const moodContentStyle = {
     opacity: moodProgress,
@@ -475,8 +511,8 @@ export default function DashboardScreen({
         <AmbientBackground
           scrollY={scrollY}
           progress={soundtrackProgress}
-          artworkUrls={soundtrackArtUrls}
-          syncEnabled={isNewbie && selectedMood === 'newbie'}
+          artworkUrls={activeTab === 'search' && searchArtworkUrl ? [searchArtworkUrl] : soundtrackArtUrls}
+          syncEnabled={(activeTab === 'search' && Boolean(searchArtworkUrl)) || (isNewbie && selectedMood === 'newbie')}
         />
         <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
           <View style={styles.container}>
@@ -527,10 +563,9 @@ export default function DashboardScreen({
                   <Animated.View style={searchAnimStyle}>
                     <Animated.View style={moodContentStyle}>
                       {showMoodSkeleton ? (
-                        <>
-                          <SongCarouselSkeleton compact={compact} />
-                          <AlbumCarouselSkeleton compact={compact} />
-                        </>
+                        <View style={styles.moodLoadingWrap}>
+                          <M3LoadingIndicator size={46} color="#FFFFFF" />
+                        </View>
                       ) : newbieFeed ? (
                         selectedMood === 'newbie' ? (
                           <>
@@ -596,45 +631,105 @@ export default function DashboardScreen({
                               onSelectSong={handleSelectSong}
                             />
                           </>
-                        ) : moodFeed ? (
-                          <>
-                            <SongCarouselSection
-                              key={`${selectedMood}-songs`}
-                              title={`${activeMoodName} picks for you`}
-                              songs={moodFeed.songs.slice(0, 16)}
-                              compact={compact}
-                              onSelectSong={song => openCatalogItem(song.externalUrl)}
-                            />
-                            <AlbumCarouselSection
-                              title="Albums picked for you"
-                              albums={moodFeed.albums.slice(0, 16)}
-                              compact={compact}
-                              onSelectAlbum={setActiveAlbum}
-                            />
-                            <ArtistCarouselSection
-                              title="Artists for you"
-                              artists={moodFeed.artists}
-                              compact={compact}
-                              onSelectArtist={handleSelectArtist}
-                            />
-                            <SongCarouselSection
-                              title={`More ${activeMoodName?.toLowerCase()} music`}
-                              songs={moodFeed.songs.slice(16)}
-                              compact={compact}
-                              onSelectSong={song => openCatalogItem(song.externalUrl)}
-                            />
-                            <AlbumCarouselSection
-                              title={`More ${activeMoodName?.toLowerCase()} albums`}
-                              albums={moodFeed.albums.slice(16)}
-                              compact={compact}
-                              onSelectAlbum={setActiveAlbum}
-                            />
-                          </>
-                        ) : loadingMood === selectedMood ? (
-                          <>
-                            <SongCarouselSkeleton compact={compact} />
-                            <AlbumCarouselSkeleton compact={compact} />
-                          </>
+                        ) : visibleMoodFeed ? (
+                          moodSectionOrder.map(section => {
+                            switch (section) {
+                              case 'songs':
+                                return (
+                                  <SongCarouselSection
+                                    key={`${selectedMood}-songs`}
+                                    title={`${activeMoodName} picks for you`}
+                                    songs={visibleMoodFeed.songs.slice(0, 16)}
+                                    compact={compact}
+                                    onSelectSong={song => openCatalogItem(song.externalUrl)}
+                                  />
+                                );
+                              case 'albums':
+                                return (
+                                  <AlbumCarouselSection
+                                    key={`${selectedMood}-albums`}
+                                    title="Albums picked for you"
+                                    albums={visibleMoodFeed.albums.slice(0, 16)}
+                                    compact={compact}
+                                    onSelectAlbum={setActiveAlbum}
+                                  />
+                                );
+                              case 'artists':
+                                return (
+                                  <ArtistCarouselSection
+                                    key={`${selectedMood}-artists`}
+                                    title="Artists for you"
+                                    artists={visibleMoodFeed.artists}
+                                    compact={compact}
+                                    onSelectArtist={handleSelectArtist}
+                                  />
+                                );
+                              case 'moreSongs':
+                                return (
+                                  <SongCarouselSection
+                                    key={`${selectedMood}-more-songs`}
+                                    title={`More ${activeMoodName?.toLowerCase()} music`}
+                                    songs={visibleMoodFeed.songs.slice(16)}
+                                    compact={compact}
+                                    onSelectSong={song => openCatalogItem(song.externalUrl)}
+                                  />
+                                );
+                              case 'moreAlbums':
+                                return (
+                                  <AlbumCarouselSection
+                                    key={`${selectedMood}-more-albums`}
+                                    title={`More ${activeMoodName?.toLowerCase()} albums`}
+                                    albums={visibleMoodFeed.albums.slice(16)}
+                                    compact={compact}
+                                    onSelectAlbum={setActiveAlbum}
+                                  />
+                                );
+                              case 'singles':
+                                return (
+                                  <AlbumCarouselSection
+                                    key={`${selectedMood}-singles`}
+                                    title="Singles & new releases"
+                                    albums={visibleMoodFeed.albums.filter(album => album.kindLabel === 'Single').slice(0, 16)}
+                                    compact={compact}
+                                    onSelectAlbum={setActiveAlbum}
+                                  />
+                                );
+                              case 'deepCuts':
+                                return (
+                                  <SongCarouselSection
+                                    key={`${selectedMood}-deep-cuts`}
+                                    title="Hidden gems"
+                                    songs={visibleMoodFeed.songs.slice(32, 48)}
+                                    compact={compact}
+                                    onSelectSong={song => openCatalogItem(song.externalUrl)}
+                                  />
+                                );
+                              case 'artistMix':
+                                return (
+                                  <ArtistCarouselSection
+                                    key={`${selectedMood}-artist-mix`}
+                                    title="More artists to explore"
+                                    artists={visibleMoodFeed.artists.slice(8)}
+                                    compact={compact}
+                                    onSelectArtist={handleSelectArtist}
+                                  />
+                                );
+                              case 'albumMix':
+                                return (
+                                  <AlbumCarouselSection
+                                    key={`${selectedMood}-album-mix`}
+                                    title="Albums you might love"
+                                    albums={visibleMoodFeed.albums.slice(32, 48)}
+                                    compact={compact}
+                                    onSelectAlbum={setActiveAlbum}
+                                  />
+                                );
+                            }
+                          })
+                        ) : loadingMood === selectedMood || moodFeed ? (
+                          <View style={styles.moodLoadingWrap}>
+                            <M3LoadingIndicator size={46} color="#FFFFFF" />
+                          </View>
                         ) : activeMoodName ? (
                           <View style={styles.emptyMoodFeed}>
                             <Text style={styles.emptyMoodTitle}>No picks available right now</Text>
@@ -748,6 +843,7 @@ export default function DashboardScreen({
             onSelectArtist={handleSelectArtist}
             headerNode={headerNode}
             topInset={insets.top}
+            onArtworkChange={setSearchArtworkUrl}
           />
         </View>
       )}
@@ -900,6 +996,7 @@ const styles = StyleSheet.create({
   emptyTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   emptyTabTitle: { color: '#7A7A80', fontSize: 18, fontWeight: '600', letterSpacing: -0.3 },
   feedLoader: { paddingVertical: 56, alignItems: 'center', justifyContent: 'center' },
+  moodLoadingWrap: { minHeight: 420, alignItems: 'center', justifyContent: 'center' },
   emptyMoodFeed: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 24, paddingVertical: 50 },
   emptyMoodTitle: { color: '#F4F4F5', fontSize: 16, fontWeight: '700', textAlign: 'center' },
   emptyMoodMessage: { color: '#A1A1AA', fontSize: 14, textAlign: 'center' },

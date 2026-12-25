@@ -26,6 +26,14 @@ export type YTSearchSummary = {
   artists: YTSearchArtist[];
 };
 
+export type YTSearchAll = {
+  tracks: YTSearchTrack[];
+  videos: YTSearchTrack[];
+  albums: FeedAlbum[];
+  artists: YTSearchArtist[];
+  topArtist: YTSearchArtist | null;
+};
+
 export type YTSearchSuggestions = {
   queries: string[];
   recommendedTracks: YTSearchTrack[];
@@ -264,6 +272,39 @@ export async function searchYouTubeMusicSummary(
     tracks,
     albums,
     artists,
+  };
+}
+
+export async function searchYouTubeMusicAll(query: string, signal?: AbortSignal): Promise<YTSearchAll> {
+  const requests = await Promise.allSettled([
+    searchYouTubeMusicSummary(query, signal, 'song'),
+    searchYouTubeMusicSummary(query, signal, 'video'),
+    searchYouTubeMusicSummary(query, signal, 'album'),
+    searchYouTubeMusicSummary(query, signal, 'artist'),
+  ]);
+  const summaries = requests.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+  if (summaries.length === 0) {
+    const failure = requests.find(result => result.status === 'rejected');
+    throw failure?.status === 'rejected' ? failure.reason : new Error('YouTube Music search failed');
+  }
+  const uniqueById = <T extends { id: string }>(items: T[]) => {
+    const seen = new Set<string>();
+    return items.filter(item => {
+      if (!item.id || seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+  };
+  const songSummary = requests[0].status === 'fulfilled' ? requests[0].value : null;
+  const videoSummary = requests[1].status === 'fulfilled' ? requests[1].value : null;
+  const albumSummary = requests[2].status === 'fulfilled' ? requests[2].value : null;
+  const artistSummary = requests[3].status === 'fulfilled' ? requests[3].value : null;
+  return {
+    tracks: uniqueById(songSummary?.tracks ?? []),
+    videos: uniqueById(videoSummary?.tracks ?? []),
+    albums: uniqueById(albumSummary?.albums ?? []),
+    artists: uniqueById(artistSummary?.artists ?? []),
+    topArtist: summaries.find(summary => summary.topArtist)?.topArtist ?? null,
   };
 }
 

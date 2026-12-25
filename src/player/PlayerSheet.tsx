@@ -20,7 +20,6 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, IconButton } from 'react-native-paper';
 import { type ArtworkPalette, getArtworkPalette, M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 import { useAppBackHandler } from '../navigation/backHandler';
 import { getProxiedStreamUrl } from '../../modules/stream-proxy';
@@ -46,7 +45,7 @@ export type TrackItem = {
 };
 
 const M3_EASE = Easing.bezier(0.22, 1, 0.36, 1);
-const MINI_HEIGHT = 64;
+const MINI_HEIGHT = 72;
 
 function formatTime(sec: number): string {
   const clamped = Math.max(0, Math.floor(sec));
@@ -711,11 +710,7 @@ function PlayerSheet({
   });
   const fullTranslateY = expand.interpolate({
     inputRange: [0, 1],
-    outputRange: [height / 2 - miniBottom - MINI_HEIGHT / 2, 0],
-  });
-  const fullScaleY = expand.interpolate({
-    inputRange: [0, 1],
-    outputRange: [MINI_HEIGHT / Math.max(height, MINI_HEIGHT), 1],
+    outputRange: [Math.max(0, height - miniBottom - MINI_HEIGHT), 0],
   });
   const miniOpacity = expand.interpolate({
     inputRange: [0, 0.16, 0.48, 1],
@@ -820,7 +815,7 @@ function PlayerSheet({
           ]}
         >
           <View pointerEvents="none" style={styles.miniProgressWrap}>
-            <WavyProgressBar progress={progressRatio} playing={playing} />
+            <WavyProgressBar progress={progressRatio} playing={playing} indicatorColor={palette.accent} />
           </View>
           <Pressable
             accessibilityRole="button"
@@ -855,7 +850,7 @@ function PlayerSheet({
                   onPressOut={() => animateMiniPress(miniNextScale, 1)}
                   style={styles.miniIconBtn}
                 >
-                  <Ionicons name="play-skip-forward" size={22} color="#FFFFFF" />
+                  <Ionicons name="play-skip-forward" size={22} color={palette.accent} />
                 </Pressable>
               </Animated.View>
               <Animated.View style={{ transform: [{ scale: miniPlayScale }] }}>
@@ -868,9 +863,9 @@ function PlayerSheet({
                   style={styles.miniIconBtn}
                 >
                   {isBusy ? (
-                    <M3LoadingIndicator size={24} color="#FFFFFF" />
+                    <M3LoadingIndicator size={24} color={palette.accent} />
                   ) : (
-                    <Ionicons name={playing ? 'pause' : 'play'} size={24} color="#FFFFFF" />
+                    <Ionicons name={playing ? 'pause' : 'play'} size={24} color={palette.accent} />
                   )}
                 </Pressable>
               </Animated.View>
@@ -888,7 +883,7 @@ function PlayerSheet({
               opacity: fullOpacity,
               paddingTop: insets.top + 10,
               paddingBottom: Math.max(insets.bottom, 16) + 8,
-              transform: [{ scaleY: fullScaleY }, { translateY: fullTranslateY }],
+              transform: [{ translateY: fullTranslateY }],
             },
           ]}
         >
@@ -914,7 +909,7 @@ function PlayerSheet({
               android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
               style={[styles.tonalCircle, { backgroundColor: palette.tonal }]}
             >
-              <Ionicons name="chevron-down" size={22} color="#FFFFFF" />
+              <Ionicons name="chevron-down" size={22} color={palette.accent} />
             </Pressable>
 
             <View style={styles.titleActions}>
@@ -925,7 +920,7 @@ function PlayerSheet({
                 android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
                 style={[styles.tonalPillLeft, { backgroundColor: palette.tonal }]}
               >
-                <Ionicons name="share-outline" size={19} color="#FFFFFF" />
+                <Ionicons name="share-outline" size={19} color={palette.accent} />
               </Pressable>
               <Animated.View
                 style={[
@@ -947,13 +942,13 @@ function PlayerSheet({
                     Vibration.vibrate(10);
                     setDownloaded(prev => !prev);
                   }}
-                  android_ripple={{ color: 'rgba(184,242,46,0.2)', borderless: false, foreground: true }}
+                  android_ripple={{ color: palette.accent, borderless: false, foreground: true }}
                   style={styles.pillFillPress}
                 >
                   <MaterialIcons
                     name={downloaded ? 'download-done' : 'download'}
                     size={20}
-                    color={downloaded ? palette.onAccent : '#FFFFFF'}
+                    color={downloaded ? palette.onAccent : palette.accent}
                   />
                 </Pressable>
               </Animated.View>
@@ -975,14 +970,14 @@ function PlayerSheet({
                   accessibilityRole="button"
                   accessibilityLabel={liked ? 'Unlike song' : 'Like song'}
                   onPress={toggleLike}
-                  android_ripple={{ color: 'rgba(184,242,46,0.2)', borderless: false, foreground: true }}
+                  android_ripple={{ color: palette.accent, borderless: false, foreground: true }}
                   style={styles.pillFillPress}
                 >
                   <Animated.View style={{ transform: [{ scale: likeScale }] }}>
                     <MaterialIcons
                       name={liked ? 'favorite' : 'favorite-border'}
                       size={20}
-                      color={liked ? palette.onAccent : '#FFFFFF'}
+                      color={liked ? palette.onAccent : palette.accent}
                     />
                   </Animated.View>
                 </Pressable>
@@ -996,7 +991,7 @@ function PlayerSheet({
               android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
               style={[styles.tonalCircle, { backgroundColor: palette.tonal }]}
             >
-              <MaterialIcons name="more-vert" size={20} color="#E4E4E7" />
+              <MaterialIcons name="more-vert" size={20} color={palette.accent} />
             </Pressable>
           </View>
 
@@ -1159,7 +1154,7 @@ function PlayerSheet({
                   android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
                   style={styles.controlBtnPress}
                 >
-                  <Ionicons name="play-skip-back" size={24} color="#FFFFFF" />
+                  <Ionicons name="play-skip-back" size={24} color={palette.accent} />
                 </Pressable>
               </Animated.View>
 
@@ -1216,7 +1211,7 @@ function PlayerSheet({
                   android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
                   style={styles.controlBtnPress}
                 >
-                  <Ionicons name="play-skip-forward" size={24} color="#FFFFFF" />
+                  <Ionicons name="play-skip-forward" size={24} color={palette.accent} />
                 </Pressable>
               </Animated.View>
             </View>
@@ -1248,7 +1243,7 @@ function PlayerSheet({
                     <MaterialIcons
                       name="lyrics"
                       size={18}
-                      color={lyricsInline ? palette.onAccent : '#E4E4E7'}
+                      color={lyricsInline ? palette.onAccent : palette.accent}
                     />
                     <Text style={[styles.lyricsPillLabel, lyricsInline && { color: palette.onAccent }]}>
                       Lyrics
@@ -1271,7 +1266,7 @@ function PlayerSheet({
                   <MaterialIcons
                     name="queue-music"
                     size={18}
-                    color={queueOpen ? palette.onAccent : '#E4E4E7'}
+                    color={queueOpen ? palette.onAccent : palette.accent}
                   />
                   <Text style={[styles.lyricsPillLabel, queueOpen && { color: palette.onAccent }]}>
                     Queue
@@ -1289,7 +1284,7 @@ function PlayerSheet({
                     android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
                     style={[styles.lyricsPill, { backgroundColor: palette.tonal }]}
                   >
-                    <MaterialIcons name="album" size={18} color="#E4E4E7" />
+                    <MaterialIcons name="album" size={18} color={palette.accent} />
                     <Text style={styles.lyricsPillLabel}>Album</Text>
                   </Pressable>
                 )}
@@ -1362,8 +1357,8 @@ const styles = StyleSheet.create({
   },
   miniLayer: {
     position: 'absolute',
-    left: 0,
-    right: 0,
+    left: 8,
+    right: 8,
     overflow: 'hidden',
     borderRadius: 18,
     backgroundColor: '#101114',
@@ -1371,9 +1366,9 @@ const styles = StyleSheet.create({
   },
   miniProgressWrap: {
     position: 'absolute',
-    top: -12,
-    left: 0,
-    right: 0,
+    top: -2,
+    left: 10,
+    right: 10,
     zIndex: 2,
   },
   miniRow: {
@@ -1382,7 +1377,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingLeft: 14,
     paddingRight: 10,
-    paddingTop: 6,
+    paddingTop: 10,
     gap: 12,
   },
   miniArtWrap: {

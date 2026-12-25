@@ -101,13 +101,11 @@ function TrendingSongs({
   compact = false,
   refreshKey = 0,
   onSelectSong,
-  onPlayAll,
   onSelectOptions,
 }: {
   compact?: boolean;
   refreshKey?: number;
   onSelectSong?: (song: TrendingSong) => void;
-  onPlayAll?: (songs: TrendingSong[]) => void;
   onSelectOptions?: (song: TrendingSong) => void;
 }) {
   const { width } = useWindowDimensions();
@@ -187,15 +185,6 @@ function TrendingSongs({
         <Text style={[styles.heading, compact && styles.compactHeading]}>
           Trending Songs
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Play all trending songs"
-          onPress={() => onPlayAll?.(songs)}
-          android_ripple={{ color: 'rgba(255, 255, 255, 0.16)', borderless: false, foreground: true }}
-          style={styles.playAllButton}
-        >
-          <Text style={styles.playAllLabel}>Play all</Text>
-        </Pressable>
       </View>
 
       <FlatList
@@ -268,19 +257,6 @@ const styles = StyleSheet.create({
   },
   compactHeading: {
     fontSize: 17,
-  },
-  playAllButton: {
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.24)',
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    overflow: 'hidden',
-  },
-  playAllLabel: {
-    color: '#FFFFFF',
-    fontSize: 11.5,
-    fontWeight: '500',
   },
   carousel: {
     alignItems: 'flex-start',

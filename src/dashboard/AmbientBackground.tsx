@@ -110,7 +110,7 @@ function AmbientBackground({
                   contentFit="cover"
                   blurRadius={24}
                   cachePolicy="memory-disk"
-                  transition={0}
+                  transition={showDynamic ? 500 : 0}
                   style={styles.meshImage}
                 />
               </Animated.View>
