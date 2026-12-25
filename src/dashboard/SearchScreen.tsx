@@ -102,9 +102,26 @@ async function fetchResults(query: string, signal: AbortSignal): Promise<SearchD
   const albums = responses[1].flatMap(item => typeof item.collectionId === 'number' && item.collectionName && item.artistName && item.collectionViewUrl
     ? [{ id: `album-${item.collectionId}`, collectionId: item.collectionId, externalUrl: item.collectionViewUrl, title: item.collectionName, artistName: item.artistName, kindLabel: item.collectionType === 'Album' ? 'Album' as const : 'Single' as const, artworkUrl: imageSize(item.artworkUrl100 ?? '') }]
     : []);
-  const artists = responses[2].flatMap(item => typeof item.artistId === 'number' && item.artistName && (item.artistViewUrl || item.artistLinkUrl)
-    ? [{ id: `artist-${item.artistId}`, name: item.artistName, artworkUrl: imageSize(item.artworkUrl100 ?? ''), externalUrl: item.artistViewUrl ?? item.artistLinkUrl ?? '' }]
-    : []);
+  const artistArtByName = new Map<string, string>();
+  for (const t of tracks) {
+    const key = t.artistName.toLowerCase();
+    if (t.artworkUrl && !artistArtByName.has(key)) artistArtByName.set(key, t.artworkUrl);
+  }
+  for (const a of albums) {
+    const key = a.artistName.toLowerCase();
+    if (a.artworkUrl && !artistArtByName.has(key)) artistArtByName.set(key, a.artworkUrl);
+  }
+  const seenArtistNames = new Set<string>();
+  const artists = responses[2].flatMap(item => {
+    if (typeof item.artistId !== 'number' || !item.artistName || !(item.artistViewUrl || item.artistLinkUrl)) {
+      return [];
+    }
+    const key = item.artistName.trim().toLowerCase();
+    if (seenArtistNames.has(key)) return [];
+    seenArtistNames.add(key);
+    const artworkUrl = imageSize(item.artworkUrl100 ?? '') || artistArtByName.get(key) || '';
+    return [{ id: `artist-${item.artistId}`, name: item.artistName, artworkUrl, externalUrl: item.artistViewUrl ?? item.artistLinkUrl ?? '' }];
+  });
   return { tracks, albums, artists };
 }
 
@@ -365,7 +382,21 @@ export default function SearchScreen({
                       }}
                       style={({ pressed }) => [styles.resultRow, pressed && styles.pressed]}
                     >
-                      <Image source={{ uri: artwork }} contentFit="cover" cachePolicy="memory-disk" style={[styles.art, isArtist && styles.artistArt]} />
+                      {artwork ? (
+                        <Image
+                          source={{ uri: artwork }}
+                          recyclingKey={item.id}
+                          contentFit="cover"
+                          cachePolicy="memory-disk"
+                          allowDownscaling
+                          transition={0}
+                          style={[styles.art, isArtist && styles.artistArt]}
+                        />
+                      ) : (
+                        <View style={[styles.art, isArtist && styles.artistArt, styles.artFallback]}>
+                          <MaterialIcons name={isArtist ? 'person' : 'music-note'} size={24} color="#A1A1AA" />
+                        </View>
+                      )}
                       <View style={styles.resultMeta}>
                         <Text numberOfLines={1} style={styles.resultTitle}>{title}</Text>
                         <Text numberOfLines={1} style={styles.resultSubtitle}>{subtitle}</Text>
@@ -406,6 +437,7 @@ const styles = StyleSheet.create({
   resultRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 12, overflow: 'hidden', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.06)' },
   pressed: { opacity: 0.72 },
   art: { width: 52, height: 52, borderRadius: 12, backgroundColor: '#202024' },
+  artFallback: { alignItems: 'center', justifyContent: 'center' },
   artistArt: { borderRadius: 27 },
   resultMeta: { flex: 1, minWidth: 0 },
   resultTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
