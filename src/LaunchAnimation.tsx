@@ -1,63 +1,64 @@
 import { Image } from 'expo-image';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet } from 'react-native';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function LaunchAnimation({ onFinish }: { onFinish?: () => void }) {
-  const image = useRef<Image>(null);
   const started = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const opacity = useRef(new Animated.Value(1)).current;
   const [visible, setVisible] = useState(true);
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
 
   useEffect(() => {
+    const fallback = setTimeout(() => {
+      finish();
+    }, 1800);
     return () => {
+      clearTimeout(fallback);
       if (timer.current !== null) clearTimeout(timer.current);
     };
   }, []);
 
   function finish() {
+    if (!visible) return;
     SplashScreen.hide();
-    setVisible(false);
     onFinishRef.current?.();
+    Animated.timing(opacity, {
+      toValue: 0,
+      duration: 240,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start(() => {
+      setVisible(false);
+    });
   }
 
-  async function play() {
-    const animation = image.current;
-    if (started.current || !animation) return;
+  function play() {
+    if (started.current) return;
     started.current = true;
     SplashScreen.hide();
-
-    try {
-      await animation.startAnimating();
-      if (image.current === animation) {
-        timer.current = setTimeout(() => {
-          setVisible(false);
-          onFinishRef.current?.();
-        }, 1250);
-      }
-    } catch {
+    timer.current = setTimeout(() => {
       finish();
-    }
+    }, 900);
   }
 
   if (!visible) return null;
 
   return (
-    <View accessible={false} style={styles.overlay}>
+    <Animated.View accessible={false} style={[styles.overlay, { opacity }]}>
       <Image
-        ref={image}
-        source={require('../assets/splash-fast.gif')}
+        source={require('../assets/adeline-wave-dark.svg')}
         style={styles.image}
         contentFit="contain"
-        autoplay={false}
+        transition={0}
         onDisplay={play}
         onError={finish}
       />
-    </View>
+    </Animated.View>
   );
 }
 
@@ -67,9 +68,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#B8F22E',
+    zIndex: 9999,
+    elevation: 9999,
   },
   image: {
-    width: 200,
-    height: 200,
+    width: 120,
+    height: 120,
   },
 });

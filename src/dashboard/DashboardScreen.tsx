@@ -658,7 +658,7 @@ export default function DashboardScreen({
           blurTarget={blurTargetRef}
         />
       </Animated.View>
-      {activeTrack && (
+      {ready && activeTrack && (
         <PlayerSheet
           track={activeTrack}
           bottomInsetOffset={(compact ? 54 : 58) + Math.max(insets.bottom, 10)}
