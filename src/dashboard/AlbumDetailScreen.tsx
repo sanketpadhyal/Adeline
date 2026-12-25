@@ -326,15 +326,20 @@ export default function AlbumDetailScreen({
               )}
               contentContainerStyle={styles.content}
             >
-              <View style={styles.heroRow}>
+              <View style={styles.heroBanner}>
                 <Image
                   source={{ uri: active.artworkUrl }}
                   contentFit="cover"
                   cachePolicy="memory-disk"
                   transition={180}
-                  style={styles.cover}
+                  style={StyleSheet.absoluteFill}
                 />
-                <View style={styles.heroInfo}>
+                <LinearGradient
+                  colors={['rgba(0, 0, 0, 0.08)', 'rgba(0, 0, 0, 0.45)', 'rgba(8, 8, 8, 0.92)']}
+                  locations={[0, 0.48, 1]}
+                  style={StyleSheet.absoluteFill}
+                />
+                <View style={styles.heroBannerContent}>
                   <Text numberOfLines={2} style={styles.title}>{active.title}</Text>
                   <Text numberOfLines={1} style={styles.artist}>{active.artistName}</Text>
                   <View style={styles.metaPill}>
@@ -429,13 +434,19 @@ const styles = StyleSheet.create({
   headerButton: { width: 42, height: 42, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 15, 15, 0.34)' },
   headerLabel: { color: 'rgba(255,255,255,0.78)', fontSize: 12, fontWeight: '800', letterSpacing: 1.8 },
   content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 210 },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  heroInfo: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 6 },
-  cover: { width: 104, height: 104, borderRadius: 18, backgroundColor: '#202024', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', elevation: 8 },
-  title: { color: '#FFFFFF', fontSize: 20, lineHeight: 24, fontWeight: '800', letterSpacing: -0.4 },
+  heroBanner: {
+    height: 210,
+    borderRadius: 22,
+    overflow: 'hidden',
+    backgroundColor: '#202024',
+    justifyContent: 'flex-end',
+    elevation: 8,
+  },
+  heroBannerContent: { padding: 16, gap: 5 },
+  title: { color: '#FFFFFF', fontSize: 22, lineHeight: 26, fontWeight: '800', letterSpacing: -0.4 },
   artist: { color: '#E4E4E7', fontSize: 13.5, lineHeight: 18, fontWeight: '600' },
-  metaPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 2 },
-  metadata: { color: '#E4E4E7', fontSize: 11.5, fontWeight: '600' },
+  metaPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 2 },
+  metadata: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '600' },
   duration: { color: '#A4A4A8', fontSize: 12 },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, marginBottom: 20 },
   secondaryAction: { width: 44, height: 44, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
