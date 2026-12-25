@@ -252,7 +252,7 @@ export default function AlbumDetailScreen({
               easing: Easing.out(Easing.quad),
               useNativeDriver: true,
             }).start(() => {
-              dragY.setValue(0);
+              setDisplayedAlbum(null);
               onClose();
             });
           } else {
@@ -324,6 +324,7 @@ export default function AlbumDetailScreen({
       setDisplayedAlbum(album);
       slideAnim.stopAnimation();
       slideAnim.setValue(0);
+      dragY.setValue(0);
       scrollY.setValue(0);
       Animated.timing(slideAnim, {
         toValue: 1,
