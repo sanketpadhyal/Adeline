@@ -271,7 +271,6 @@ export const QueueModal = memo(function QueueModal({
                 </Text>
                 <Text numberOfLines={1} style={styles.queueArtist}>{item.artistName}</Text>
               </View>
-              <MaterialIcons name="more-vert" size={20} color="#9A9AA4" />
             </Pressable>
           );
         })}
