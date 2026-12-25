@@ -650,11 +650,6 @@ export default function DashboardScreen({
                   </Animated.View>
                 </Animated.ScrollView>
               </View>
-              {activeTab === 'search' && (
-                <View style={styles.searchTab}>
-                  <SearchScreen onSelectAlbum={setActiveAlbum} />
-                </View>
-              )}
               {activeTab !== 'home' && activeTab !== 'search' && (
                 <View style={styles.emptyTab}>
                   <Text style={styles.emptyTabTitle}>
@@ -743,6 +738,12 @@ export default function DashboardScreen({
             </Animated.View>
           </Animated.View>
         </>
+      )}
+
+      {activeTab === 'search' && (
+        <View style={[StyleSheet.absoluteFill, { paddingTop: insets.top }]}>
+          <SearchScreen onSelectAlbum={setActiveAlbum} />
+        </View>
       )}
 
       <AlbumDetailScreen
