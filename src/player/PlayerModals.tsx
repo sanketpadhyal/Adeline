@@ -264,12 +264,24 @@ export const QueueModal = memo(function QueueModal({
   onClose,
   currentTrack,
   queue,
+  shuffle,
+  repeat,
+  sleepActive,
+  onToggleShuffle,
+  onToggleRepeat,
+  onOpenSleep,
   onSelectTrack,
 }: {
   visible: boolean;
   onClose: () => void;
   currentTrack: ExtraTrackItem;
   queue: ExtraTrackItem[];
+  shuffle: boolean;
+  repeat: boolean;
+  sleepActive: boolean;
+  onToggleShuffle: () => void;
+  onToggleRepeat: () => void;
+  onOpenSleep: () => void;
   onSelectTrack: (item: ExtraTrackItem) => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -281,8 +293,13 @@ export const QueueModal = memo(function QueueModal({
           onPress={() => undefined}
         >
           <View style={styles.handleBar} />
-          <Text style={styles.queueHeading}>Up next</Text>
-          <ScrollView showsVerticalScrollIndicator={false}>
+          <View style={styles.queueHeader}>
+            <View>
+              <Text style={styles.queueHeading}>Up next</Text>
+              <Text style={styles.queueSub}>{queue.length} tracks</Text>
+            </View>
+          </View>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.queueListPad}>
             {queue.map(item => {
               const isCurrent = item.id === currentTrack.id || (currentTrack.videoId && item.videoId === currentTrack.videoId);
               return (
@@ -294,18 +311,150 @@ export const QueueModal = memo(function QueueModal({
                   }}
                   style={[styles.queueRow, isCurrent && styles.queueRowActive]}
                 >
-                  <Image source={{ uri: item.artworkUrl }} contentFit="cover" style={styles.queueThumb} />
+                  <Image
+                    source={{ uri: item.artworkUrl }}
+                    contentFit="cover"
+                    style={[styles.queueThumb, isCurrent && styles.queueThumbActive]}
+                  />
                   <View style={styles.queueMeta}>
                     <Text numberOfLines={1} style={[styles.queueTitle, isCurrent && styles.queueTitleActive]}>
                       {item.title}
                     </Text>
                     <Text numberOfLines={1} style={styles.queueArtist}>{item.artistName}</Text>
                   </View>
-                  {isCurrent && <Ionicons name="musical-notes" size={18} color="#B8F22E" />}
+                  <MaterialIcons name="more-vert" size={20} color="#9A9AA4" />
                 </Pressable>
               );
             })}
           </ScrollView>
+          <View style={styles.queueFloatingRow}>
+            <View style={styles.queueFloatingGroup}>
+              <Pressable onPress={() => { onClose(); onOpenSleep(); }} style={styles.queueFloatBtn}>
+                <MaterialIcons name="bedtime" size={20} color={sleepActive ? '#FFFFFF' : '#B4B4BE'} />
+              </Pressable>
+              <Pressable onPress={onToggleShuffle} style={styles.queueFloatBtn}>
+                <MaterialIcons name="shuffle" size={20} color={shuffle ? '#FFFFFF' : '#B4B4BE'} />
+              </Pressable>
+              <Pressable onPress={onToggleRepeat} style={styles.queueFloatBtn}>
+                <MaterialIcons name={repeat ? 'repeat-one' : 'repeat'} size={20} color={repeat ? '#FFFFFF' : '#B4B4BE'} />
+              </Pressable>
+            </View>
+            <Pressable onPress={onClose} style={styles.queueCloseBtn}>
+              <Ionicons name="chevron-down" size={22} color="#141418" />
+            </Pressable>
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+});
+
+export const SleepTimerModal = memo(function SleepTimerModal({
+  visible,
+  onClose,
+  activeMinutes,
+  onStart,
+  onReset,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  activeMinutes: number | null;
+  onStart: (minutes: number, finishSong: boolean, fadeOut: boolean) => void;
+  onReset: () => void;
+}) {
+  const [minutes, setMinutes] = useState(activeMinutes ?? 15);
+  const [finishSong, setFinishSong] = useState(false);
+  const [fadeOut, setFadeOut] = useState(false);
+
+  const hrs = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+
+  return (
+    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
+      <Pressable style={styles.dialogBackdrop} onPress={onClose}>
+        <Pressable style={styles.sleepDialog} onPress={() => undefined}>
+          <MaterialIcons name="bedtime" size={24} color="#C4C4CC" style={styles.sleepMoonIcon} />
+          <Text style={styles.sleepTitle}>Sleep timer</Text>
+
+          <View style={styles.timerBoxesRow}>
+            <View style={styles.timerBox}>
+              <Pressable onPress={() => setMinutes(m => Math.min(360, m + 60))} style={styles.timerStep}>
+                <Text style={styles.timerDimText}>{pad((hrs + 23) % 24)}</Text>
+              </Pressable>
+              <Text style={styles.timerMainText}>{pad(hrs)}</Text>
+              <Pressable onPress={() => setMinutes(m => Math.max(5, m - 60))} style={styles.timerStep}>
+                <Text style={styles.timerDimText}>{pad((hrs + 1) % 24)}</Text>
+              </Pressable>
+            </View>
+            <Text style={styles.timerColon}>:</Text>
+            <View style={styles.timerBox}>
+              <Pressable onPress={() => setMinutes(m => Math.max(5, m - 5))} style={styles.timerStep}>
+                <Text style={styles.timerDimText}>{pad((mins + 55) % 60)}</Text>
+              </Pressable>
+              <Text style={styles.timerMainText}>{pad(mins)}</Text>
+              <Pressable onPress={() => setMinutes(m => Math.min(360, m + 5))} style={styles.timerStep}>
+                <Text style={styles.timerDimText}>{pad((mins + 5) % 60)}</Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={styles.timerPresetRow}>
+            <Pressable
+              onPress={() => { setFinishSong(true); onStart(1, true, fadeOut); onClose(); }}
+              style={styles.timerPresetPill}
+            >
+              <MaterialIcons name="music-note" size={16} color="#E4E4E7" />
+              <Text style={styles.timerPresetText}>End of song</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setMinutes(30)}
+              style={styles.timerPresetPill}
+            >
+              <MaterialIcons name="queue-music" size={16} color="#E4E4E7" />
+              <Text style={styles.timerPresetText}>30 minutes</Text>
+            </Pressable>
+          </View>
+
+          <Pressable onPress={() => setFinishSong(v => !v)} style={styles.sleepOptionCard}>
+            <View style={styles.sleepOptionMeta}>
+              <Text style={styles.sleepOptionTitle}>Finish current song</Text>
+              <Text style={styles.sleepOptionSub}>Keep playing until the final song ends</Text>
+            </View>
+            <View style={[styles.sleepCheckbox, finishSong && styles.sleepCheckboxOn]}>
+              {finishSong && <Ionicons name="checkmark" size={15} color="#141418" />}
+            </View>
+          </Pressable>
+
+          <Pressable onPress={() => setFadeOut(v => !v)} style={styles.sleepOptionCard}>
+            <View style={styles.sleepOptionMeta}>
+              <Text style={styles.sleepOptionTitle}>Fade out</Text>
+              <Text style={styles.sleepOptionSub}>Lower the volume over the last minute</Text>
+            </View>
+            <View style={[styles.sleepCheckbox, fadeOut && styles.sleepCheckboxOn]}>
+              {fadeOut && <Ionicons name="checkmark" size={15} color="#141418" />}
+            </View>
+          </Pressable>
+
+          <View style={styles.sleepActionsRow}>
+            <Pressable
+              onPress={() => { onReset(); setMinutes(15); onClose(); }}
+              style={styles.sleepResetBtn}
+            >
+              <Text style={styles.sleepResetText}>Reset</Text>
+            </Pressable>
+            <View style={styles.sleepRightBtns}>
+              <Pressable onPress={onClose} style={styles.sleepCancelBtn}>
+                <Text style={styles.sleepCancelText}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => { onStart(minutes, finishSong, fadeOut); onClose(); }}
+                style={styles.sleepStartBtn}
+              >
+                <Text style={styles.sleepStartText}>Start</Text>
+              </Pressable>
+            </View>
+          </View>
         </Pressable>
       </Pressable>
     </Modal>
@@ -510,27 +659,44 @@ const styles = StyleSheet.create({
   sleepChipTextActive: {
     color: '#0A0A0A',
   },
+  queueHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
   queueHeading: {
     color: '#FFFFFF',
-    fontSize: 17,
+    fontSize: 20,
     fontWeight: '700',
-    marginBottom: 12,
+  },
+  queueSub: {
+    color: '#A1A1AA',
+    fontSize: 12,
+    marginTop: 2,
+  },
+  queueListPad: {
+    paddingBottom: 76,
+    gap: 2,
   },
   queueRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 9,
-    paddingHorizontal: 8,
-    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 28,
   },
   queueRowActive: {
-    backgroundColor: 'rgba(184, 242, 46, 0.12)',
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
   },
   queueThumb: {
     width: 44,
     height: 44,
-    borderRadius: 7,
+    borderRadius: 8,
+  },
+  queueThumbActive: {
+    borderRadius: 22,
   },
   queueMeta: {
     flex: 1,
@@ -542,10 +708,204 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   queueTitleActive: {
-    color: '#B8F22E',
+    color: '#FFFFFF',
   },
   queueArtist: {
     color: '#A1A1AA',
     fontSize: 12,
+  },
+  queueFloatingRow: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  queueFloatingGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#26262C',
+    borderRadius: 26,
+    paddingHorizontal: 10,
+    height: 48,
+    gap: 6,
+  },
+  queueFloatBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  queueCloseBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: '#CBD5E1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dialogBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  sleepDialog: {
+    width: '100%',
+    maxWidth: 360,
+    backgroundColor: '#1E1E22',
+    borderRadius: 28,
+    padding: 20,
+    gap: 12,
+  },
+  sleepMoonIcon: {
+    alignSelf: 'center',
+  },
+  sleepTitle: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  timerBoxesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    marginVertical: 4,
+  },
+  timerBox: {
+    width: 112,
+    height: 120,
+    backgroundColor: '#0B0B0D',
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 6,
+  },
+  timerStep: {
+    paddingVertical: 2,
+    paddingHorizontal: 18,
+  },
+  timerDimText: {
+    color: '#71717A',
+    fontSize: 22,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  timerMainText: {
+    color: '#FFFFFF',
+    fontSize: 38,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  timerColon: {
+    color: '#FFFFFF',
+    fontSize: 30,
+    fontWeight: '700',
+  },
+  timerPresetRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  timerPresetPill: {
+    flex: 1,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#2B2B30',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  timerPresetText: {
+    color: '#E4E4E7',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  sleepOptionCard: {
+    backgroundColor: '#141417',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  sleepOptionMeta: {
+    flex: 1,
+    gap: 2,
+  },
+  sleepOptionTitle: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  sleepOptionSub: {
+    color: '#A1A1AA',
+    fontSize: 11,
+  },
+  sleepCheckbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: '#A1A1AA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sleepCheckboxOn: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#FFFFFF',
+  },
+  sleepActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  sleepResetBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  sleepResetText: {
+    color: '#A1A1AA',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  sleepRightBtns: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  sleepCancelBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+  },
+  sleepCancelText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  sleepStartBtn: {
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    borderRadius: 18,
+    backgroundColor: '#CBD5E1',
+  },
+  sleepStartText: {
+    color: '#141418',
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

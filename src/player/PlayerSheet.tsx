@@ -8,6 +8,7 @@ import {
   Easing,
   PanResponder,
   Pressable,
+  ScrollView,
   Share,
   StyleSheet,
   Text,
@@ -19,7 +20,7 @@ import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 import { getProxiedStreamUrl } from '../../modules/stream-proxy';
 import { fetchSongLyrics, type LyricsData } from '../youtube/playerExtras';
 import { fetchUpNextQueue, searchYouTubeMusicSongs } from '../youtube/queue';
-import { FullLyricsModal, MoreOptionsModal, QueueModal } from './PlayerModals';
+import { FullLyricsModal, MoreOptionsModal, QueueModal, SleepTimerModal } from './PlayerModals';
 import {
   getCachedStream,
   invalidateStream,
@@ -83,9 +84,12 @@ function PlayerSheet({
   const [scrubRatio, setScrubRatio] = useState<number | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [lyrics, setLyrics] = useState<LyricsData | null>(null);
+  const [lyricsLoading, setLyricsLoading] = useState(false);
+  const [lyricsInline, setLyricsInline] = useState(false);
   const [lyricsOpen, setLyricsOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [sleepModalOpen, setSleepModalOpen] = useState(false);
   const [sleepMinutes, setSleepMinutes] = useState<number | null>(null);
   const sleepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const trackBarWidthRef = useRef(width - 44);
@@ -143,6 +147,8 @@ function PlayerSheet({
     setScrubRatio(null);
     scrubRatioRef.current = null;
     setLyrics(null);
+    setLyricsLoading(true);
+    setLyricsInline(false);
     setFallbackDuration(0);
     if (prevTrackIdRef.current !== track.id) {
       prevTrackIdRef.current = track.id;
@@ -206,10 +212,17 @@ function PlayerSheet({
                 .then(l => {
                   if (!controller.signal.aborted && l) setLyrics(l);
                 })
-                .catch(() => undefined);
+                .catch(() => undefined)
+                .finally(() => {
+                  if (!controller.signal.aborted) setLyricsLoading(false);
+                });
+            } else {
+              setLyricsLoading(false);
             }
           })
-          .catch(() => undefined);
+          .catch(() => {
+            if (!controller.signal.aborted) setLyricsLoading(false);
+          });
 
         const resolved = cachedImmediate ?? (await resolveAudioStream(targetVideoId, controller.signal));
         if (!resolved || controller.signal.aborted || reqId !== requestIdRef.current) {
@@ -669,29 +682,98 @@ function PlayerSheet({
           </View>
         </View>
 
-        <View style={styles.artContainer}>
-          <View style={[styles.fullArtWrap, { width: artSize, height: artSize }]}>
-            <Image
-              source={{ uri: toHdArtworkUrl(track.artworkUrl) }}
-              contentFit="cover"
-              cachePolicy="memory-disk"
-              transition={150}
-              style={styles.image}
-            />
+        {lyricsInline ? (
+          <View style={styles.inlineLyricsWrap}>
+            {lyricsLoading && !lyrics ? (
+              <View style={styles.inlineLyricsCenter}>
+                <M3LoadingIndicator size={34} color="#A1A1AA" />
+              </View>
+            ) : lyrics && lyrics.lines.length > 0 ? (
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.inlineLyricsContent}
+              >
+                {lyrics.lines.map((line, i) => {
+                  const timedItem = lyrics.timed[i];
+                  const ms = elapsed * 1000;
+                  let activeIdx = 0;
+                  if (lyrics.timed.length > 0) {
+                    for (let j = 0; j < lyrics.timed.length; j++) {
+                      if (lyrics.timed[j].timeMs <= ms) activeIdx = j;
+                      else break;
+                    }
+                  }
+                  const isActive = lyrics.timed.length > 0 ? i === activeIdx : i === 0;
+                  return (
+                    <Pressable
+                      key={`${i}-${line.slice(0, 12)}`}
+                      onPress={() => {
+                        if (timedItem) {
+                          lastPosRef.current = timedItem.timeMs / 1000;
+                          player.seekTo(timedItem.timeMs / 1000).catch(() => undefined);
+                        }
+                      }}
+                    >
+                      <Text style={[styles.inlineLyricLine, isActive && styles.inlineLyricLineActive]}>
+                        {line}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : (
+              <View style={styles.inlineLyricsCenter}>
+                <Text style={styles.inlineLyricsEmpty}>Lyrics not available</Text>
+              </View>
+            )}
           </View>
-        </View>
-
-        <View style={styles.infoBlock}>
-          <View style={styles.titleRow}>
-            <View style={styles.titleMeta}>
-              <Text numberOfLines={1} style={styles.fullTitle}>
-                {track.title}
-              </Text>
-              <Text numberOfLines={1} style={styles.fullArtist}>
-                {track.artistName}
-              </Text>
+        ) : (
+          <View style={styles.artContainer}>
+            <View style={[styles.fullArtWrap, { width: artSize, height: artSize }]}>
+              <Image
+                source={{ uri: toHdArtworkUrl(track.artworkUrl) }}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                transition={150}
+                style={styles.image}
+              />
             </View>
           </View>
+        )}
+
+        <View style={styles.infoBlock}>
+          {lyricsInline ? (
+            <View style={styles.inlineMetaRow}>
+              <Image
+                source={{ uri: toHdArtworkUrl(track.artworkUrl) }}
+                contentFit="cover"
+                style={styles.inlineMetaArt}
+              />
+              <View style={styles.inlineMetaText}>
+                <Text numberOfLines={1} style={styles.inlineMetaTitle}>{track.title}</Text>
+                <Text numberOfLines={1} style={styles.inlineMetaArtist}>{track.artistName}</Text>
+              </View>
+              <View style={styles.inlineMetaActions}>
+                <Pressable onPress={() => setLyricsOpen(true)} style={styles.tonalPillLeft}>
+                  <MaterialIcons name="fullscreen" size={20} color="#FFFFFF" />
+                </Pressable>
+                <Pressable onPress={() => setOptionsOpen(true)} style={styles.tonalPillRight}>
+                  <MaterialIcons name="more-horiz" size={20} color="#FFFFFF" />
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.titleRow}>
+              <View style={styles.titleMeta}>
+                <Text numberOfLines={1} style={styles.fullTitle}>
+                  {track.title}
+                </Text>
+                <Text numberOfLines={1} style={styles.fullArtist}>
+                  {track.artistName}
+                </Text>
+              </View>
+            </View>
+          )}
 
           <View
             onLayout={e => setTrackBarWidth(e.nativeEvent.layout.width)}
@@ -748,33 +830,48 @@ function PlayerSheet({
 
           <View style={styles.bottomBar}>
             <View style={styles.bottomGroup}>
-              <Pressable onPress={() => setQueueOpen(true)} style={styles.bottomBtn}>
-                <Ionicons name="list" size={20} color="#FFFFFF" />
+              <Pressable
+                onPress={() => setQueueOpen(true)}
+                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+                style={[styles.bottomBtn, styles.bottomBtnLeft, queueOpen && styles.bottomBtnActive]}
+              >
+                <MaterialIcons name="queue-music" size={21} color={queueOpen ? '#141418' : '#E4E4E7'} />
               </Pressable>
               <Pressable
-                onPress={() => handleSleepTimer(sleepMinutes ? null : 30)}
+                onPress={() => setSleepModalOpen(true)}
+                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
                 style={[styles.bottomBtn, Boolean(sleepMinutes) && styles.bottomBtnActive]}
               >
-                <Ionicons name="moon-outline" size={19} color={sleepMinutes ? '#B8F22E' : '#FFFFFF'} />
+                <MaterialIcons name="bedtime" size={19} color={sleepMinutes ? '#141418' : '#E4E4E7'} />
               </Pressable>
               <Pressable
                 onPress={() => setShuffle(prev => !prev)}
+                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
                 style={[styles.bottomBtn, shuffle && styles.bottomBtnActive]}
               >
-                <Ionicons name="shuffle" size={19} color={shuffle ? '#B8F22E' : '#FFFFFF'} />
+                <MaterialIcons name="shuffle" size={20} color={shuffle ? '#141418' : '#E4E4E7'} />
               </Pressable>
-              <Pressable onPress={() => setLyricsOpen(true)} style={styles.bottomBtn}>
-                <Ionicons name="chatbox-ellipses-outline" size={19} color="#FFFFFF" />
+              <Pressable
+                onPress={() => setLyricsInline(prev => !prev)}
+                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+                style={[styles.bottomBtn, lyricsInline && styles.bottomBtnActive]}
+              >
+                <MaterialIcons name="lyrics" size={19} color={lyricsInline ? '#141418' : '#E4E4E7'} />
               </Pressable>
               <Pressable
                 onPress={() => setRepeat(prev => !prev)}
-                style={[styles.bottomBtn, repeat && styles.bottomBtnActive]}
+                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+                style={[styles.bottomBtn, styles.bottomBtnRight, repeat && styles.bottomBtnActive]}
               >
-                <Ionicons name="repeat" size={19} color={repeat ? '#B8F22E' : '#FFFFFF'} />
+                <MaterialIcons name={repeat ? 'repeat-one' : 'repeat'} size={20} color={repeat ? '#141418' : '#E4E4E7'} />
               </Pressable>
             </View>
-            <Pressable onPress={() => setOptionsOpen(true)} style={styles.tonalCircle}>
-              <Ionicons name="ellipsis-vertical" size={18} color="#FFFFFF" />
+            <Pressable
+              onPress={() => setOptionsOpen(true)}
+              android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+              style={styles.tonalCircle}
+            >
+              <MaterialIcons name="more-vert" size={20} color="#E4E4E7" />
             </Pressable>
           </View>
         </View>
@@ -815,7 +912,21 @@ function PlayerSheet({
           onClose={() => setQueueOpen(false)}
           currentTrack={track}
           queue={queue}
+          shuffle={shuffle}
+          repeat={repeat}
+          sleepActive={Boolean(sleepMinutes)}
+          onToggleShuffle={() => setShuffle(prev => !prev)}
+          onToggleRepeat={() => setRepeat(prev => !prev)}
+          onOpenSleep={() => setSleepModalOpen(true)}
           onSelectTrack={onChangeTrack}
+        />
+
+        <SleepTimerModal
+          visible={sleepModalOpen}
+          onClose={() => setSleepModalOpen(false)}
+          activeMinutes={sleepMinutes}
+          onStart={mins => handleSleepTimer(mins)}
+          onReset={() => handleSleepTimer(null)}
         />
       </Animated.View>
       </Animated.View>
@@ -1056,14 +1167,78 @@ const styles = StyleSheet.create({
   bottomBtn: {
     width: 44,
     height: 40,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
+  bottomBtnLeft: {
+    borderTopLeftRadius: 20,
+    borderBottomLeftRadius: 20,
+  },
+  bottomBtnRight: {
+    borderTopRightRadius: 20,
+    borderBottomRightRadius: 20,
+  },
   bottomBtnActive: {
-    backgroundColor: 'rgba(184, 242, 46, 0.14)',
+    backgroundColor: '#A1A1AA',
+    borderRadius: 20,
+  },
+  inlineLyricsWrap: {
+    flex: 1,
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+  },
+  inlineLyricsCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inlineLyricsContent: {
+    paddingVertical: 28,
+    gap: 18,
+  },
+  inlineLyricLine: {
+    color: 'rgba(255, 255, 255, 0.42)',
+    fontSize: 23,
+    fontWeight: '700',
+    textAlign: 'center',
+    lineHeight: 31,
+  },
+  inlineLyricLineActive: {
+    color: '#FFFFFF',
+  },
+  inlineLyricsEmpty: {
+    color: '#71717A',
+    fontSize: 15,
+  },
+  inlineMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  inlineMetaArt: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+  },
+  inlineMetaText: {
+    flex: 1,
+    gap: 2,
+  },
+  inlineMetaTitle: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  inlineMetaArtist: {
+    color: '#A1A1AA',
+    fontSize: 13,
+  },
+  inlineMetaActions: {
+    flexDirection: 'row',
+    gap: 4,
   },
 });
 
