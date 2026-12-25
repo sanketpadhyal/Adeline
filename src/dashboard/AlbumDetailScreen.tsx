@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -30,36 +31,9 @@ function toHdArtworkUrl(url: string): string {
 }
 
 function EqualizerBars() {
-  const b1 = useRef(new Animated.Value(0.35)).current;
-  const b2 = useRef(new Animated.Value(0.95)).current;
-  const b3 = useRef(new Animated.Value(0.55)).current;
-
-  useEffect(() => {
-    const loop = (anim: Animated.Value, low: number, high: number, dur: number) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(anim, { toValue: high, duration: dur, useNativeDriver: true }),
-          Animated.timing(anim, { toValue: low, duration: dur, useNativeDriver: true }),
-        ]),
-      );
-    const l1 = loop(b1, 0.25, 1, 380);
-    const l2 = loop(b2, 0.3, 0.95, 290);
-    const l3 = loop(b3, 0.2, 0.9, 340);
-    l1.start();
-    l2.start();
-    l3.start();
-    return () => {
-      l1.stop();
-      l2.stop();
-      l3.stop();
-    };
-  }, [b1, b2, b3]);
-
   return (
     <View style={styles.eqWrap}>
-      <Animated.View style={[styles.eqBar, { transform: [{ scaleY: b1 }] }]} />
-      <Animated.View style={[styles.eqBar, { transform: [{ scaleY: b2 }] }]} />
-      <Animated.View style={[styles.eqBar, { transform: [{ scaleY: b3 }] }]} />
+      <MaterialIcons name="graphic-eq" size={20} color="#FFFFFF" />
     </View>
   );
 }
@@ -163,6 +137,33 @@ export default function AlbumDetailScreen({
   const didAutoplayRef = useRef<string | null>(null);
   const slideAnim = useRef(new Animated.Value(0)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
+  const cdSpin = useRef(new Animated.Value(0)).current;
+  const isAlbumPlaying = useMemo(
+    () => Boolean(activeTrackId && tracks.some(t => String(t.id) === activeTrackId)),
+    [activeTrackId, tracks],
+  );
+
+  useEffect(() => {
+    if (!isAlbumPlaying) {
+      cdSpin.stopAnimation();
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.timing(cdSpin, {
+        toValue: 1,
+        duration: 12000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [isAlbumPlaying, cdSpin]);
+
+  const cdRotate = cdSpin.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
   const coverSize = Math.min(width - 76, 320);
   const totalDuration = useMemo(() => tracks.reduce((sum, track) => sum + track.durationMs, 0), [tracks]);
   const headerFade = scrollY.interpolate({
@@ -337,7 +338,7 @@ export default function AlbumDetailScreen({
               contentContainerStyle={styles.content}
             >
               <View style={styles.radioHero}>
-                <View style={styles.radioArtworkWrap}>
+                <Animated.View style={[styles.radioArtworkWrap, { transform: [{ rotate: cdRotate }] }]}>
                   <Image
                     source={{ uri: hdArtworkUrl }}
                     contentFit="cover"
@@ -345,7 +346,9 @@ export default function AlbumDetailScreen({
                     transition={180}
                     style={styles.radioArtwork}
                   />
-                </View>
+                  <View pointerEvents="none" style={styles.cdRing} />
+                  <View pointerEvents="none" style={styles.cdHole} />
+                </Animated.View>
                 <Text numberOfLines={2} style={styles.title}>{active.title}</Text>
                 <Text numberOfLines={1} style={styles.artist}>{active.artistName}</Text>
                 <Text numberOfLines={1} style={styles.metadata}>
@@ -446,11 +449,30 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: '#202024',
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.18)',
+    borderColor: 'rgba(255,255,255,0.22)',
     marginBottom: 14,
-    elevation: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   radioArtwork: { width: '100%', height: '100%' },
+  cdRing: {
+    position: 'absolute',
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.35)',
+  },
+  cdHole: {
+    position: 'absolute',
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#141416',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.25)',
+  },
   title: { color: '#FFFFFF', fontSize: 28, lineHeight: 33, fontWeight: '800', letterSpacing: -0.7 },
   artist: { color: '#E4E4E7', fontSize: 14, lineHeight: 19, fontWeight: '600' },
   metadata: { color: '#A1A1AA', fontSize: 13, fontWeight: '500' },
@@ -465,8 +487,7 @@ const styles = StyleSheet.create({
   trackCount: { color: '#A4A4A8', fontSize: 13 },
   trackRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 8, borderRadius: 10, paddingHorizontal: 4 },
   trackRowActive: { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
-  eqWrap: { width: 22, height: 18, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 2.5 },
-  eqBar: { width: 3, height: 16, borderRadius: 2, backgroundColor: '#FFFFFF' },
+  eqWrap: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
   trackNumber: { width: 22, color: '#A4A4A8', fontSize: 14, textAlign: 'center' },
   trackInfo: { flex: 1, minWidth: 0, gap: 4 },
   trackName: { color: '#F5F5F5', fontSize: 16, fontWeight: '600' },
