@@ -3,7 +3,6 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Linking,
   Modal,
   Pressable,
@@ -17,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { FeedAlbum } from './newbieData';
 import { detectUserCountry } from './geo';
+import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 
 type AlbumTrack = {
   id: number;
@@ -232,7 +232,7 @@ export default function AlbumDetailScreen({
                 {tracks.length > 0 && <Text style={styles.trackCount}>{tracks.length}</Text>}
               </View>
               {loading ? (
-                <View style={styles.loadingState}><ActivityIndicator size="large" color="#B8F22E" /><Text style={styles.message}>Loading album tracks</Text></View>
+                <View style={styles.loadingState}><M3LoadingIndicator size={36} color="#B8F22E" /><Text style={styles.message}>Loading album tracks</Text></View>
               ) : tracks.length > 0 ? tracks.map(track => (
                 <Pressable
                   key={track.id}

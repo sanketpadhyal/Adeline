@@ -3,7 +3,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Linking,
   Pressable,
   ScrollView,
@@ -14,6 +13,7 @@ import {
 } from 'react-native';
 import type { FeedAlbum } from './newbieData';
 import { detectUserCountry } from './geo';
+import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 
 type CatalogTrack = {
   id: string;
@@ -186,7 +186,7 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
           style={styles.input}
           accessibilityLabel="Search music catalog"
         />
-        {loading ? <ActivityIndicator size="small" color="#FF6659" /> : query.length > 0 ? (
+        {loading ? <M3LoadingIndicator size={20} color="#FF6659" /> : query.length > 0 ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={12}>
             <Ionicons name="close-circle" size={22} color="#D28D98" />
           </Pressable>
@@ -217,7 +217,7 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
           </ScrollView>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.results}>
             {loading && data.tracks.length + data.albums.length + data.artists.length === 0 ? (
-              <View style={styles.loading}><ActivityIndicator size="large" color="#FF6659" /><Text style={styles.loadingText}>Searching music</Text></View>
+              <View style={styles.loading}><M3LoadingIndicator size={36} color="#FF6659" /><Text style={styles.loadingText}>Searching music</Text></View>
             ) : sections.length > 0 ? sections.map(section => (
               <View key={section.title}>
                 <Text style={styles.sectionHeading}>{section.title}</Text>
