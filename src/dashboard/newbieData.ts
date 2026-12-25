@@ -7,6 +7,7 @@ const FALLBACK_COUNTRY = 'us';
 export type FeedSong = {
   id: string;
   videoId?: string;
+  externalUrl?: string;
   name: string;
   artistName: string;
   artworkUrl: string;
@@ -14,6 +15,8 @@ export type FeedSong = {
 
 export type FeedAlbum = {
   id: string;
+  collectionId?: number;
+  externalUrl?: string;
   title: string;
   artistName: string;
   kindLabel: 'Album' | 'Single';
@@ -25,6 +28,7 @@ export type FeedArtist = {
   name: string;
   genre: string;
   artworkUrl: string;
+  externalUrl?: string;
 };
 
 export type NewbieFeedData = {
@@ -35,6 +39,12 @@ export type NewbieFeedData = {
   energyBoost: FeedSong[];
   freshAlbums: FeedAlbum[];
   classics: FeedSong[];
+};
+
+export type MoodFeedData = {
+  songs: FeedSong[];
+  albums: FeedAlbum[];
+  artists: FeedArtist[];
 };
 
 type RawRssItem = {
@@ -48,11 +58,15 @@ type RawRssItem = {
 type RawItunesItem = {
   trackId?: number;
   collectionId?: number;
+  artistId?: number;
   trackName?: string;
   collectionName?: string;
   artistName?: string;
   artworkUrl100?: string;
   primaryGenreName?: string;
+  trackViewUrl?: string;
+  collectionViewUrl?: string;
+  artistViewUrl?: string;
 };
 
 function shuffle<T>(items: T[]): T[] {
@@ -140,6 +154,7 @@ function itunesToFeedSongs(items: RawItunesItem[], prefix: string): FeedSong[] {
       name: item.trackName,
       artistName: item.artistName,
       artworkUrl: item.artworkUrl100.replace('100x100bb', '120x120bb'),
+      externalUrl: item.trackViewUrl,
     });
   }
   return out;
@@ -159,6 +174,8 @@ function itunesToFeedAlbums(items: RawItunesItem[], prefix: string): FeedAlbum[]
     const isSingle = /\s*[-–(]\s*(Single|EP)\b/i.test(title);
     out.push({
       id: `${prefix}-${item.collectionId ?? item.trackId ?? i}`,
+      collectionId: item.collectionId,
+      externalUrl: item.collectionViewUrl,
       title: cleanTitle,
       artistName: item.artistName,
       kindLabel: isSingle ? 'Single' : 'Album',
@@ -166,6 +183,55 @@ function itunesToFeedAlbums(items: RawItunesItem[], prefix: string): FeedAlbum[]
     });
   }
   return out;
+}
+
+const MOOD_SEARCH_TERMS = {
+  workout: 'workout motivation hits',
+  feel_good: 'feel good pop hits',
+  romance: 'romantic love songs',
+  energize: 'upbeat high energy hits',
+  focus: 'focus instrumental music',
+  party: 'party dance hits',
+  chill: 'chill acoustic lofi',
+} as const;
+
+export async function loadMoodFeed(
+  mood: keyof typeof MOOD_SEARCH_TERMS,
+  signal: AbortSignal,
+): Promise<MoodFeedData> {
+  const country = await detectUserCountry(signal);
+  const cacheKey = `mood-feed:${country}:${mood}`;
+  const cached = getCached<MoodFeedData>(cacheKey);
+  if (cached) return cached;
+
+  const term = MOOD_SEARCH_TERMS[mood];
+  const [songResults, albumResults] = await Promise.all([
+    fetchItunesSearch(term, 'song', country, 50, signal),
+    fetchItunesSearch(term, 'album', country, 50, signal),
+  ]);
+  const songs = itunesToFeedSongs(songResults, `${mood}-song`);
+  const albums = itunesToFeedAlbums(albumResults, `${mood}-album`);
+  const seenArtists = new Set<string>();
+  const artists: FeedArtist[] = [];
+
+  for (const item of [...songResults, ...albumResults]) {
+    const name = item.artistName?.trim();
+    const artworkUrl = item.artworkUrl100;
+    if (!name || !artworkUrl || seenArtists.has(name.toLowerCase())) continue;
+    seenArtists.add(name.toLowerCase());
+    artists.push({
+      id: `artist-${item.artistId ?? name.toLowerCase()}`,
+      name,
+      genre: item.primaryGenreName ?? 'Artist',
+      artworkUrl: artworkUrl.replace('100x100bb', '240x240bb'),
+      externalUrl: item.artistViewUrl,
+    });
+    if (artists.length === 24) break;
+  }
+
+  const result = { songs, albums, artists };
+  setCached(cacheKey, result, 10 * 60 * 1000);
+  return result;
 }
 
 export async function loadNewbieFeed(

@@ -8,17 +8,12 @@ import {
   View,
 } from 'react-native';
 import { getCached, setCached } from '../cache/cacheKeeper';
+import type { FeedAlbum } from './newbieData';
 import { detectUserCountry } from './geo';
 
 const FALLBACK_COUNTRY = 'us';
 
-export type PopularAlbum = {
-  id: string;
-  title: string;
-  artistName: string;
-  kindLabel: 'Album' | 'Single';
-  artworkUrl: string;
-};
+export type PopularAlbum = FeedAlbum;
 
 type RawAlbum = {
   id?: string;
@@ -121,6 +116,7 @@ function PopularAlbums({
             const cleanTitle = a.name.replace(/\s*[-–]\s*Single$/i, '').trim();
             return {
               id: a.id ?? `${idx}-${cleanTitle}`,
+              collectionId: Number(a.id?.split('/').pop()) || undefined,
               title: cleanTitle,
               artistName: a.artistName,
               kindLabel: isSingle ? 'Single' : 'Album',

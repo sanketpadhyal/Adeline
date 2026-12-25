@@ -2,7 +2,7 @@ import { BlurTargetView, BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Linking, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
 import AmbientBackground from './AmbientBackground';
@@ -12,29 +12,25 @@ import {
   SongCarouselSection,
 } from './FeedSections';
 import MoodChips, { type MoodId } from './MoodChips';
-import { loadNewbieFeed, type NewbieFeedData } from './newbieData';
+import { loadMoodFeed, loadNewbieFeed, type FeedAlbum, type MoodFeedData, type NewbieFeedData } from './newbieData';
 import PopularAlbums from './PopularAlbums';
 import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
+import { AlbumCarouselSkeleton, SongCarouselSkeleton } from './Skeletons';
 import SoundtrackCard from './SoundtrackCard';
 import TrendingSongs from './TrendingSongs';
 import AlertPanel from '../panel/AlertPanel';
 import type { PanelName } from '../panel/config';
 import PlayerSheet, { type TrackItem } from '../player/PlayerSheet';
+import AlbumDetailScreen from './AlbumDetailScreen';
 
-function getMoodFeed(feed: NewbieFeedData | null, mood: MoodId | null) {
-  if (!feed || !mood || mood === 'newbie') return null;
+type CatalogMoodId = Exclude<MoodId, 'newbie'>;
 
-  const feeds: Partial<Record<MoodId, { title: string; songs: NewbieFeedData['quickPicks'] }>> = {
-    workout: { title: 'Workout picks', songs: feed.energyBoost },
-    feel_good: { title: 'Feel good picks', songs: [...feed.quickPicks, ...feed.globalHits] },
-    romance: { title: 'Romance picks', songs: feed.quickPicks },
-    energize: { title: 'High energy picks', songs: feed.energyBoost },
-    focus: { title: 'Focus picks', songs: feed.classics },
-    party: { title: 'Party picks', songs: feed.energyBoost },
-    chill: { title: 'Chill picks', songs: feed.classics },
-  };
+function isCatalogMood(mood: MoodId | null): mood is CatalogMoodId {
+  return mood !== null && mood !== 'newbie';
+}
 
-  return feeds[mood] ?? null;
+function moodLabel(mood: CatalogMoodId) {
+  return mood === 'feel_good' ? 'Feel good' : mood.charAt(0).toUpperCase() + mood.slice(1);
 }
 
 export default function DashboardScreen({
@@ -59,6 +55,9 @@ export default function DashboardScreen({
   const [selectedMood, setSelectedMood] = useState<MoodId | null>(isNewbie ? 'newbie' : null);
   const [soundtrackArtUrls, setSoundtrackArtUrls] = useState<string[]>([]);
   const [newbieFeed, setNewbieFeed] = useState<NewbieFeedData | null>(null);
+  const [moodFeeds, setMoodFeeds] = useState<Partial<Record<CatalogMoodId, MoodFeedData>>>({});
+  const [loadingMood, setLoadingMood] = useState<CatalogMoodId | null>(null);
+  const [activeAlbum, setActiveAlbum] = useState<FeedAlbum | null>(null);
   const [activeTrack, setActiveTrack] = useState<TrackItem | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -100,6 +99,31 @@ export default function DashboardScreen({
       controller.abort();
     };
   }, [refreshKey]);
+
+  useEffect(() => {
+    if (!isCatalogMood(selectedMood) || moodFeeds[selectedMood]) return;
+    const mood = selectedMood;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    setLoadingMood(mood);
+    loadMoodFeed(mood, controller.signal)
+      .then(feed => {
+        if (!controller.signal.aborted) {
+          setMoodFeeds(current => ({ ...current, [mood]: feed }));
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        clearTimeout(timeout);
+        if (!controller.signal.aborted) {
+          setLoadingMood(current => current === mood ? null : current);
+        }
+      });
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [moodFeeds, selectedMood]);
 
   const triggerRefresh = useCallback(() => {
     setRefreshing(true);
@@ -155,9 +179,14 @@ export default function DashboardScreen({
   }, [moodProgress, scrollY, selectedMood]);
 
   const moodFeed = useMemo(
-    () => getMoodFeed(newbieFeed, selectedMood),
-    [newbieFeed, selectedMood],
+    () => isCatalogMood(selectedMood) ? moodFeeds[selectedMood] ?? null : null,
+    [moodFeeds, selectedMood],
   );
+  const activeMoodName = isCatalogMood(selectedMood) ? moodLabel(selectedMood) : null;
+
+  const openCatalogItem = useCallback((url?: string) => {
+    if (url) void Linking.openURL(url).catch(() => undefined);
+  }, []);
 
   const moodContentStyle = {
     opacity: moodProgress,
@@ -381,7 +410,11 @@ export default function DashboardScreen({
                               refreshKey={refreshKey}
                               onSelectSong={handleSelectSong}
                             />
-                            <PopularAlbums compact={compact} refreshKey={refreshKey} />
+                        <PopularAlbums
+                          compact={compact}
+                          refreshKey={refreshKey}
+                          onSelectAlbum={setActiveAlbum}
+                        />
                             <SongCarouselSection
                               title="Quick picks"
                               songs={newbieFeed.quickPicks}
@@ -404,6 +437,7 @@ export default function DashboardScreen({
                               boldSuffix="chill"
                               albums={newbieFeed.lateNight}
                               compact={compact}
+                          onSelectAlbum={setActiveAlbum}
                             />
                             <SongCarouselSection
                               title="Energy & party"
@@ -416,6 +450,7 @@ export default function DashboardScreen({
                               boldSuffix="releases"
                               albums={newbieFeed.freshAlbums}
                               compact={compact}
+                          onSelectAlbum={setActiveAlbum}
                             />
                             <SongCarouselSection
                               title="All-time favorites"
@@ -425,13 +460,49 @@ export default function DashboardScreen({
                             />
                           </>
                         ) : moodFeed ? (
-                          <SongCarouselSection
-                            key={selectedMood}
-                            title={moodFeed.title}
-                            songs={moodFeed.songs}
-                            compact={compact}
-                            onSelectSong={handleSelectSong}
-                          />
+                          <>
+                            <SongCarouselSection
+                              key={`${selectedMood}-songs`}
+                              title={`${activeMoodName} picks for you`}
+                              songs={moodFeed.songs.slice(0, 16)}
+                              compact={compact}
+                              onSelectSong={song => openCatalogItem(song.externalUrl)}
+                            />
+                            <AlbumCarouselSection
+                              title="Albums picked for you"
+                              albums={moodFeed.albums.slice(0, 16)}
+                              compact={compact}
+                              onSelectAlbum={setActiveAlbum}
+                            />
+                            <ArtistCarouselSection
+                              title="Artists for you"
+                              artists={moodFeed.artists}
+                              compact={compact}
+                              onSelectArtist={artist => openCatalogItem(artist.externalUrl)}
+                            />
+                            <SongCarouselSection
+                              title={`More ${activeMoodName?.toLowerCase()} music`}
+                              songs={moodFeed.songs.slice(16)}
+                              compact={compact}
+                              onSelectSong={song => openCatalogItem(song.externalUrl)}
+                            />
+                            <AlbumCarouselSection
+                              title={`More ${activeMoodName?.toLowerCase()} albums`}
+                              albums={moodFeed.albums.slice(16)}
+                              compact={compact}
+                              onSelectAlbum={setActiveAlbum}
+                            />
+                          </>
+                        ) : loadingMood === selectedMood ? (
+                          <>
+                            <SongCarouselSkeleton compact={compact} />
+                            <AlbumCarouselSkeleton compact={compact} />
+                          </>
+                        ) : activeMoodName ? (
+                          <View style={styles.emptyMoodFeed}>
+                            <Text style={styles.emptyMoodTitle}>No picks available right now</Text>
+                            <Text style={styles.emptyMoodMessage}>Try another mood or check your connection.</Text>
+                          </View>
                         ) : null
                       ) : (
                         <View style={styles.feedLoader}>
@@ -550,6 +621,7 @@ export default function DashboardScreen({
         />
       )}
       {panel && <AlertPanel name={panel} onClose={() => setPanel(null)} />}
+      <AlbumDetailScreen album={activeAlbum} onClose={() => setActiveAlbum(null)} />
     </View>
   );
 }
@@ -630,4 +702,7 @@ const styles = StyleSheet.create({
   emptyTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   emptyTabTitle: { color: '#7A7A80', fontSize: 18, fontWeight: '600', letterSpacing: -0.3 },
   feedLoader: { paddingVertical: 56, alignItems: 'center', justifyContent: 'center' },
+  emptyMoodFeed: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 24, paddingVertical: 50 },
+  emptyMoodTitle: { color: '#F4F4F5', fontSize: 16, fontWeight: '700', textAlign: 'center' },
+  emptyMoodMessage: { color: '#A1A1AA', fontSize: 14, textAlign: 'center' },
 });
