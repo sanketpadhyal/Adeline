@@ -486,7 +486,7 @@ export default function SearchScreen({
             </>
           ) : (
             <View style={styles.startTyping}>
-              <Text style={styles.startTypingText}>Start typing to search YouTube Music</Text>
+              <Text style={styles.startTypingText}>Start typing to search music</Text>
             </View>
           )}
         </Animated.ScrollView>
