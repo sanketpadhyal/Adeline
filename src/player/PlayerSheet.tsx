@@ -1099,20 +1099,6 @@ function PlayerSheet({
                   <Text numberOfLines={1} style={styles.inlineMetaTitle}>{track.title}</Text>
                   <Text numberOfLines={1} style={styles.inlineMetaArtist}>{track.artistName}</Text>
                 </View>
-                <View style={styles.inlineMetaActions}>
-                  <Pressable
-                    onPress={() => setLyricsOpen(true)}
-                    style={[styles.tonalPillLeft, { backgroundColor: palette.tonal }]}
-                  >
-                    <MaterialIcons name="fullscreen" size={20} color="#FFFFFF" />
-                  </Pressable>
-                  <Pressable
-                    onPress={() => setOptionsOpen(true)}
-                    style={[styles.tonalPillRight, { backgroundColor: palette.tonal }]}
-                  >
-                    <MaterialIcons name="more-horiz" size={20} color="#FFFFFF" />
-                  </Pressable>
-                </View>
               </Animated.View>
             ) : (
               <View style={styles.titleRow}>
