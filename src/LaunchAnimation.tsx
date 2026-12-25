@@ -5,13 +5,11 @@ import { Animated, Easing, StyleSheet } from 'react-native';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-const LOGO_SIZE = 176;
-
 export default function LaunchAnimation({ onFinish }: { onFinish?: () => void }) {
-  const started = useRef(false);
   const finished = useRef(false);
   const nativeHidden = useRef(false);
-  const [reveal] = useState(() => new Animated.Value(0));
+  const finishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fallbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [opacity] = useState(() => new Animated.Value(1));
   const [visible, setVisible] = useState(true);
   const onFinishRef = useRef(onFinish);
@@ -30,6 +28,8 @@ export default function LaunchAnimation({ onFinish }: { onFinish?: () => void })
     if (finished.current) return;
     finished.current = true;
     hideNativeSplash();
+    if (finishTimer.current !== null) clearTimeout(finishTimer.current);
+    if (fallbackTimer.current !== null) clearTimeout(fallbackTimer.current);
     onFinishRef.current?.();
     Animated.timing(opacity, {
       toValue: 0,
@@ -40,38 +40,31 @@ export default function LaunchAnimation({ onFinish }: { onFinish?: () => void })
   }, [hideNativeSplash, opacity]);
 
   const play = useCallback(() => {
-    if (started.current) return;
-    started.current = true;
+    if (finished.current || finishTimer.current !== null) return;
     hideNativeSplash();
-    Animated.timing(reveal, {
-      toValue: 1,
-      duration: 560,
-      easing: Easing.inOut(Easing.cubic),
-      useNativeDriver: true,
-    }).start(({ finished: completed }) => {
-      if (completed) finish();
-    });
-  }, [finish, hideNativeSplash, reveal]);
+    finishTimer.current = setTimeout(finish, 320);
+  }, [finish, hideNativeSplash]);
 
   useEffect(() => {
-    const fallback = setTimeout(finish, 1400);
-    return () => clearTimeout(fallback);
+    fallbackTimer.current = setTimeout(finish, 1200);
+    return () => {
+      if (finishTimer.current !== null) clearTimeout(finishTimer.current);
+      if (fallbackTimer.current !== null) clearTimeout(fallbackTimer.current);
+    };
   }, [finish]);
 
   if (!visible) return null;
 
   return (
     <Animated.View accessible={false} style={[styles.overlay, { opacity }]}>
-      <Animated.View style={[styles.logoReveal, { transform: [{ scaleX: reveal }] }]}>
-        <Image
-          source={require('../assets/adeline-wave-dark.svg')}
-          style={styles.image}
-          contentFit="contain"
-          transition={0}
-          onDisplay={play}
-          onError={finish}
-        />
-      </Animated.View>
+      <Image
+        source={require('../assets/adeline-wave-dark.svg')}
+        style={styles.image}
+        contentFit="contain"
+        transition={0}
+        onDisplay={play}
+        onError={finish}
+      />
     </Animated.View>
   );
 }
@@ -85,12 +78,8 @@ const styles = StyleSheet.create({
     zIndex: 9999,
     elevation: 9999,
   },
-  logoReveal: {
-    width: LOGO_SIZE,
-    height: LOGO_SIZE,
-  },
   image: {
-    width: LOGO_SIZE,
-    height: LOGO_SIZE,
+    width: 120,
+    height: 120,
   },
 });
