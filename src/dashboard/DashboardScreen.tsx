@@ -64,6 +64,7 @@ export default function DashboardScreen({
   const [showMoodSkeleton, setShowMoodSkeleton] = useState(false);
   const [moodRevealReady, setMoodRevealReady] = useState(false);
   const [activeAlbum, setActiveAlbum] = useState<FeedAlbum | null>(null);
+  const [autoplayAlbumId, setAutoplayAlbumId] = useState<string | null>(null);
   const [activeTrack, setActiveTrack] = useState<TrackItem | null>(null);
 
   useEffect(() => {
@@ -204,6 +205,11 @@ export default function DashboardScreen({
     [moodFeeds, selectedMood],
   );
   const activeMoodName = isCatalogMood(selectedMood) ? moodLabel(selectedMood) : null;
+
+  const handleSoundtrackPlay = useCallback((album: FeedAlbum) => {
+    setAutoplayAlbumId(album.id);
+    setActiveAlbum(album);
+  }, []);
 
   const openCatalogItem = useCallback((url?: string) => {
     if (url) void Linking.openURL(url).catch(() => undefined);
@@ -478,6 +484,7 @@ export default function DashboardScreen({
                               progress={soundtrackProgress}
                               refreshKey={refreshKey}
                               onSlidesLoaded={setSoundtrackArtUrls}
+                              onPress={handleSoundtrackPlay}
                             />
                             <TrendingSongs
                               compact={compact}
@@ -694,7 +701,15 @@ export default function DashboardScreen({
         />
       )}
       {panel && <AlertPanel name={panel} onClose={() => setPanel(null)} />}
-      <AlbumDetailScreen album={activeAlbum} onClose={() => setActiveAlbum(null)} />
+      <AlbumDetailScreen
+        album={activeAlbum}
+        onClose={() => {
+          setActiveAlbum(null);
+          setAutoplayAlbumId(null);
+        }}
+        autoplayFirstTrack={Boolean(activeAlbum && autoplayAlbumId === activeAlbum.id)}
+        onAutoplayHandled={() => setAutoplayAlbumId(null)}
+      />
     </View>
   );
 }

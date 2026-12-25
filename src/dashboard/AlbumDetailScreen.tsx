@@ -1,15 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Linking,
-  type ImageStyle,
   Modal,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,6 +24,7 @@ type AlbumTrack = {
   name: string;
   artistName: string;
   duration: string;
+  durationMs: number;
   externalUrl?: string;
 };
 
@@ -39,18 +42,16 @@ type LookupTrack = {
   trackViewUrl?: string;
 };
 
-const coverStyle: ImageStyle = {
-  width: 248,
-  height: 248,
-  borderRadius: 6,
-  alignSelf: 'center',
-  backgroundColor: '#202024',
-};
-
 function formatDuration(milliseconds?: number) {
   if (!milliseconds || milliseconds < 0) return '—';
   const seconds = Math.floor(milliseconds / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function formatAlbumLength(milliseconds: number) {
+  const minutes = Math.floor(milliseconds / 60000);
+  const hours = Math.floor(minutes / 60);
+  return hours > 0 ? `${hours} hr ${minutes % 60} min` : `${minutes} min`;
 }
 
 async function loadAlbumTracks(album: FeedAlbum, signal: AbortSignal): Promise<AlbumTrack[]> {
@@ -88,6 +89,7 @@ async function loadAlbumTracks(album: FeedAlbum, signal: AbortSignal): Promise<A
       name: item.trackName,
       artistName: item.artistName ?? album.artistName,
       duration: formatDuration(item.trackTimeMillis),
+      durationMs: item.trackTimeMillis ?? 0,
       externalUrl: item.trackViewUrl,
     }));
 }
@@ -95,16 +97,27 @@ async function loadAlbumTracks(album: FeedAlbum, signal: AbortSignal): Promise<A
 export default function AlbumDetailScreen({
   album,
   onClose,
+  autoplayFirstTrack = false,
+  onAutoplayHandled,
 }: {
   album: FeedAlbum | null;
   onClose: () => void;
+  autoplayFirstTrack?: boolean;
+  onAutoplayHandled?: () => void;
 }) {
+  const { width } = useWindowDimensions();
   const [tracks, setTracks] = useState<AlbumTrack[]>([]);
   const [loading, setLoading] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const didAutoplayRef = useRef<string | null>(null);
+  const coverSize = Math.min(width - 76, 320);
+  const totalDuration = useMemo(() => tracks.reduce((sum, track) => sum + track.durationMs, 0), [tracks]);
 
   useEffect(() => {
     if (!album) return;
     const controller = new AbortController();
+    didAutoplayRef.current = null;
+    setSaved(false);
     setTracks([]);
     setLoading(true);
     loadAlbumTracks(album, controller.signal)
@@ -118,6 +131,28 @@ export default function AlbumDetailScreen({
     return () => controller.abort();
   }, [album]);
 
+  useEffect(() => {
+    if (!album || !autoplayFirstTrack || loading || didAutoplayRef.current === album.id) return;
+    didAutoplayRef.current = album.id;
+    const firstTrack = tracks[0];
+    const url = firstTrack?.externalUrl ?? album.externalUrl;
+    if (url) void Linking.openURL(url).catch(() => undefined);
+    onAutoplayHandled?.();
+  }, [album, autoplayFirstTrack, loading, onAutoplayHandled, tracks]);
+
+  const playTrack = (track?: AlbumTrack) => {
+    const url = track?.externalUrl ?? album?.externalUrl;
+    if (url) void Linking.openURL(url).catch(() => undefined);
+  };
+
+  const shareAlbum = () => {
+    if (!album) return;
+    void Share.share({
+      title: album.title,
+      message: `${album.title} · ${album.artistName}${album.externalUrl ? `\n${album.externalUrl}` : ''}`,
+    });
+  };
+
   return (
     <Modal
       visible={album !== null}
@@ -128,73 +163,98 @@ export default function AlbumDetailScreen({
     >
       {album && (
         <View style={styles.screen}>
+          <Image
+            source={{ uri: album.artworkUrl }}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            blurRadius={70}
+            style={StyleSheet.absoluteFill}
+          />
           <LinearGradient
-            colors={['rgba(75, 67, 59, 0.94)', 'rgba(30, 28, 28, 0.72)', '#030303']}
-            locations={[0, 0.44, 1]}
+            colors={['rgba(53, 25, 22, 0.62)', 'rgba(20, 18, 18, 0.88)', '#080808', '#080808']}
+            locations={[0, 0.34, 0.72, 1]}
             style={StyleSheet.absoluteFill}
           />
           <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
             <View style={styles.header}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Back to music"
-                onPress={onClose}
-                hitSlop={12}
-                style={styles.backButton}
-              >
+              <Pressable accessibilityRole="button" accessibilityLabel="Back to music" onPress={onClose} hitSlop={12} style={styles.headerButton}>
                 <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
               </Pressable>
-              <Text style={styles.headerLabel}>Album</Text>
-              <View style={styles.headerSpace} />
+              <Text style={styles.headerLabel}>ALBUM</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Share album" onPress={shareAlbum} hitSlop={12} style={styles.headerButton}>
+                <Ionicons name="ellipsis-vertical" size={21} color="#FFFFFF" />
+              </Pressable>
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
               <Image
                 source={{ uri: album.artworkUrl }}
                 contentFit="cover"
                 cachePolicy="memory-disk"
-                style={coverStyle}
+                transition={180}
+                style={[styles.cover, { width: coverSize, height: coverSize }]}
               />
-              <Text style={styles.title}>{album.title}</Text>
-              <Text style={styles.artist}>{album.artistName}</Text>
-              <Text style={styles.metadata}>{album.kindLabel} · Adeline catalog</Text>
-              {album.externalUrl && (
+              <Text numberOfLines={2} style={styles.title}>{album.title}</Text>
+              <Text numberOfLines={2} style={styles.artist}>{album.artistName}</Text>
+              <Text style={styles.metadata}>
+                {album.kindLabel} · Apple Music catalog{tracks.length > 0 ? ` · ${tracks.length} songs` : ''}
+              </Text>
+              {tracks.length > 0 && <Text style={styles.duration}>{formatAlbumLength(totalDuration)}</Text>}
+              <View style={styles.actionRow}>
                 <Pressable
-                  accessibilityRole="link"
-                  onPress={() => void Linking.openURL(album.externalUrl as string)}
-                  style={styles.catalogButton}
+                  accessibilityRole="button"
+                  accessibilityLabel={saved ? 'Remove album from saved' : 'Save album'}
+                  onPress={() => setSaved(value => !value)}
+                  style={[styles.secondaryAction, saved && styles.secondaryActionActive]}
                 >
-                  <Text style={styles.catalogButtonText}>Open in Apple Music</Text>
-                  <Ionicons name="open-outline" size={18} color="#111111" />
+                  <Ionicons name={saved ? 'checkmark' : 'add'} size={23} color={saved ? '#0A0A0A' : '#E7E7E7'} />
                 </Pressable>
-              )}
-              <View style={styles.trackHeader}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Share album" onPress={shareAlbum} style={styles.secondaryAction}>
+                  <Ionicons name="share-outline" size={21} color="#E7E7E7" />
+                </Pressable>
+                <View style={styles.actionSpacer} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Shuffle album"
+                  onPress={() => {
+                    if (tracks.length === 0) return playTrack();
+                    playTrack(tracks[Math.floor(Math.random() * tracks.length)]);
+                  }}
+                  style={styles.secondaryAction}
+                >
+                  <Ionicons name="shuffle" size={23} color="#E7E7E7" />
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Play album" onPress={() => playTrack(tracks[0])} style={styles.playButton}>
+                  <Ionicons name="play" size={28} color="#101010" />
+                </Pressable>
+              </View>
+              <View style={styles.trackHeadingRow}>
                 <Text style={styles.trackHeading}>Tracks</Text>
-                {tracks.length > 0 && <Text style={styles.trackCount}>{tracks.length} songs</Text>}
+                {tracks.length > 0 && <Text style={styles.trackCount}>{tracks.length}</Text>}
               </View>
               {loading ? (
-                <View style={styles.messageBox}>
-                  <Text style={styles.message}>Loading album tracks…</Text>
-                </View>
-              ) : tracks.length > 0 ? (
-                tracks.map(track => (
-                  <Pressable
-                    key={track.id}
-                    accessibilityRole={track.externalUrl ? 'link' : undefined}
-                    disabled={!track.externalUrl}
-                    onPress={() => track.externalUrl && void Linking.openURL(track.externalUrl)}
-                    style={({ pressed }) => [styles.trackRow, pressed && styles.pressed]}
-                  >
-                    <Text style={styles.trackNumber}>{track.number}</Text>
-                    <View style={styles.trackInfo}>
-                      <Text numberOfLines={1} style={styles.trackName}>{track.name}</Text>
-                      <Text numberOfLines={1} style={styles.trackArtist}>{track.artistName}</Text>
-                    </View>
-                    <Text style={styles.trackDuration}>{track.duration}</Text>
+                <View style={styles.loadingState}><ActivityIndicator size="large" color="#B8F22E" /><Text style={styles.message}>Loading album tracks</Text></View>
+              ) : tracks.length > 0 ? tracks.map(track => (
+                <Pressable
+                  key={track.id}
+                  accessibilityRole={track.externalUrl ? 'link' : undefined}
+                  disabled={!track.externalUrl}
+                  onPress={() => playTrack(track)}
+                  style={({ pressed }) => [styles.trackRow, pressed && styles.pressed]}
+                >
+                  <Text style={styles.trackNumber}>{track.number}</Text>
+                  <View style={styles.trackInfo}>
+                    <Text numberOfLines={1} style={styles.trackName}>{track.name}</Text>
+                    <Text numberOfLines={1} style={styles.trackArtist}>{track.artistName}</Text>
+                  </View>
+                  <Text style={styles.trackDuration}>{track.duration}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`More options for ${track.name}`} hitSlop={8} onPress={() => playTrack(track)}>
+                    <Ionicons name="ellipsis-vertical" size={18} color="#A4A4A8" />
                   </Pressable>
-                ))
-              ) : (
-                <View style={styles.messageBox}>
+                </Pressable>
+              )) : (
+                <View style={styles.messageState}>
                   <Text style={styles.message}>Track details aren’t available for this album yet.</Text>
+                  {album.externalUrl && <Pressable onPress={() => playTrack()} style={styles.catalogButton}><Text style={styles.catalogButtonText}>Open album in Apple Music</Text><Ionicons name="open-outline" size={17} color="#141414" /></Pressable>}
                 </View>
               )}
             </ScrollView>
@@ -206,28 +266,35 @@ export default function AlbumDetailScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#030303' },
+  screen: { flex: 1, backgroundColor: '#080808' },
   safeArea: { flex: 1 },
-  header: { height: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 },
-  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  headerLabel: { flex: 1, color: '#FFFFFF', fontSize: 15, fontWeight: '700', textAlign: 'center' },
-  headerSpace: { width: 40 },
-  content: { paddingHorizontal: 22, paddingTop: 16, paddingBottom: 52 },
-  title: { color: '#FFFFFF', fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.7, marginTop: 24 },
-  artist: { color: '#E6E6E8', fontSize: 17, fontWeight: '600', marginTop: 6 },
-  metadata: { color: '#A5A5AA', fontSize: 13, marginTop: 8 },
-  catalogButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 20, paddingHorizontal: 16, height: 42, borderRadius: 24, backgroundColor: '#F4F4F5' },
-  catalogButtonText: { color: '#111111', fontSize: 14, fontWeight: '700' },
-  trackHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 28, marginBottom: 8 },
-  trackHeading: { color: '#FFFFFF', fontSize: 20, fontWeight: '700' },
-  trackCount: { color: '#A5A5AA', fontSize: 13 },
-  trackRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 },
-  trackNumber: { width: 22, color: '#A5A5AA', fontSize: 14, textAlign: 'center' },
-  trackInfo: { flex: 1, gap: 4 },
-  trackName: { color: '#F5F5F5', fontSize: 15, fontWeight: '600' },
-  trackArtist: { color: '#A5A5AA', fontSize: 13 },
-  trackDuration: { color: '#A5A5AA', fontSize: 13 },
-  messageBox: { minHeight: 100, justifyContent: 'center', alignItems: 'center' },
-  message: { color: '#A5A5AA', fontSize: 14, textAlign: 'center' },
-  pressed: { opacity: 0.7 },
+  header: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 },
+  headerButton: { width: 42, height: 42, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 15, 15, 0.34)' },
+  headerLabel: { color: 'rgba(255,255,255,0.78)', fontSize: 12, fontWeight: '800', letterSpacing: 1.8 },
+  content: { paddingHorizontal: 22, paddingTop: 16, paddingBottom: 46 },
+  cover: { alignSelf: 'center', borderRadius: 8, backgroundColor: '#202024', elevation: 10 },
+  title: { color: '#FFFFFF', fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.9, marginTop: 24 },
+  artist: { color: '#E7E7E7', fontSize: 17, fontWeight: '700', marginTop: 7 },
+  metadata: { color: '#A4A4A8', fontSize: 13, marginTop: 10 },
+  duration: { color: '#A4A4A8', fontSize: 13, marginTop: 5 },
+  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 22, marginBottom: 24 },
+  secondaryAction: { width: 44, height: 44, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  secondaryActionActive: { backgroundColor: '#B8F22E' },
+  actionSpacer: { flex: 1 },
+  playButton: { width: 58, height: 58, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: '#B8F22E' },
+  trackHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  trackHeading: { color: '#FFFFFF', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
+  trackCount: { color: '#A4A4A8', fontSize: 13 },
+  trackRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 8 },
+  trackNumber: { width: 22, color: '#A4A4A8', fontSize: 14, textAlign: 'center' },
+  trackInfo: { flex: 1, minWidth: 0, gap: 4 },
+  trackName: { color: '#F5F5F5', fontSize: 16, fontWeight: '600' },
+  trackArtist: { color: '#A4A4A8', fontSize: 13 },
+  trackDuration: { color: '#A4A4A8', fontSize: 12, marginRight: 4 },
+  loadingState: { minHeight: 180, justifyContent: 'center', alignItems: 'center', gap: 12 },
+  messageState: { minHeight: 130, alignItems: 'center', justifyContent: 'center', gap: 14 },
+  message: { color: '#A4A4A8', fontSize: 14, textAlign: 'center' },
+  catalogButton: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, height: 42, borderRadius: 23, backgroundColor: '#F4F4F5' },
+  catalogButtonText: { color: '#141414', fontSize: 14, fontWeight: '700' },
+  pressed: { opacity: 0.68 },
 });

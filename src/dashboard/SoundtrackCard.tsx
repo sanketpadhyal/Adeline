@@ -12,21 +12,25 @@ import {
 } from 'react-native';
 import { detectUserCountry } from './geo';
 import { getPersistentCached, setPersistentCached } from '../cache/cacheKeeper';
+import type { FeedAlbum } from './newbieData';
 
 const FALLBACK_COUNTRY = 'us';
 const ROTATE_MS = 9000;
 const TRANSITION_MS = 1200;
 
-type ChartSong = {
+type ChartAlbum = {
+  id?: string;
   name?: string;
   artistName?: string;
   artworkUrl100?: string;
+  url?: string;
 };
 
 type SoundtrackSlide = {
   id: string;
   artworkUrl: string;
   artists: string;
+  album: FeedAlbum;
 };
 
 function shuffle<T>(items: T[]): T[] {
@@ -103,7 +107,7 @@ function SoundtrackCard({
   progress?: Animated.Value;
   refreshKey?: number;
   onSlidesLoaded?: (artworkUrls: string[]) => void;
-  onPress?: () => void;
+  onPress?: (album: FeedAlbum) => void;
 }) {
   const [slides, setSlides] = useState<SoundtrackSlide[]>([]);
   const internalProgress = useRef(new Animated.Value(0)).current;
@@ -119,7 +123,7 @@ function SoundtrackCard({
     async function load() {
       try {
         if (refreshKey === 0) {
-          const cached = await getPersistentCached<SoundtrackSlide[]>('soundtrack-slides');
+          const cached = await getPersistentCached<SoundtrackSlide[]>('soundtrack-albums:v2');
           if (cached && cached.length > 0 && !controller.signal.aborted) {
             currentStep.current = 0;
             progress.setValue(0);
@@ -129,40 +133,46 @@ function SoundtrackCard({
           }
         }
         const country = await detectUserCountry(controller.signal);
-        const fetchFeed = async (target: string, kind: 'songs' | 'albums', limit: number) => {
+        const fetchAlbums = async (target: string, limit: number) => {
           let res = await fetch(
-            `https://rss.marketingtools.apple.com/api/v2/${target}/music/most-played/${limit}/${kind}.json`,
+            `https://rss.marketingtools.apple.com/api/v2/${target}/music/most-played/${limit}/albums.json`,
             { signal: controller.signal },
           );
           if (!res.ok && target !== FALLBACK_COUNTRY) {
             res = await fetch(
-              `https://rss.marketingtools.apple.com/api/v2/${FALLBACK_COUNTRY}/music/most-played/${limit}/${kind}.json`,
+              `https://rss.marketingtools.apple.com/api/v2/${FALLBACK_COUNTRY}/music/most-played/${limit}/albums.json`,
               { signal: controller.signal },
             );
           }
-          if (!res.ok) return [] as ChartSong[];
-          const json: { feed?: { results?: ChartSong[] } } = await res.json();
+          if (!res.ok) return [] as ChartAlbum[];
+          const json: { feed?: { results?: ChartAlbum[] } } = await res.json();
           return json.feed?.results ?? [];
         };
 
-        const [songFeed, albumFeed] = await Promise.all([
-          fetchFeed(country, 'songs', 50),
-          fetchFeed(country, 'albums', 25),
-        ]);
+        const albumFeed = await fetchAlbums(country, 50);
 
         const seenArt = new Set<string>();
-        const seenLead = new Set<string>();
-        const uniqueEntries: { artworkUrl: string; artist: string }[] = [];
+        const uniqueEntries: { artworkUrl: string; artist: string; album: FeedAlbum }[] = [];
 
-        for (const item of shuffle([...songFeed, ...albumFeed])) {
-          if (typeof item.artistName !== 'string' || typeof item.artworkUrl100 !== 'string') continue;
+        for (const item of shuffle(albumFeed)) {
+          if (typeof item.name !== 'string' || typeof item.artistName !== 'string' || typeof item.artworkUrl100 !== 'string') continue;
           const artist = item.artistName.split(',')[0].split('&')[0].trim();
           const art = item.artworkUrl100.replace('100x100bb', '400x400bb');
-          const artistKey = artist.toLowerCase();
-          if (!artist || seenArt.has(art) || seenLead.has(artistKey)) continue;
+          if (!artist || seenArt.has(art)) continue;
           seenArt.add(art);
-          seenLead.add(artistKey);
-          uniqueEntries.push({ artworkUrl: art, artist });
+          const id = item.id ?? `${artist}-${item.name}`;
+          uniqueEntries.push({
+            artworkUrl: art,
+            artist,
+            album: {
+              id: `soundtrack-${id}`,
+              title: item.name,
+              artistName: item.artistName,
+              kindLabel: 'Album',
+              artworkUrl: art,
+              externalUrl: item.url,
+            },
+          });
         }
 
         if (uniqueEntries.length === 0 || controller.signal.aborted) return;
@@ -186,6 +196,7 @@ function SoundtrackCard({
             id: `${i}-${lead.artist}`,
             artworkUrl: lead.artworkUrl,
             artists: formatted,
+            album: lead.album,
           });
         }
 
@@ -198,7 +209,7 @@ function SoundtrackCard({
           currentStep.current = 0;
           progress.setValue(0);
           setSlides(built);
-          void setPersistentCached('soundtrack-slides', built);
+          void setPersistentCached('soundtrack-albums:v2', built);
           onSlidesLoadedRef.current?.(built.map(s => s.artworkUrl));
         }
       } catch {
@@ -375,7 +386,10 @@ function SoundtrackCard({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Play My Soundtrack"
-              onPress={onPress}
+              onPress={() => {
+                const slide = slides[currentStep.current];
+                if (slide) onPress?.(slide.album);
+              }}
               android_ripple={{ color: 'rgba(13, 13, 15, 0.18)', borderless: false, foreground: true }}
               style={[styles.playButton, compact && styles.compactPlayButton]}
             >
