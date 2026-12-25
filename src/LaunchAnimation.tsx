@@ -16,7 +16,7 @@ export default function LaunchAnimation({ onFinish }: { onFinish?: () => void })
   useEffect(() => {
     const fallback = setTimeout(() => {
       finish();
-    }, 1800);
+    }, 1400);
     return () => {
       clearTimeout(fallback);
       if (timer.current !== null) clearTimeout(timer.current);
@@ -29,7 +29,7 @@ export default function LaunchAnimation({ onFinish }: { onFinish?: () => void })
     onFinishRef.current?.();
     Animated.timing(opacity, {
       toValue: 0,
-      duration: 240,
+      duration: 180,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start(() => {
@@ -43,7 +43,7 @@ export default function LaunchAnimation({ onFinish }: { onFinish?: () => void })
     SplashScreen.hide();
     timer.current = setTimeout(() => {
       finish();
-    }, 900);
+    }, 650);
   }
 
   if (!visible) return null;

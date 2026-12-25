@@ -23,6 +23,8 @@ class M3WavyProgressView(context: Context, appContext: AppContext) : ExpoView(co
   private val density = context.resources.displayMetrics.density
   private fun dp(v: Float): Int = (v * density).toInt().coerceAtLeast(1)
 
+  private var hasAnimatedInitialProgress = false
+
   private val indicator = LinearProgressIndicator(context).apply {
     isIndeterminate = false
     max = 1000
@@ -53,7 +55,9 @@ class M3WavyProgressView(context: Context, appContext: AppContext) : ExpoView(co
   fun setProgressValue(value: Double) {
     val clamped = value.coerceIn(0.0, 1.0)
     val target = (clamped * 1000).toInt()
-    indicator.setProgressCompat(target, false)
+    val animateInitialProgress = target > 0 && !hasAnimatedInitialProgress
+    indicator.setProgressCompat(target, animateInitialProgress)
+    if (target > 0) hasAnimatedInitialProgress = true
   }
 
   fun setPlayingValue(playing: Boolean) {
