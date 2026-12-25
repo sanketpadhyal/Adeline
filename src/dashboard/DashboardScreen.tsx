@@ -207,7 +207,6 @@ export default function DashboardScreen({
   const activeMoodName = isCatalogMood(selectedMood) ? moodLabel(selectedMood) : null;
 
   const handleSoundtrackPlay = useCallback((album: FeedAlbum) => {
-    setAutoplayAlbumId(album.id);
     setActiveAlbum(album);
   }, []);
 
