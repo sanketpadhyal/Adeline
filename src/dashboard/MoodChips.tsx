@@ -9,7 +9,6 @@ import {
 
 export type MoodId =
   | 'newbie'
-  | 'podcasts'
   | 'workout'
   | 'feel_good'
   | 'romance'
@@ -26,7 +25,6 @@ type MoodItem = {
 const NEWBIE_CHIP: MoodItem = { id: 'newbie', label: 'Newbie' };
 
 const MOODS: MoodItem[] = [
-  { id: 'podcasts', label: 'Podcasts' },
   { id: 'workout', label: 'Workout' },
   { id: 'feel_good', label: 'Feel good' },
   { id: 'romance', label: 'Romance' },
