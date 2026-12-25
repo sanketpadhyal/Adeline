@@ -5,16 +5,20 @@ import { Animated, Easing, Modal, PanResponder, Pressable, StyleSheet, Text, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { panels, type PanelName } from './config';
 
-type Props = { name: PanelName; onClose: () => void; onConfirm?: () => void; diagnostic?: string };
+type UniversalProps = {
+  visible?: boolean;
+  onClose: () => void;
+  children: React.ReactNode;
+};
 
-export default function AlertPanel({ name, onClose, onConfirm, diagnostic }: Props) {
+export function UniversalPanel({ visible = true, onClose, children }: UniversalProps) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const compact = height < 720;
   const [offset] = useState(() => new Animated.Value(height));
-  const { title, message } = panels[name];
 
   function open() {
+    offset.setValue(height);
     Animated.spring(offset, {
       toValue: 0,
       speed: 18,
@@ -45,7 +49,7 @@ export default function AlertPanel({ name, onClose, onConfirm, diagnostic }: Pro
   });
 
   return (
-    <Modal transparent statusBarTranslucent navigationBarTranslucent onShow={open} onRequestClose={close}>
+    <Modal visible={visible} transparent statusBarTranslucent navigationBarTranslucent onShow={open} onRequestClose={close}>
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <Pressable accessible={false} style={styles.scrim} onPress={close} />
         <Animated.View
@@ -57,39 +61,53 @@ export default function AlertPanel({ name, onClose, onConfirm, diagnostic }: Pro
             <View style={styles.handle} />
           </View>
           <View style={{ paddingBottom: Math.max(insets.bottom + (compact ? 12 : 18), compact ? 20 : 32) }}>
-            <Text accessibilityRole="alert" style={[styles.title, compact && styles.compactTitle]}>{title}</Text>
-            {name === 'guestConfirmation' ? (
-              <View accessibilityElementsHidden style={[styles.guestIllustration, { height: Math.min(174, height * (compact ? 0.19 : 0.22)) }]}>
-                <View style={[styles.device, compact && styles.compactDevice]}>
-                  <View style={styles.deviceHeader}><View style={styles.deviceDot} /><View style={styles.deviceLine} /></View>
-                  <View style={styles.deviceCard}>
-                    <MaterialIcons name="headphones" size={compact ? 32 : 38} color="#B8F22E" />
-                    <View style={styles.cardLines}><View style={styles.cardLine} /><View style={[styles.cardLine, styles.shortCardLine]} /></View>
-                  </View>
-                  <View style={styles.deviceFooter}><MaterialIcons name="download-done" size={compact ? 20 : 24} color="#B8F22E" /><Text style={styles.localText}>ON DEVICE</Text></View>
-                </View>
-                <View style={[styles.localBadge, compact && styles.compactLocalBadge]}><MaterialIcons name="cloud-off" size={compact ? 22 : 27} color="#131313" /></View>
-              </View>
-            ) : (
-              <Image
-                source={require('../../assets/sign-in-illustration.png')}
-                contentFit="contain"
-                accessible={false}
-                style={{ width: '100%', height: Math.min(190, height * (compact ? 0.20 : 0.24)) }}
-              />
-            )}
-            <Text style={[styles.message, compact && styles.compactMessage]}>{message}</Text>
-            {__DEV__ && diagnostic ? <Text selectable style={[styles.message, compact && styles.compactMessage]}>{diagnostic}</Text> : null}
-            <Pressable accessibilityRole="button" onPress={onConfirm ? () => { close(); onConfirm(); } : close} style={[styles.button, compact && styles.compactButton]}>
-              <Text style={styles.label}>{name === 'guestConfirmation' ? panels.guestConfirmation.confirmLabel : 'OK'}</Text>
-            </Pressable>
-            {onConfirm && <Pressable accessibilityRole="button" onPress={close} style={[styles.cancel, compact && styles.compactCancel]}>
-              <Text style={styles.cancelLabel}>Cancel</Text>
-            </Pressable>}
+            {children}
           </View>
         </Animated.View>
       </View>
     </Modal>
+  );
+}
+
+type Props = { name: PanelName; onClose: () => void; onConfirm?: () => void; diagnostic?: string };
+
+export default function AlertPanel({ name, onClose, onConfirm, diagnostic }: Props) {
+  const { height } = useWindowDimensions();
+  const compact = height < 720;
+  const { title, message } = panels[name];
+
+  return (
+    <UniversalPanel onClose={onClose}>
+      <Text accessibilityRole="alert" style={[styles.title, compact && styles.compactTitle]}>{title}</Text>
+      {name === 'guestConfirmation' ? (
+        <View accessibilityElementsHidden style={[styles.guestIllustration, { height: Math.min(174, height * (compact ? 0.19 : 0.22)) }]}>
+          <View style={[styles.device, compact && styles.compactDevice]}>
+            <View style={styles.deviceHeader}><View style={styles.deviceDot} /><View style={styles.deviceLine} /></View>
+            <View style={styles.deviceCard}>
+              <MaterialIcons name="headphones" size={compact ? 32 : 38} color="#B8F22E" />
+              <View style={styles.cardLines}><View style={styles.cardLine} /><View style={[styles.cardLine, styles.shortCardLine]} /></View>
+            </View>
+            <View style={styles.deviceFooter}><MaterialIcons name="download-done" size={compact ? 20 : 24} color="#B8F22E" /><Text style={styles.localText}>ON DEVICE</Text></View>
+          </View>
+          <View style={[styles.localBadge, compact && styles.compactLocalBadge]}><MaterialIcons name="cloud-off" size={compact ? 22 : 27} color="#131313" /></View>
+        </View>
+      ) : (
+        <Image
+          source={require('../../assets/sign-in-illustration.png')}
+          contentFit="contain"
+          accessible={false}
+          style={{ width: '100%', height: Math.min(190, height * (compact ? 0.20 : 0.24)) }}
+        />
+      )}
+      <Text style={[styles.message, compact && styles.compactMessage]}>{message}</Text>
+      {__DEV__ && diagnostic ? <Text selectable style={[styles.message, compact && styles.compactMessage]}>{diagnostic}</Text> : null}
+      <Pressable accessibilityRole="button" onPress={onConfirm ? () => { onClose(); onConfirm(); } : onClose} style={[styles.button, compact && styles.compactButton]}>
+        <Text style={styles.label}>{name === 'guestConfirmation' ? panels.guestConfirmation.confirmLabel : 'OK'}</Text>
+      </Pressable>
+      {onConfirm && <Pressable accessibilityRole="button" onPress={onClose} style={[styles.cancel, compact && styles.compactCancel]}>
+        <Text style={styles.cancelLabel}>Cancel</Text>
+      </Pressable>}
+    </UniversalPanel>
   );
 }
 

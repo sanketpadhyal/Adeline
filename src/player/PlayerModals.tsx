@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { memo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { UniversalPanel } from '../panel/AlertPanel';
 import type { LyricsData } from '../youtube/playerExtras';
 import type { ExtraTrackItem } from './PlayerExtraSections';
 
@@ -167,95 +168,86 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
   onOpenQueue: () => void;
   onSetSleepTimer: (minutes: number | null) => void;
 }) {
-  const insets = useSafeAreaInsets();
   const [showSleepPicker, setShowSleepPicker] = useState(false);
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <Pressable style={styles.sheetBackdrop} onPress={onClose}>
-        <Pressable
-          style={[styles.bottomSheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
-          onPress={() => undefined}
-        >
-          <View style={styles.handleBar} />
-          <View style={styles.sheetTrackHeader}>
-            <Image source={{ uri: track.artworkUrl }} contentFit="cover" style={styles.sheetThumb} />
-            <View style={styles.sheetTrackMeta}>
-              <Text numberOfLines={1} style={styles.sheetTrackTitle}>{track.title}</Text>
-              <Text numberOfLines={1} style={styles.sheetTrackArtist}>{track.artistName}</Text>
-            </View>
-          </View>
+    <UniversalPanel visible={visible} onClose={onClose}>
+      <View style={styles.sheetTrackHeader}>
+        <Image source={{ uri: track.artworkUrl }} contentFit="cover" style={styles.sheetThumb} />
+        <View style={styles.sheetTrackMeta}>
+          <Text numberOfLines={1} style={styles.sheetTrackTitle}>{track.title}</Text>
+          <Text numberOfLines={1} style={styles.sheetTrackArtist}>{track.artistName}</Text>
+        </View>
+      </View>
 
-          <View style={styles.sheetDivider} />
+      <View style={styles.sheetDivider} />
 
-          <ScrollView showsVerticalScrollIndicator={false} style={styles.sheetScroll}>
-            <Pressable style={styles.menuRow} onPress={() => { onClose(); onShare(); }}>
-              <Ionicons name="share-social-outline" size={22} color="#E4E4E7" />
-              <Text style={styles.menuLabel}>Share</Text>
-            </Pressable>
-
-            <Pressable style={styles.menuRow} onPress={() => { onClose(); onOpenLyrics(); }}>
-              <MaterialIcons name="lyrics" size={22} color="#E4E4E7" />
-              <Text style={styles.menuLabel}>Lyrics</Text>
-            </Pressable>
-
-            <Pressable style={styles.menuRow} onPress={() => { onToggleLike(); onClose(); }}>
-              <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? '#B8F22E' : '#E4E4E7'} />
-              <Text style={styles.menuLabel}>{liked ? 'Remove from Liked songs' : 'Add to Liked songs'}</Text>
-            </Pressable>
-
-            <Pressable style={styles.menuRow} onPress={() => { onToggleDownload(); onClose(); }}>
-              <MaterialIcons name={downloaded ? 'download-done' : 'download'} size={22} color={downloaded ? '#B8F22E' : '#E4E4E7'} />
-              <Text style={styles.menuLabel}>{downloaded ? 'Downloaded' : 'Download'}</Text>
-            </Pressable>
-
-            <Pressable style={styles.menuRow} onPress={() => { onClose(); onOpenQueue(); }}>
-              <Ionicons name="list" size={22} color="#E4E4E7" />
-              <Text style={styles.menuLabel}>Go to Queue</Text>
-            </Pressable>
-
-            <Pressable style={styles.menuRow} onPress={() => setShowSleepPicker(prev => !prev)}>
-              <Ionicons name="moon-outline" size={22} color={sleepMinutes ? '#B8F22E' : '#E4E4E7'} />
-              <Text style={styles.menuLabel}>
-                {sleepMinutes ? `Sleep timer (${sleepMinutes} min)` : 'Sleep timer'}
-              </Text>
-            </Pressable>
-
-            {showSleepPicker && (
-              <View style={styles.sleepChipsRow}>
-                {[15, 30, 45, 60].map(mins => (
-                  <Pressable
-                    key={mins}
-                    onPress={() => {
-                      onSetSleepTimer(mins);
-                      setShowSleepPicker(false);
-                      onClose();
-                    }}
-                    style={[styles.sleepChip, sleepMinutes === mins && styles.sleepChipActive]}
-                  >
-                    <Text style={[styles.sleepChipText, sleepMinutes === mins && styles.sleepChipTextActive]}>
-                      {mins}m
-                    </Text>
-                  </Pressable>
-                ))}
-                {sleepMinutes !== null && (
-                  <Pressable
-                    onPress={() => {
-                      onSetSleepTimer(null);
-                      setShowSleepPicker(false);
-                      onClose();
-                    }}
-                    style={styles.sleepChip}
-                  >
-                    <Text style={styles.sleepChipText}>Off</Text>
-                  </Pressable>
-                )}
-              </View>
-            )}
-          </ScrollView>
+      <ScrollView showsVerticalScrollIndicator={false} style={styles.sheetScroll}>
+        <Pressable style={styles.menuRow} onPress={() => { onClose(); onShare(); }}>
+          <Ionicons name="share-social-outline" size={22} color="#E4E4E7" />
+          <Text style={styles.menuLabel}>Share</Text>
         </Pressable>
-      </Pressable>
-    </Modal>
+
+        <Pressable style={styles.menuRow} onPress={() => { onClose(); onOpenLyrics(); }}>
+          <MaterialIcons name="lyrics" size={22} color="#E4E4E7" />
+          <Text style={styles.menuLabel}>Lyrics</Text>
+        </Pressable>
+
+        <Pressable style={styles.menuRow} onPress={() => { onToggleLike(); onClose(); }}>
+          <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? '#B8F22E' : '#E4E4E7'} />
+          <Text style={styles.menuLabel}>{liked ? 'Remove from Liked songs' : 'Add to Liked songs'}</Text>
+        </Pressable>
+
+        <Pressable style={styles.menuRow} onPress={() => { onToggleDownload(); onClose(); }}>
+          <MaterialIcons name={downloaded ? 'download-done' : 'download'} size={22} color={downloaded ? '#B8F22E' : '#E4E4E7'} />
+          <Text style={styles.menuLabel}>{downloaded ? 'Downloaded' : 'Download'}</Text>
+        </Pressable>
+
+        <Pressable style={styles.menuRow} onPress={() => { onClose(); onOpenQueue(); }}>
+          <Ionicons name="list" size={22} color="#E4E4E7" />
+          <Text style={styles.menuLabel}>Go to Queue</Text>
+        </Pressable>
+
+        <Pressable style={styles.menuRow} onPress={() => setShowSleepPicker(prev => !prev)}>
+          <Ionicons name="moon-outline" size={22} color={sleepMinutes ? '#B8F22E' : '#E4E4E7'} />
+          <Text style={styles.menuLabel}>
+            {sleepMinutes ? `Sleep timer (${sleepMinutes} min)` : 'Sleep timer'}
+          </Text>
+        </Pressable>
+
+        {showSleepPicker && (
+          <View style={styles.sleepChipsRow}>
+            {[15, 30, 45, 60].map(mins => (
+              <Pressable
+                key={mins}
+                onPress={() => {
+                  onSetSleepTimer(mins);
+                  setShowSleepPicker(false);
+                  onClose();
+                }}
+                style={[styles.sleepChip, sleepMinutes === mins && styles.sleepChipActive]}
+              >
+                <Text style={[styles.sleepChipText, sleepMinutes === mins && styles.sleepChipTextActive]}>
+                  {mins}m
+                </Text>
+              </Pressable>
+            ))}
+            {sleepMinutes !== null && (
+              <Pressable
+                onPress={() => {
+                  onSetSleepTimer(null);
+                  setShowSleepPicker(false);
+                  onClose();
+                }}
+                style={styles.sleepChip}
+              >
+                <Text style={styles.sleepChipText}>Off</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+      </ScrollView>
+    </UniversalPanel>
   );
 });
 
