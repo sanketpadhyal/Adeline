@@ -3,6 +3,8 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
+  Easing,
   Linking,
   Pressable,
   ScrollView,
@@ -104,13 +106,28 @@ export default function AlbumDetailScreen({
   autoplayFirstTrack?: boolean;
   onAutoplayHandled?: () => void;
 }) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const [tracks, setTracks] = useState<AlbumTrack[]>([]);
   const [loading, setLoading] = useState(false);
   const [saved, setSaved] = useState(false);
   const didAutoplayRef = useRef<string | null>(null);
+  const slideAnim = useRef(new Animated.Value(0)).current;
   const coverSize = Math.min(width - 76, 320);
   const totalDuration = useMemo(() => tracks.reduce((sum, track) => sum + track.durationMs, 0), [tracks]);
+
+  useEffect(() => {
+    if (!album) {
+      slideAnim.setValue(0);
+      return;
+    }
+    slideAnim.setValue(0);
+    Animated.timing(slideAnim, {
+      toValue: 1,
+      duration: 360,
+      easing: Easing.bezier(0.05, 0.7, 0.1, 1),
+      useNativeDriver: true,
+    }).start();
+  }, [album, slideAnim]);
 
   useEffect(() => {
     if (!album) return;
@@ -155,7 +172,23 @@ export default function AlbumDetailScreen({
   if (!album) return null;
 
   return (
-    <View style={[StyleSheet.absoluteFill, styles.screen]}>
+    <Animated.View
+      style={[
+        StyleSheet.absoluteFill,
+        styles.screen,
+        {
+          opacity: slideAnim.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 1, 1] }),
+          transform: [
+            {
+              translateY: slideAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [Math.min(height * 0.45, 320), 0],
+              }),
+            },
+          ],
+        },
+      ]}
+    >
           <Image
             source={{ uri: album.artworkUrl }}
             contentFit="cover"
@@ -252,7 +285,7 @@ export default function AlbumDetailScreen({
               )}
             </ScrollView>
           </SafeAreaView>
-    </View>
+    </Animated.View>
   );
 }
 
