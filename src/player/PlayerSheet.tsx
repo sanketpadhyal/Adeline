@@ -1276,7 +1276,7 @@ const styles = StyleSheet.create({
   },
   miniProgressWrap: {
     position: 'absolute',
-    top: -3,
+    top: 1,
     left: 0,
     right: 0,
     zIndex: 2,
@@ -1287,7 +1287,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingLeft: 14,
     paddingRight: 10,
-    paddingTop: 2,
+    paddingTop: 6,
     gap: 12,
   },
   miniArtWrap: {
