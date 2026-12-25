@@ -784,25 +784,30 @@ export default function DashboardScreen({
         />
       </Animated.View>
       {ready && activeTrack && (
-        <PlayerSheet
-          track={activeTrack}
-          bottomInsetOffset={(compact ? 54 : 58) + Math.max(insets.bottom, 10)}
-          onChangeTrack={setActiveTrack}
-          onPlayingChange={setIsTrackPlaying}
-          onBufferingChange={setIsTrackBusy}
-          onOpenAlbum={() => {
-            setActiveAlbum(
-              playingAlbum ?? {
-                id: activeTrack.id,
-                title: activeTrack.title,
-                artistName: activeTrack.artistName,
-                artworkUrl: activeTrack.artworkUrl,
-                kindLabel: 'Album',
-                externalUrl: '',
-              },
-            );
-          }}
-        />
+        <Animated.View
+          pointerEvents="box-none"
+          style={[StyleSheet.absoluteFill, { transform: [{ translateY: keyboardLift }] }]}
+        >
+          <PlayerSheet
+            track={activeTrack}
+            bottomInsetOffset={(compact ? 54 : 58) + Math.max(insets.bottom, 10)}
+            onChangeTrack={setActiveTrack}
+            onPlayingChange={setIsTrackPlaying}
+            onBufferingChange={setIsTrackBusy}
+            onOpenAlbum={() => {
+              setActiveAlbum(
+                playingAlbum ?? {
+                  id: activeTrack.id,
+                  title: activeTrack.title,
+                  artistName: activeTrack.artistName,
+                  artworkUrl: activeTrack.artworkUrl,
+                  kindLabel: 'Album',
+                  externalUrl: '',
+                },
+              );
+            }}
+          />
+        </Animated.View>
       )}
       {panel && <AlertPanel name={panel} onClose={() => setPanel(null)} />}
     </View>
