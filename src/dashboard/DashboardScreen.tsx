@@ -376,12 +376,12 @@ export default function DashboardScreen({
               {activeTab !== 'home' && (
                 <View style={styles.emptyTab}>
                   <Text style={styles.emptyTabTitle}>
-                    {activeTab === 'explore'
-                      ? 'Explore'
-                      : activeTab === 'liked'
-                        ? 'Liked'
-                        : activeTab === 'library'
-                          ? 'Library'
+                    {activeTab === 'search'
+                      ? 'Search'
+                      : activeTab === 'explore'
+                        ? 'Explore'
+                        : activeTab === 'liked'
+                          ? 'Liked'
                           : 'Downloads'}
                   </Text>
                 </View>

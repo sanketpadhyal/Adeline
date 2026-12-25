@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-export type NavTab = 'home' | 'explore' | 'liked' | 'library' | 'downloads';
+export type NavTab = 'home' | 'search' | 'explore' | 'liked' | 'downloads';
 
 type TabConfig = {
   id: NavTab;
@@ -26,9 +26,9 @@ type TabConfig = {
 
 const TABS: TabConfig[] = [
   { id: 'home', label: 'Home', labelWidth: 50, activeIcon: 'home', inactiveIcon: 'home-outline' },
+  { id: 'search', label: 'Search', labelWidth: 56, activeIcon: 'search', inactiveIcon: 'search-outline' },
   { id: 'explore', label: 'Explore', labelWidth: 58, activeIcon: 'compass', inactiveIcon: 'compass-outline' },
   { id: 'liked', label: 'Liked', labelWidth: 46, activeIcon: 'heart', inactiveIcon: 'heart-outline' },
-  { id: 'library', label: 'Library', labelWidth: 54, activeIcon: 'albums', inactiveIcon: 'albums-outline' },
   { id: 'downloads', label: 'Downloads', labelWidth: 80, activeIcon: 'arrow-down-circle', inactiveIcon: 'arrow-down-circle-outline' },
 ];
 
