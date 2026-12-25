@@ -2,7 +2,7 @@ import { BlurTargetView, BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Linking, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Keyboard, Linking, Platform, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
 import AmbientBackground from './AmbientBackground';
@@ -68,6 +68,32 @@ export default function DashboardScreen({
   const [isTrackPlaying, setIsTrackPlaying] = useState(false);
   const [isTrackBusy, setIsTrackBusy] = useState(false);
   const tabChipsAnim = useRef(new Animated.Value(1)).current;
+  const keyboardLift = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, e => {
+      Animated.timing(keyboardLift, {
+        toValue: -e.endCoordinates.height,
+        duration: 220,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      Animated.timing(keyboardLift, {
+        toValue: 0,
+        duration: 200,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [keyboardLift]);
 
   useEffect(() => {
     if (activeTab !== 'home') return;
@@ -744,7 +770,10 @@ export default function DashboardScreen({
           right: 0,
           bottom: 0,
           opacity: navProgress,
-          transform: [{ translateY: navProgress.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) }],
+          transform: [
+            { translateY: navProgress.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) },
+            { translateY: keyboardLift },
+          ],
         }}
       >
         <BottomNavbar
