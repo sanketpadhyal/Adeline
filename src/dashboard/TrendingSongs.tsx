@@ -9,7 +9,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { getCached, setCached } from '../cache/cacheKeeper';
+import { getCached, getPersistentCached, setPersistentCached } from '../cache/cacheKeeper';
 import { detectUserCountry } from './geo';
 
 const FALLBACK_COUNTRY = 'us';
@@ -119,6 +119,13 @@ function TrendingSongs({
 
     async function load() {
       try {
+        if (refreshKey === 0) {
+          const cached = await getPersistentCached<TrendingSong[]>('trending-songs');
+          if (cached && !controller.signal.aborted) {
+            setSongs(cached);
+            return;
+          }
+        }
         const country = await detectUserCountry(controller.signal);
 
         let res = await fetch(
@@ -150,7 +157,7 @@ function TrendingSongs({
           }));
 
         if (!controller.signal.aborted && parsed.length > 0) {
-          setCached('trending-songs', parsed);
+          void setPersistentCached('trending-songs', parsed);
           setSongs(parsed);
         }
       } catch {

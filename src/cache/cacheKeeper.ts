@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 type CacheEntry<T> = {
   value: T;
   createdAt: number;
@@ -58,4 +60,31 @@ export function invalidateCache(prefix?: string): void {
 
 export function getCacheStats(): { entries: number; maxEntries: number } {
   return { entries: store.size, maxEntries: MAX_ENTRIES };
+}
+
+export async function getPersistentCached<T>(key: string, maxAgeMs = 24 * 60 * 60 * 1000): Promise<T | null> {
+  const memoryValue = getCached<T>(key);
+  if (memoryValue) return memoryValue;
+  try {
+    const raw = await AsyncStorage.getItem(`@adeline/feed-cache:${key}`);
+    if (!raw) return null;
+    const entry = JSON.parse(raw) as { value?: T; createdAt?: number };
+    if (entry.createdAt === undefined || Date.now() - entry.createdAt > maxAgeMs || entry.value === undefined) {
+      await AsyncStorage.removeItem(`@adeline/feed-cache:${key}`);
+      return null;
+    }
+    setCached(key, entry.value, maxAgeMs - (Date.now() - entry.createdAt));
+    return entry.value;
+  } catch {
+    return null;
+  }
+}
+
+export async function setPersistentCached<T>(key: string, value: T, ttlMs = 24 * 60 * 60 * 1000): Promise<void> {
+  setCached(key, value, ttlMs);
+  try {
+    await AsyncStorage.setItem(`@adeline/feed-cache:${key}`, JSON.stringify({ value, createdAt: Date.now() }));
+  } catch {
+    return;
+  }
 }

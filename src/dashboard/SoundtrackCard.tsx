@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { detectUserCountry } from './geo';
+import { getPersistentCached, setPersistentCached } from '../cache/cacheKeeper';
 
 const FALLBACK_COUNTRY = 'us';
 const ROTATE_MS = 9000;
@@ -117,6 +118,16 @@ function SoundtrackCard({
 
     async function load() {
       try {
+        if (refreshKey === 0) {
+          const cached = await getPersistentCached<SoundtrackSlide[]>('soundtrack-slides');
+          if (cached && cached.length > 0 && !controller.signal.aborted) {
+            currentStep.current = 0;
+            progress.setValue(0);
+            setSlides(cached);
+            onSlidesLoadedRef.current?.(cached.map(slide => slide.artworkUrl));
+            return;
+          }
+        }
         const country = await detectUserCountry(controller.signal);
         const fetchFeed = async (target: string, kind: 'songs' | 'albums', limit: number) => {
           let res = await fetch(
@@ -187,6 +198,7 @@ function SoundtrackCard({
           currentStep.current = 0;
           progress.setValue(0);
           setSlides(built);
+          void setPersistentCached('soundtrack-slides', built);
           onSlidesLoadedRef.current?.(built.map(s => s.artworkUrl));
         }
       } catch {

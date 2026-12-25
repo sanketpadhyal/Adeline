@@ -1,4 +1,4 @@
-import { getCached, setCached } from '../cache/cacheKeeper';
+import { getPersistentCached, setPersistentCached } from '../cache/cacheKeeper';
 import { detectUserCountry } from './geo';
 import { fetchInnertubeBrowse } from './innertube';
 
@@ -201,7 +201,7 @@ export async function loadMoodFeed(
 ): Promise<MoodFeedData> {
   const country = await detectUserCountry(signal);
   const cacheKey = `mood-feed:${country}:${mood}`;
-  const cached = getCached<MoodFeedData>(cacheKey);
+  const cached = await getPersistentCached<MoodFeedData>(cacheKey);
   if (cached) return cached;
 
   const term = MOOD_SEARCH_TERMS[mood];
@@ -232,7 +232,7 @@ export async function loadMoodFeed(
   }
 
   const result = { songs, albums, artists };
-  setCached(cacheKey, result, 10 * 60 * 1000);
+  await setPersistentCached(cacheKey, result);
   return result;
 }
 
@@ -243,7 +243,7 @@ export async function loadNewbieFeed(
   const country = await detectUserCountry(signal);
   const feedKey = `newbie-feed:${country}`;
   if (!forceRefresh) {
-    const cached = getCached<NewbieFeedData>(feedKey);
+    const cached = await getPersistentCached<NewbieFeedData>(feedKey);
     if (cached) return cached;
   }
   const globalCountry = country === 'us' ? 'gb' : 'us';
@@ -278,7 +278,7 @@ export async function loadNewbieFeed(
       freshAlbums: ytNewAlbums.slice(0, 12),
       classics: shuffle(ytNewVideos).slice(0, 16),
     };
-    setCached(feedKey, result, 10 * 60 * 1000);
+    await setPersistentCached(feedKey, result);
     return result;
   }
 
@@ -338,7 +338,7 @@ export async function loadNewbieFeed(
       };
     });
 
-  return {
+  const result: NewbieFeedData = {
     quickPicks: quickPicks.slice(0, 16),
     topArtists,
     globalHits: toFeedSongs(globalSongs, 'global').slice(0, 16),
@@ -347,4 +347,6 @@ export async function loadNewbieFeed(
     freshAlbums: freshAlbums.slice(0, 10),
     classics: itunesToFeedSongs(classicSongs, 'classic').slice(0, 16),
   };
+  await setPersistentCached(feedKey, result);
+  return result;
 }
