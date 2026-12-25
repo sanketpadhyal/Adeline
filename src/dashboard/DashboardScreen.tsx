@@ -24,6 +24,7 @@ import PlayerSheet, { type TrackItem } from '../player/PlayerSheet';
 import AlbumDetailScreen from './AlbumDetailScreen';
 import SearchScreen from './SearchScreen';
 import { loadPlaybackState } from '../player/playbackPersistence';
+import { useAppBackHandler } from '../navigation/backHandler';
 
 type CatalogMoodId = Exclude<MoodId, 'newbie'>;
 
@@ -53,6 +54,7 @@ export default function DashboardScreen({
   const topBlurEnd = topBarHeight / topScrimHeight;
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
+  const tabHistoryRef = useRef<NavTab[]>(['home']);
   const isNewbie = true;
   const [selectedMood, setSelectedMood] = useState<MoodId | null>(isNewbie ? 'newbie' : null);
   const [soundtrackArtUrls, setSoundtrackArtUrls] = useState<string[]>([]);
@@ -240,6 +242,32 @@ export default function DashboardScreen({
       },
     ],
   };
+
+  const handleTabSelect = useCallback((nextTab: NavTab) => {
+    setActiveTab(prev => {
+      if (prev === nextTab) return prev;
+      const history = tabHistoryRef.current;
+      if (nextTab === 'home') {
+        tabHistoryRef.current = ['home'];
+      } else {
+        tabHistoryRef.current = [...history.filter(t => t !== nextTab), nextTab];
+      }
+      return nextTab;
+    });
+  }, []);
+
+  useAppBackHandler(activeTab !== 'home', () => {
+    const history = tabHistoryRef.current;
+    if (history.length > 1) {
+      history.pop();
+      setActiveTab(history[history.length - 1] ?? 'home');
+    } else {
+      setActiveTab('home');
+    }
+  });
+
+  useAppBackHandler(Boolean(activeAlbum), () => setActiveAlbum(null));
+  useAppBackHandler(Boolean(panel), () => setPanel(null));
 
   const pinnedTranslateY = scrollY.interpolate({
     inputRange: [0, headerHeight],
@@ -653,7 +681,7 @@ export default function DashboardScreen({
       >
         <BottomNavbar
           activeTab={activeTab}
-          onSelect={setActiveTab}
+          onSelect={handleTabSelect}
           onHomeDoubleTap={handleHomeDoubleTap}
           blurTarget={blurTargetRef}
         />

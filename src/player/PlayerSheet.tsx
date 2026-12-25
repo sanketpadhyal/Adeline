@@ -21,6 +21,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, IconButton } from 'react-native-paper';
 import { type ArtworkPalette, getArtworkPalette, M3LoadingIndicator } from '../../modules/m3-wavy-progress';
+import { useAppBackHandler } from '../navigation/backHandler';
 import { getProxiedStreamUrl } from '../../modules/stream-proxy';
 import { fetchSongLyrics, fetchSyncedLyricsLrc, type LyricsData } from '../youtube/playerExtras';
 import { fetchUpNextQueue, searchYouTubeMusicSongs } from '../youtube/queue';
@@ -419,6 +420,9 @@ function PlayerSheet({
       skip(1);
     }
   }, [status.didJustFinish, repeat]);
+
+  useAppBackHandler(expanded, closeSheet);
+  useAppBackHandler(expanded && lyricsInline, () => setLyricsInline(false));
 
   useEffect(() => {
     if (status.playbackState === 'error' && recoveryAttemptsRef.current < 2) {
