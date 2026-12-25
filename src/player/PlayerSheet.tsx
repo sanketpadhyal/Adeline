@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
 import { type ComponentRef, memo, useEffect, useRef, useState } from 'react';
@@ -644,6 +645,19 @@ function PlayerSheet({
             </Pressable>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={downloaded ? 'Downloaded' : 'Download song'}
+              onPress={() => setDownloaded(prev => !prev)}
+              android_ripple={{ color: 'rgba(184,242,46,0.2)', borderless: false, foreground: true }}
+              style={styles.tonalPillMid}
+            >
+              <MaterialIcons
+                name={downloaded ? 'download-done' : 'download'}
+                size={20}
+                color={downloaded ? '#B8F22E' : '#FFFFFF'}
+              />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
               accessibilityLabel="Like song"
               onPress={() => setLiked(prev => !prev)}
               android_ripple={{ color: 'rgba(184,242,46,0.2)', borderless: false, foreground: true }}
@@ -998,6 +1012,15 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 20,
     borderTopRightRadius: 8,
     borderBottomRightRadius: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  tonalPillMid: {
+    width: 44,
+    height: 40,
+    borderRadius: 8,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
