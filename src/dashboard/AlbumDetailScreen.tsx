@@ -229,19 +229,6 @@ export default function AlbumDetailScreen({
           />
           <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
             <View style={styles.headerWrap}>
-              <Animated.View
-                pointerEvents="none"
-                style={[StyleSheet.absoluteFill, styles.headerBg, { opacity: headerFade }]}
-              >
-                <Image
-                  source={{ uri: active.artworkUrl }}
-                  contentFit="cover"
-                  cachePolicy="memory-disk"
-                  blurRadius={24}
-                  style={StyleSheet.absoluteFill}
-                />
-                <View style={styles.headerScrim} />
-              </Animated.View>
               <View style={styles.header}>
                 <Pressable accessibilityRole="button" accessibilityLabel="Back to music" onPress={onClose} hitSlop={12} style={styles.headerButton}>
                   <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
