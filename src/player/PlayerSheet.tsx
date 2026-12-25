@@ -855,43 +855,6 @@ function PlayerSheet({
           </View>
 
           <View style={styles.bottomBar}>
-            <View style={styles.bottomGroup}>
-              <Pressable
-                onPress={() => setQueueOpen(true)}
-                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
-                style={[styles.bottomBtn, styles.bottomBtnLeft, queueOpen && styles.bottomBtnActive]}
-              >
-                <MaterialIcons name="queue-music" size={21} color={queueOpen ? '#141418' : '#E4E4E7'} />
-              </Pressable>
-              <Pressable
-                onPress={() => setSleepModalOpen(true)}
-                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
-                style={[styles.bottomBtn, Boolean(sleepMinutes) && styles.bottomBtnActive]}
-              >
-                <MaterialIcons name="bedtime" size={19} color={sleepMinutes ? '#141418' : '#E4E4E7'} />
-              </Pressable>
-              <Pressable
-                onPress={() => setShuffle(prev => !prev)}
-                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
-                style={[styles.bottomBtn, shuffle && styles.bottomBtnActive]}
-              >
-                <MaterialIcons name="shuffle" size={20} color={shuffle ? '#141418' : '#E4E4E7'} />
-              </Pressable>
-              <Pressable
-                onPress={() => setLyricsInline(prev => !prev)}
-                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
-                style={[styles.bottomBtn, lyricsInline && styles.bottomBtnActive]}
-              >
-                <MaterialIcons name="lyrics" size={19} color={lyricsInline ? '#141418' : '#E4E4E7'} />
-              </Pressable>
-              <Pressable
-                onPress={() => setRepeat(prev => !prev)}
-                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
-                style={[styles.bottomBtn, styles.bottomBtnRight, repeat && styles.bottomBtnActive]}
-              >
-                <MaterialIcons name={repeat ? 'repeat-one' : 'repeat'} size={20} color={repeat ? '#141418' : '#E4E4E7'} />
-              </Pressable>
-            </View>
             <Pressable
               onPress={() => setOptionsOpen(true)}
               android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
@@ -1182,35 +1145,8 @@ const styles = StyleSheet.create({
   bottomBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
+    justifyContent: 'flex-end',
     marginTop: 6,
-  },
-  bottomGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  bottomBtn: {
-    width: 44,
-    height: 40,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  bottomBtnLeft: {
-    borderTopLeftRadius: 20,
-    borderBottomLeftRadius: 20,
-  },
-  bottomBtnRight: {
-    borderTopRightRadius: 20,
-    borderBottomRightRadius: 20,
-  },
-  bottomBtnActive: {
-    backgroundColor: '#A1A1AA',
-    borderRadius: 20,
   },
   inlineLyricsWrap: {
     flex: 1,
