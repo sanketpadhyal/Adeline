@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useRef, useState } from 'react';
 import {
   Animated,
@@ -17,7 +18,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
+import { type ArtworkPalette, getArtworkPalette, M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 import { getProxiedStreamUrl } from '../../modules/stream-proxy';
 import { fetchSongLyrics, type LyricsData } from '../youtube/playerExtras';
 import { fetchUpNextQueue, searchYouTubeMusicSongs } from '../youtube/queue';
@@ -93,6 +94,11 @@ function PlayerSheet({
   const [queueOpen, setQueueOpen] = useState(false);
   const [sleepModalOpen, setSleepModalOpen] = useState(false);
   const [sleepMinutes, setSleepMinutes] = useState<number | null>(null);
+  const [palette, setPalette] = useState<ArtworkPalette>({
+    accent: '#FFFFFF',
+    onAccent: '#0A0A0A',
+    tonal: 'rgba(255, 255, 255, 0.1)',
+  });
   const sleepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const trackBarWidthRef = useRef(width - 44);
   const scrubRatioRef = useRef<number | null>(null);
@@ -124,6 +130,18 @@ function PlayerSheet({
   useEffect(() => {
     queueRef.current = queue;
   }, [queue]);
+
+  useEffect(() => {
+    let active = true;
+    getArtworkPalette(toHdArtworkUrl(track.artworkUrl))
+      .then(p => {
+        if (active) setPalette(p);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [track.artworkUrl]);
 
   useEffect(() => {
     Animated.timing(enterAnim, {
@@ -658,13 +676,27 @@ function PlayerSheet({
           },
         ]}
       >
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Image
+            source={{ uri: toHdArtworkUrl(track.artworkUrl) }}
+            contentFit="cover"
+            blurRadius={70}
+            cachePolicy="memory-disk"
+            style={StyleSheet.absoluteFill}
+          />
+          <LinearGradient
+            colors={['rgba(8, 8, 12, 0.56)', 'rgba(8, 8, 12, 0.84)', '#0B0B0E']}
+            locations={[0, 0.55, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+        </View>
         <View style={styles.topBar}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Minimize player"
             onPress={closeSheet}
             android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
-            style={styles.tonalCircle}
+            style={[styles.tonalCircle, { backgroundColor: palette.tonal }]}
           >
             <Ionicons name="chevron-down" size={22} color="#FFFFFF" />
           </Pressable>
@@ -675,7 +707,7 @@ function PlayerSheet({
               accessibilityLabel="Share"
               onPress={handleShare}
               android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
-              style={styles.tonalPillLeft}
+              style={[styles.tonalPillLeft, { backgroundColor: palette.tonal }]}
             >
               <Ionicons name="share-social-outline" size={19} color="#FFFFFF" />
             </Pressable>
@@ -684,12 +716,12 @@ function PlayerSheet({
               accessibilityLabel={downloaded ? 'Downloaded' : 'Download song'}
               onPress={() => setDownloaded(prev => !prev)}
               android_ripple={{ color: 'rgba(184,242,46,0.2)', borderless: false, foreground: true }}
-              style={styles.tonalPillMid}
+              style={[styles.tonalPillMid, { backgroundColor: palette.tonal }]}
             >
               <MaterialIcons
                 name={downloaded ? 'download-done' : 'download'}
                 size={20}
-                color={downloaded ? '#B8F22E' : '#FFFFFF'}
+                color={downloaded ? palette.accent : '#FFFFFF'}
               />
             </Pressable>
             <Pressable
@@ -697,12 +729,12 @@ function PlayerSheet({
               accessibilityLabel="Like song"
               onPress={() => setLiked(prev => !prev)}
               android_ripple={{ color: 'rgba(184,242,46,0.2)', borderless: false, foreground: true }}
-              style={styles.tonalPillRight}
+              style={[styles.tonalPillRight, { backgroundColor: palette.tonal }]}
             >
               <Ionicons
                 name={liked ? 'heart' : 'heart-outline'}
                 size={20}
-                color={liked ? '#B8F22E' : '#FFFFFF'}
+                color={liked ? palette.accent : '#FFFFFF'}
               />
             </Pressable>
           </View>
@@ -806,8 +838,18 @@ function PlayerSheet({
             {...seekPanResponder.panHandlers}
             style={styles.progressTouch}
           >
-            <WavyProgressBar progress={scrubRatio ?? progressRatio} playing={playing} />
-            <View pointerEvents="none" style={[styles.progressThumb, { left: `${(scrubRatio ?? progressRatio) * 100}%` }]} />
+            <WavyProgressBar
+              progress={scrubRatio ?? progressRatio}
+              playing={playing}
+              indicatorColor={palette.accent}
+            />
+            <View
+              pointerEvents="none"
+              style={[
+                styles.progressThumb,
+                { left: `${(scrubRatio ?? progressRatio) * 100}%`, backgroundColor: palette.accent },
+              ]}
+            />
           </View>
 
           <View style={styles.timeRow}>
@@ -823,7 +865,7 @@ function PlayerSheet({
               accessibilityLabel="Previous"
               onPress={() => skip(-1)}
               android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
-              style={styles.skipBtn}
+              style={[styles.skipBtn, { backgroundColor: palette.tonal }]}
             >
               <Ionicons name="play-skip-back" size={24} color="#FFFFFF" />
             </Pressable>
@@ -833,14 +875,16 @@ function PlayerSheet({
               accessibilityLabel={playing ? 'Pause' : 'Play'}
               onPress={togglePlay}
               android_ripple={{ color: 'rgba(10,10,10,0.18)', borderless: false, foreground: true }}
-              style={styles.heroPlayBtn}
+              style={[styles.heroPlayBtn, { backgroundColor: palette.accent }]}
             >
               {isBusy ? (
-                <M3LoadingIndicator size={24} color="#0A0A0A" />
+                <M3LoadingIndicator size={24} color={palette.onAccent} />
               ) : (
-                <Ionicons name={playing ? 'pause' : 'play'} size={24} color="#0A0A0A" />
+                <Ionicons name={playing ? 'pause' : 'play'} size={24} color={palette.onAccent} />
               )}
-              <Text style={styles.heroPlayLabel}>{isBusy ? 'Loading' : playing ? 'Pause' : 'Play'}</Text>
+              <Text style={[styles.heroPlayLabel, { color: palette.onAccent }]}>
+                {isBusy ? 'Loading' : playing ? 'Pause' : 'Play'}
+              </Text>
             </Pressable>
 
             <Pressable
@@ -848,33 +892,57 @@ function PlayerSheet({
               accessibilityLabel="Next"
               onPress={() => skip(1)}
               android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
-              style={styles.skipBtn}
+              style={[styles.skipBtn, { backgroundColor: palette.tonal }]}
             >
               <Ionicons name="play-skip-forward" size={24} color="#FFFFFF" />
             </Pressable>
           </View>
 
           <View style={styles.bottomBar}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Lyrics"
-              onPress={() => setLyricsInline(prev => !prev)}
-              android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
-              style={[styles.lyricsPill, lyricsInline && styles.lyricsPillActive]}
-            >
-              <MaterialIcons
-                name="lyrics"
-                size={18}
-                color={lyricsInline ? '#141418' : '#E4E4E7'}
-              />
-              <Text style={[styles.lyricsPillLabel, lyricsInline && styles.lyricsPillLabelActive]}>
-                Lyrics
-              </Text>
-            </Pressable>
+            <View style={styles.bottomLeftRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Lyrics"
+                onPress={() => setLyricsInline(prev => !prev)}
+                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+                style={[
+                  styles.lyricsPill,
+                  { backgroundColor: lyricsInline ? palette.accent : palette.tonal },
+                ]}
+              >
+                <MaterialIcons
+                  name="lyrics"
+                  size={18}
+                  color={lyricsInline ? palette.onAccent : '#E4E4E7'}
+                />
+                <Text style={[styles.lyricsPillLabel, lyricsInline && { color: palette.onAccent }]}>
+                  Lyrics
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Queue"
+                onPress={() => setQueueOpen(true)}
+                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+                style={[
+                  styles.lyricsPill,
+                  { backgroundColor: queueOpen ? palette.accent : palette.tonal },
+                ]}
+              >
+                <MaterialIcons
+                  name="queue-music"
+                  size={18}
+                  color={queueOpen ? palette.onAccent : '#E4E4E7'}
+                />
+                <Text style={[styles.lyricsPillLabel, queueOpen && { color: palette.onAccent }]}>
+                  Queue
+                </Text>
+              </Pressable>
+            </View>
             <Pressable
               onPress={() => setOptionsOpen(true)}
               android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
-              style={styles.tonalCircle}
+              style={[styles.tonalCircle, { backgroundColor: palette.tonal }]}
             >
               <MaterialIcons name="more-vert" size={20} color="#E4E4E7" />
             </Pressable>
@@ -1163,6 +1231,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: 6,
+  },
+  bottomLeftRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   lyricsPill: {
     height: 40,
