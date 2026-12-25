@@ -30,6 +30,60 @@ function toHdArtworkUrl(url: string): string {
     .replace('300x300bb', '600x600bb');
 }
 
+function M3MorphButton({
+  size,
+  radius,
+  pressedRadius,
+  backgroundColor,
+  rippleColor,
+  accessibilityLabel,
+  onPress,
+  children,
+}: {
+  size: number;
+  radius: number;
+  pressedRadius: number;
+  backgroundColor: string;
+  rippleColor: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+  children: React.ReactNode;
+}) {
+  const anim = useRef(new Animated.Value(0)).current;
+  const springTo = (toValue: number) => {
+    Animated.spring(anim, {
+      toValue,
+      damping: 16,
+      stiffness: 280,
+      mass: 0.65,
+      useNativeDriver: false,
+    }).start();
+  };
+  return (
+    <Animated.View
+      style={{
+        width: size,
+        height: size,
+        backgroundColor,
+        overflow: 'hidden',
+        borderRadius: anim.interpolate({ inputRange: [0, 1], outputRange: [radius, pressedRadius] }),
+      }}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        onPress={onPress}
+        onPressIn={() => springTo(1)}
+        onPressOut={() => springTo(0)}
+        android_ripple={{ color: rippleColor, borderless: false, foreground: true }}
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+      >
+        {children}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 function EqualizerBars({ playing }: { playing: boolean }) {
   const b1 = useRef(new Animated.Value(playing ? 0.8 : 0.22)).current;
   const b2 = useRef(new Animated.Value(playing ? 0.45 : 0.22)).current;
@@ -175,6 +229,7 @@ export default function AlbumDetailScreen({
   const [tracks, setTracks] = useState<AlbumTrack[]>([]);
   const [loading, setLoading] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [startingTrack, setStartingTrack] = useState(false);
   const didAutoplayRef = useRef<string | null>(null);
   const slideAnim = useRef(new Animated.Value(0)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -183,6 +238,10 @@ export default function AlbumDetailScreen({
     () => Boolean(isPlaying && activeTrackId && tracks.some(t => String(t.id) === activeTrackId)),
     [isPlaying, activeTrackId, tracks],
   );
+
+  useEffect(() => {
+    if (isAlbumPlaying && startingTrack) setStartingTrack(false);
+  }, [isAlbumPlaying, startingTrack]);
 
   useEffect(() => {
     if (!isAlbumPlaying) {
@@ -400,33 +459,63 @@ export default function AlbumDetailScreen({
                 )}
               </View>
               <View style={styles.actionRow}>
-                <Pressable
-                  accessibilityRole="button"
+                <M3MorphButton
+                  size={44}
+                  radius={22}
+                  pressedRadius={13}
+                  backgroundColor={saved ? '#FFFFFF' : 'rgba(255,255,255,0.12)'}
+                  rippleColor="rgba(255,255,255,0.22)"
                   accessibilityLabel={saved ? 'Remove album from saved' : 'Save album'}
                   onPress={() => setSaved(value => !value)}
-                  style={[styles.secondaryAction, saved && styles.secondaryActionActive]}
                 >
                   <Ionicons name={saved ? 'checkmark' : 'add'} size={23} color={saved ? '#0A0A0A' : '#E7E7E7'} />
-                </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="Share album" onPress={shareAlbum} style={styles.secondaryAction}>
+                </M3MorphButton>
+                <M3MorphButton
+                  size={44}
+                  radius={22}
+                  pressedRadius={13}
+                  backgroundColor="rgba(255,255,255,0.12)"
+                  rippleColor="rgba(255,255,255,0.22)"
+                  accessibilityLabel="Share album"
+                  onPress={shareAlbum}
+                >
                   <Ionicons name="share-outline" size={21} color="#E7E7E7" />
-                </Pressable>
+                </M3MorphButton>
                 <View style={styles.actionSpacer} />
-                <Pressable
-                  accessibilityRole="button"
+                <M3MorphButton
+                  size={44}
+                  radius={22}
+                  pressedRadius={13}
+                  backgroundColor="rgba(255,255,255,0.12)"
+                  rippleColor="rgba(255,255,255,0.22)"
                   accessibilityLabel="Shuffle album"
                   onPress={() => {
+                    setStartingTrack(true);
                     if (tracks.length === 0) return playTrack();
                     const shuffled = [...tracks].sort(() => Math.random() - 0.5);
                     playTrack(shuffled[0], shuffled);
                   }}
-                  style={styles.secondaryAction}
                 >
                   <Ionicons name="shuffle" size={23} color="#E7E7E7" />
-                </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="Play album" onPress={() => playTrack(tracks[0])} style={styles.playButton}>
-                  <Ionicons name="play" size={28} color="#101010" />
-                </Pressable>
+                </M3MorphButton>
+                <M3MorphButton
+                  size={58}
+                  radius={29}
+                  pressedRadius={18}
+                  backgroundColor="#FFFFFF"
+                  rippleColor="rgba(16,16,16,0.18)"
+                  accessibilityLabel={isAlbumPlaying ? 'Playing album' : 'Play album'}
+                  onPress={() => {
+                    if (!isAlbumPlaying) setStartingTrack(true);
+                    playTrack(tracks[0]);
+                  }}
+                >
+                  {startingTrack && !isAlbumPlaying ? (
+                    <M3LoadingIndicator size={26} color="#101010" />
+                  ) : (
+                    <Ionicons name={isAlbumPlaying ? 'pause' : 'play'} size={28} color="#101010" />
+                  )}
+                </M3MorphButton>
               </View>
               <View style={styles.trackHeadingRow}>
                 <Text style={styles.trackHeading}>Tracks</Text>
