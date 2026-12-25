@@ -18,11 +18,14 @@ import {
 import type { FeedAlbum } from './newbieData';
 import { detectUserCountry } from './geo';
 import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
+import { searchYouTubeMusicSummary } from '../youtube/search';
 
 type CatalogTrack = {
   id: string;
+  videoId?: string;
   title: string;
   artistName: string;
+  subtitle?: string;
   artworkUrl: string;
   externalUrl: string;
 };
@@ -251,7 +254,7 @@ export default function SearchScreen({
   topInset = 0,
 }: {
   onSelectAlbum: (album: FeedAlbum) => void;
-  onSelectSong?: (song: { id: string; name: string; artistName: string; artworkUrl: string }) => void;
+  onSelectSong?: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
   onSelectArtist?: (artist: { id: string; name: string; artworkUrl: string; externalUrl?: string }) => void;
   headerNode?: React.ReactNode;
   topInset?: number;
@@ -293,7 +296,11 @@ export default function SearchScreen({
       setLoading(true);
       void readSearchCache(normalized).then(cached => {
         if (cached && !controller.signal.aborted) setData(cached);
-        return fetchResults(normalized, controller.signal);
+        return searchYouTubeMusicSummary(normalized, controller.signal).then(yt => ({
+          tracks: yt.tracks,
+          albums: yt.albums.map(a => ({ ...a, externalUrl: a.externalUrl ?? '' })),
+          artists: yt.artists,
+        }));
       }).then(result => {
         if (!controller.signal.aborted) {
           setData(result);
@@ -549,14 +556,14 @@ export default function SearchScreen({
               {data.tracks.slice(0, 3).map(track => (
                 <Pressable
                   key={`rec-${track.id}`}
-                  onPress={() => onSelectSong?.({ id: track.id, name: track.title, artistName: track.artistName, artworkUrl: track.artworkUrl })}
+                  onPress={() => onSelectSong?.({ id: track.id, videoId: track.videoId, name: track.title, artistName: track.artistName, artworkUrl: track.artworkUrl })}
                   android_ripple={{ color: 'rgba(255,255,255,0.12)', borderless: false, foreground: true }}
                   style={styles.recommendedCard}
                 >
                   <Image source={{ uri: track.artworkUrl }} recyclingKey={track.id} contentFit="cover" cachePolicy="memory-disk" allowDownscaling transition={0} style={styles.art} />
                   <View style={styles.resultMeta}>
                     <Text numberOfLines={1} style={styles.resultTitle}>{track.title}</Text>
-                    <Text numberOfLines={1} style={styles.resultSubtitle}>{`Track · ${track.artistName}`}</Text>
+                    <Text numberOfLines={1} style={styles.resultSubtitle}>{track.subtitle || `Track · ${track.artistName}`}</Text>
                   </View>
                 </Pressable>
               ))}
@@ -611,14 +618,14 @@ export default function SearchScreen({
                 {data.tracks.slice(0, 3).map(track => (
                   <Pressable
                     key={`top-${track.id}`}
-                    onPress={() => onSelectSong?.({ id: track.id, name: track.title, artistName: track.artistName, artworkUrl: track.artworkUrl })}
+                    onPress={() => onSelectSong?.({ id: track.id, videoId: track.videoId, name: track.title, artistName: track.artistName, artworkUrl: track.artworkUrl })}
                     android_ripple={{ color: 'rgba(255,255,255,0.12)', borderless: false, foreground: true }}
                     style={styles.topResultTrackRow}
                   >
                     <Image source={{ uri: track.artworkUrl }} recyclingKey={track.id} contentFit="cover" cachePolicy="memory-disk" allowDownscaling transition={0} style={styles.art} />
                     <View style={styles.resultMeta}>
                       <Text numberOfLines={1} style={styles.resultTitle}>{track.title}</Text>
-                      <Text numberOfLines={1} style={styles.resultSubtitle}>{track.artistName}</Text>
+                      <Text numberOfLines={1} style={styles.resultSubtitle}>{track.subtitle || track.artistName}</Text>
                     </View>
                   </Pressable>
                 ))}
@@ -653,6 +660,7 @@ export default function SearchScreen({
                         } else {
                           onSelectSong?.({
                             id: item.id,
+                            videoId: item.videoId,
                             name: item.title,
                             artistName: item.artistName,
                             artworkUrl: item.artworkUrl,
