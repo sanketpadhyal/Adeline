@@ -185,12 +185,6 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
   return (
     <View style={styles.screen}>
       <View style={styles.pinnedHeader}>
-        <LinearGradient
-          pointerEvents="none"
-          colors={['#030303', 'rgba(3,3,3,0.88)', 'rgba(3,3,3,0)']}
-          locations={[0, 0.72, 1]}
-          style={StyleSheet.absoluteFill}
-        />
         <View style={styles.searchBar}>
           <MaterialIcons name="search" size={22} color="#141416" />
           <TextInput
@@ -229,15 +223,14 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
           ))}
         </ScrollView>
       ) : (
-        <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.results}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersInline}>
             {SEARCH_KINDS.map(item => (
               <Pressable key={item} onPress={() => setKind(item)} style={[styles.filter, kind === item && styles.filterActive]}>
                 <Text style={[styles.filterText, kind === item && styles.filterTextActive]}>{item}</Text>
               </Pressable>
             ))}
           </ScrollView>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.results}>
             {loading && data.tracks.length + data.albums.length + data.artists.length === 0 ? (
               <View style={styles.loading}><M3LoadingIndicator size={36} color="#FFFFFF" /><Text style={styles.loadingText}>Searching music</Text></View>
             ) : sections.length > 0 ? sections.map(section => (
@@ -272,7 +265,6 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
             )) : searched ? <Text style={styles.noResults}>No matches found. Try another search.</Text> : null}
             <Text style={styles.attribution}>Catalog details provided by Apple Music</Text>
           </ScrollView>
-        </>
       )}
     </View>
   );
@@ -288,6 +280,7 @@ const styles = StyleSheet.create({
   emptyTitle: { color: '#FFFFFF', fontSize: 21, fontWeight: '700', textAlign: 'center' },
   emptyMessage: { color: '#A1A1AA', fontSize: 14, textAlign: 'center', marginTop: 7, marginBottom: 28 },
   filters: { gap: 8, paddingHorizontal: 18, paddingBottom: 14 },
+  filtersInline: { gap: 8, paddingTop: 2, paddingBottom: 12 },
   filter: { height: 36, borderRadius: 18, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
   filterActive: { backgroundColor: '#FFFFFF' },
   filterText: { color: '#E4E4E7', fontSize: 13.5, fontWeight: '600' },
