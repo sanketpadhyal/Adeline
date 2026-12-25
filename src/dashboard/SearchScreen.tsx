@@ -119,9 +119,11 @@ const DEFAULT_SUGGESTIONS = [
 export default function SearchScreen({
   onSelectAlbum,
   headerNode,
+  topInset = 0,
 }: {
   onSelectAlbum: (album: FeedAlbum) => void;
   headerNode?: React.ReactNode;
+  topInset?: number;
 }) {
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<SearchKind>('All');
@@ -212,24 +214,33 @@ export default function SearchScreen({
   return (
     <View style={styles.screen}>
       <Animated.View
-        pointerEvents="box-none"
-        style={[
-          styles.pinnedHeader,
-          headerNode ? { transform: [{ translateY: headerTranslateY }] } : null,
-        ]}
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: topInset + 84,
+          zIndex: 9,
+          opacity: headerScrimOpacity,
+        }}
       >
+        <LinearGradient
+          colors={['#030303', '#030303', 'rgba(3,3,3,0.9)', 'rgba(3,3,3,0)']}
+          locations={[0, 0.45, 0.78, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
+      <View style={[styles.clipArea, { marginTop: topInset }]}>
         <Animated.View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { opacity: headerScrimOpacity }]}
+          pointerEvents="box-none"
+          style={[
+            styles.pinnedHeader,
+            headerNode ? { transform: [{ translateY: headerTranslateY }] } : null,
+          ]}
         >
-          <LinearGradient
-            colors={['#030303', 'rgba(3,3,3,0.9)', 'rgba(3,3,3,0)']}
-            locations={[0, 0.72, 1]}
-            style={StyleSheet.absoluteFill}
-          />
-        </Animated.View>
-        {headerNode && <View style={styles.topHeaderSlot}>{headerNode}</View>}
-        <View style={styles.searchBar}>
+          {headerNode && <View style={styles.topHeaderSlot}>{headerNode}</View>}
+          <View style={styles.searchBar}>
           <MaterialIcons name="search" size={22} color="#141416" />
           <TextInput
             value={query}
@@ -320,12 +331,14 @@ export default function SearchScreen({
             <Text style={styles.attribution}>Catalog details provided by Apple Music</Text>
           </Animated.ScrollView>
       )}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: 'transparent' },
+  clipArea: { flex: 1, overflow: 'hidden', zIndex: 10 },
   pinnedHeader: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, paddingBottom: 4 },
   topHeaderSlot: { height: 64, justifyContent: 'center' },
   searchBar: { height: 50, marginHorizontal: 18, marginTop: 10, marginBottom: 10, paddingHorizontal: 18, borderRadius: 25, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F4F4F5' },

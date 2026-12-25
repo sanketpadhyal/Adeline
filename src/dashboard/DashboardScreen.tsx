@@ -741,8 +741,8 @@ export default function DashboardScreen({
       )}
 
       {activeTab === 'search' && (
-        <View style={[StyleSheet.absoluteFill, { marginTop: insets.top, overflow: 'hidden' }]}>
-          <SearchScreen onSelectAlbum={setActiveAlbum} headerNode={headerNode} />
+        <View style={StyleSheet.absoluteFill}>
+          <SearchScreen onSelectAlbum={setActiveAlbum} headerNode={headerNode} topInset={insets.top} />
         </View>
       )}
 
