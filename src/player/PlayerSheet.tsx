@@ -43,6 +43,14 @@ function formatTime(sec: number): string {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
+function toHdArtworkUrl(url: string): string {
+  if (!url) return url;
+  return url
+    .replace(/=w\d+-h\d+[^&]*/, '=w720-h720-l90-rj')
+    .replace('120x120bb', '600x600bb')
+    .replace('240x240bb', '600x600bb');
+}
+
 function PlayerSheet({
   track,
   bottomInsetOffset,
@@ -186,12 +194,13 @@ function PlayerSheet({
           player.seekTo(resumePosRef.current).catch(() => undefined);
           resumePosRef.current = 0;
         }
+        const hdArtworkUrl = toHdArtworkUrl(track.artworkUrl);
         player.setActiveForLockScreen(
           true,
           {
             title: track.title,
             artist: track.artistName,
-            artworkUrl: track.artworkUrl,
+            artworkUrl: hdArtworkUrl,
             isLiked: liked,
           },
           {
@@ -227,7 +236,7 @@ function PlayerSheet({
       player.updateLockScreenMetadata({
         title: track.title,
         artist: track.artistName,
-        artworkUrl: track.artworkUrl,
+        artworkUrl: toHdArtworkUrl(track.artworkUrl),
         isLiked: liked,
       });
     }
@@ -488,7 +497,7 @@ function PlayerSheet({
         <View style={styles.artContainer}>
           <View style={[styles.fullArtWrap, { width: artSize, height: artSize }]}>
             <Image
-              source={{ uri: track.artworkUrl.replace(/=w\d+-h\d+[^&]*/, '=w544-h544-l90-rj').replace('120x120bb', '600x600bb').replace('240x240bb', '600x600bb') }}
+              source={{ uri: toHdArtworkUrl(track.artworkUrl) }}
               contentFit="cover"
               cachePolicy="memory-disk"
               transition={150}
