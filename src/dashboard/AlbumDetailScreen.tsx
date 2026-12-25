@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
   headerButton: { width: 42, height: 42, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 15, 15, 0.34)' },
   headerLabel: { color: 'rgba(255,255,255,0.78)', fontSize: 12, fontWeight: '800', letterSpacing: 1.8 },
   content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 210 },
-  radioHero: { paddingTop: 4, paddingBottom: 6, alignItems: 'center', gap: 5 },
+  radioHero: { paddingTop: 22, paddingBottom: 6, alignItems: 'center', gap: 5 },
   radioArtworkWrap: {
     alignSelf: 'center',
     width: 196,
