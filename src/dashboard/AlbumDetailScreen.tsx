@@ -292,28 +292,14 @@ export default function AlbumDetailScreen({
             source={{ uri: hdArtworkUrl }}
             contentFit="cover"
             cachePolicy="memory-disk"
-            blurRadius={28}
+            blurRadius={34}
             style={StyleSheet.absoluteFill}
           />
           <LinearGradient
-            colors={['rgba(0, 0, 0, 0.28)', 'rgba(0, 0, 0, 0.56)', 'rgba(8, 8, 8, 0.88)', '#080808']}
-            locations={[0, 0.38, 0.76, 1]}
+            colors={['rgba(0, 0, 0, 0.22)', 'rgba(0, 0, 0, 0.54)', 'rgba(8, 8, 8, 0.9)', '#080808']}
+            locations={[0, 0.36, 0.72, 1]}
             style={StyleSheet.absoluteFill}
           />
-          <View pointerEvents="none" style={styles.topArtworkBackdrop}>
-            <Image
-              source={{ uri: hdArtworkUrl }}
-              contentFit="cover"
-              cachePolicy="memory-disk"
-              transition={180}
-              style={StyleSheet.absoluteFill}
-            />
-            <LinearGradient
-              colors={['rgba(0, 0, 0, 0.16)', 'rgba(0, 0, 0, 0.35)', 'rgba(8, 8, 8, 0.85)', '#080808']}
-              locations={[0, 0.42, 0.78, 1]}
-              style={StyleSheet.absoluteFill}
-            />
-          </View>
           <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
             <View style={styles.headerWrap}>
               <View style={styles.header}>
@@ -350,17 +336,22 @@ export default function AlbumDetailScreen({
               )}
               contentContainerStyle={styles.content}
             >
-              <View style={styles.heroBanner}>
-                <View style={styles.heroBannerContent}>
-                  <Text numberOfLines={2} style={styles.title}>{active.title}</Text>
-                  <Text numberOfLines={1} style={styles.artist}>{active.artistName}</Text>
-                  <View style={styles.metaPill}>
-                    <Text numberOfLines={1} style={styles.metadata}>
-                      {active.kindLabel}
-                      {tracks.length > 0 ? ` · ${tracks.length} songs · ${formatAlbumLength(totalDuration)}` : ''}
-                    </Text>
-                  </View>
+              <View style={styles.radioHero}>
+                <View style={styles.radioArtworkWrap}>
+                  <Image
+                    source={{ uri: hdArtworkUrl }}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                    transition={180}
+                    style={styles.radioArtwork}
+                  />
                 </View>
+                <Text numberOfLines={2} style={styles.title}>{active.title}</Text>
+                <Text numberOfLines={1} style={styles.artist}>{active.artistName}</Text>
+                <Text numberOfLines={1} style={styles.metadata}>
+                  {active.kindLabel}
+                  {tracks.length > 0 ? ` · ${tracks.length} songs · ${formatAlbumLength(totalDuration)}` : ''}
+                </Text>
               </View>
               <View style={styles.actionRow}>
                 <Pressable
@@ -446,23 +437,23 @@ const styles = StyleSheet.create({
   headerButton: { width: 42, height: 42, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 15, 15, 0.34)' },
   headerLabel: { color: 'rgba(255,255,255,0.78)', fontSize: 12, fontWeight: '800', letterSpacing: 1.8 },
   content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 210 },
-  topArtworkBackdrop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 360,
+  radioHero: { paddingTop: 4, paddingBottom: 4, gap: 6 },
+  radioArtworkWrap: {
+    alignSelf: 'center',
+    width: 196,
+    height: 196,
+    borderRadius: 98,
     overflow: 'hidden',
+    backgroundColor: '#202024',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.18)',
+    marginBottom: 14,
+    elevation: 12,
   },
-  heroBanner: {
-    height: 220,
-    justifyContent: 'flex-end',
-  },
-  heroBannerContent: { paddingBottom: 14, paddingTop: 12, gap: 5 },
-  title: { color: '#FFFFFF', fontSize: 22, lineHeight: 26, fontWeight: '800', letterSpacing: -0.4 },
-  artist: { color: '#E4E4E7', fontSize: 13.5, lineHeight: 18, fontWeight: '600' },
-  metaPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 2 },
-  metadata: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '600' },
+  radioArtwork: { width: '100%', height: '100%' },
+  title: { color: '#FFFFFF', fontSize: 28, lineHeight: 33, fontWeight: '800', letterSpacing: -0.7 },
+  artist: { color: '#E4E4E7', fontSize: 14, lineHeight: 19, fontWeight: '600' },
+  metadata: { color: '#A1A1AA', fontSize: 13, fontWeight: '500' },
   duration: { color: '#A4A4A8', fontSize: 12 },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, marginBottom: 20 },
   secondaryAction: { width: 44, height: 44, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
