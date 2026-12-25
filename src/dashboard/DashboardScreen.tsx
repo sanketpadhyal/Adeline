@@ -462,8 +462,8 @@ export default function DashboardScreen({
           onPress={() => setPanel('updateUnavailable')}
           android_ripple={{ color: 'rgba(184, 242, 46, 0.18)', borderless: false, foreground: true }}
           style={({ pressed }) => [
-            styles.updateButton,
-            compact && styles.compactActionButton,
+            styles.updatePill,
+            compact && styles.compactUpdatePill,
             pressed && styles.pressed,
           ]}
         >
@@ -472,6 +472,7 @@ export default function DashboardScreen({
             contentFit="contain"
             style={compact ? styles.compactUpdateIcon : styles.updateIcon}
           />
+          <Text style={[styles.updateLabel, compact && styles.compactUpdateLabel]}>Update</Text>
         </Pressable>
         {profilePhoto && (
           <Pressable
@@ -993,11 +994,15 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, gap: 4 },
   compactHeaderActions: { gap: 2 },
   updateButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  updatePill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 11, borderRadius: 16, backgroundColor: 'rgba(255, 255, 255, 0.12)', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.16)', overflow: 'hidden' },
+  compactUpdatePill: { height: 28, paddingHorizontal: 9, borderRadius: 14, gap: 4 },
+  updateLabel: { color: '#F2F2F2', fontSize: 12, fontWeight: '600' },
+  compactUpdateLabel: { fontSize: 11 },
   compactActionButton: { width: 32, height: 32, borderRadius: 16 },
   historyIcon: { width: 24, height: 24 },
   compactHistoryIcon: { width: 21, height: 21 },
-  updateIcon: { width: 26, height: 26 },
-  compactUpdateIcon: { width: 22, height: 22 },
+  updateIcon: { width: 16, height: 16 },
+  compactUpdateIcon: { width: 14, height: 14 },
   pressed: { opacity: 0.78 },
   wordmark: { color: '#F2F2F2', fontSize: 23, fontWeight: '300', letterSpacing: -0.7, flex: 1 },
   compactWordmark: { fontSize: 20 },
