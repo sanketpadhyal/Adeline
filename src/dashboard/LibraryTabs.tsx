@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   cancelSongDownload,
@@ -132,8 +132,8 @@ export const LikedTab = memo(function LikedTab({
 }) {
   const data = useUserData();
   const [filter, setFilter] = useState<'all' | 'songs' | 'albums'>('all');
-  const likedSongs = data.likedSongs.filter(i => i.liked);
-  const likedAlbums = data.likedAlbums.filter(i => i.liked);
+  const likedSongs = useMemo(() => data.likedSongs.filter(i => i.liked), [data.likedSongs]);
+  const likedAlbums = useMemo(() => data.likedAlbums.filter(i => i.liked), [data.likedAlbums]);
   const hasAnything = likedSongs.length > 0 || likedAlbums.length > 0;
 
   return (
@@ -223,7 +223,10 @@ export const CachedTab = memo(function CachedTab({
   onSelectSong: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
 }) {
   const data = useUserData();
-  const totalBytes = data.cachedSongs.reduce((sum, item) => sum + (item.sizeBytes || 0), 0);
+  const totalBytes = useMemo(
+    () => data.cachedSongs.reduce((sum, item) => sum + (item.sizeBytes || 0), 0),
+    [data.cachedSongs],
+  );
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}>
@@ -283,8 +286,11 @@ export const DownloadsTab = memo(function DownloadsTab({
 }) {
   const data = useUserData();
   const activeMap = useActiveDownloads();
-  const activeList = Object.values(activeMap);
-  const totalBytes = data.downloads.reduce((sum, item) => sum + (item.sizeBytes || 0), 0);
+  const activeList = useMemo(() => Object.values(activeMap), [activeMap]);
+  const totalBytes = useMemo(
+    () => data.downloads.reduce((sum, item) => sum + (item.sizeBytes || 0), 0),
+    [data.downloads],
+  );
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}>

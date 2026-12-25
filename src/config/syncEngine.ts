@@ -1,5 +1,5 @@
 import { getAuth } from '@react-native-firebase/auth';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { showTopToast } from '../ui/TopToast';
 import { showSystemNotification } from '../../modules/stream-proxy';
@@ -22,9 +22,10 @@ import {
   type SyncHistoryEntry,
 } from './types';
 
-type Listener = (state: LocalUserState) => void;
+type Listener = () => void;
 
 const listeners = new Set<Listener>();
+const timeListeners = new Set<Listener>();
 let state: LocalUserState = createEmptyState('guest');
 let currentUid: string | null = null;
 let initialized = false;
@@ -41,7 +42,12 @@ let persistTimer: ReturnType<typeof setTimeout> | null = null;
 let appStateSub: { remove(): void } | null = null;
 
 function emit() {
-  for (const listener of listeners) listener(state);
+  for (const listener of listeners) listener();
+  for (const listener of timeListeners) listener();
+}
+
+function emitTimeOnly() {
+  for (const listener of timeListeners) listener();
 }
 
 function schedulePersist() {
@@ -95,13 +101,15 @@ function commitElapsedSeconds(persist = false) {
     carryMs = elapsed % 1000;
     activeClockStartedAt = shouldCount ? now : null;
     if (wholeSec > 0) {
+      const wasPending = state.syncPending;
       state = {
         ...state,
         timeSpentSec: state.timeSpentSec + wholeSec,
         pendingTimeDeltaSec: state.pendingTimeDeltaSec + wholeSec,
         syncPending: true,
       };
-      emit();
+      if (wasPending) emitTimeOnly();
+      else emit();
       if (persist) flushPersistNow();
       else schedulePersist();
       return;
@@ -467,16 +475,30 @@ export function getUserState(): LocalUserState {
   return state;
 }
 
+function subscribeUserData(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function subscribeTimeSpent(listener: () => void): () => void {
+  timeListeners.add(listener);
+  return () => {
+    timeListeners.delete(listener);
+  };
+}
+
+function getTimeSpentSnapshot(): number {
+  return state.timeSpentSec;
+}
+
 export function useUserData(): LocalUserState {
-  const [snapshot, setSnapshot] = useState<LocalUserState>(state);
-  useEffect(() => {
-    setSnapshot(state);
-    listeners.add(setSnapshot);
-    return () => {
-      listeners.delete(setSnapshot);
-    };
-  }, []);
-  return snapshot;
+  return useSyncExternalStore(subscribeUserData, getUserState, getUserState);
+}
+
+export function useTimeSpentSec(): number {
+  return useSyncExternalStore(subscribeTimeSpent, getTimeSpentSnapshot, getTimeSpentSnapshot);
 }
 
 export function formatDurationCompact(totalSec: number): string {

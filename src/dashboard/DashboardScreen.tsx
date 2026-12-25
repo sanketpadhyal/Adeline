@@ -95,6 +95,7 @@ export default function DashboardScreen({
   const [cloudPanelOpen, setCloudPanelOpen] = useState(false);
   const [forYouLoadMoreTick, setForYouLoadMoreTick] = useState(0);
   const prevForYouUnlockedRef = useRef(userData.forYouUnlocked);
+  const lastLoadMoreAtRef = useRef(0);
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const tabHistoryRef = useRef<NavTab[]>(['home']);
@@ -608,7 +609,11 @@ export default function DashboardScreen({
                         const contentH = event.nativeEvent.contentSize?.height ?? 0;
                         const viewH = event.nativeEvent.layoutMeasurement?.height ?? 0;
                         if (selectedMood === 'for_you' && contentH > 0 && y + viewH >= contentH - 260) {
-                          setForYouLoadMoreTick(t => t + 1);
+                          const now = Date.now();
+                          if (now - lastLoadMoreAtRef.current >= 3000) {
+                            lastLoadMoreAtRef.current = now;
+                            setForYouLoadMoreTick(t => t + 1);
+                          }
                         }
                       },
                     },

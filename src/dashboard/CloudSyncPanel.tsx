@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { memo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
-import { formatDurationCompact, syncWithCloud, useUserData } from '../config';
+import { formatDurationCompact, syncWithCloud, useTimeSpentSec, useUserData } from '../config';
 import { UniversalPanel } from '../panel/AlertPanel';
 
 function formatSyncTime(ts: number | null): string {
@@ -27,6 +27,7 @@ function CloudSyncPanel({
   signedIn: boolean;
 }) {
   const data = useUserData();
+  const timeSpentSec = useTimeSpentSec();
   const isSyncing = data.syncStatus === 'syncing';
   const isPending = !signedIn || data.syncPending || data.syncStatus === 'pending' || data.syncStatus === 'failed';
   const totalSongs = data.playedSongsHistory.length;
@@ -73,7 +74,7 @@ function CloudSyncPanel({
             <Text style={styles.statLabel}>Liked</Text>
           </View>
           <View style={styles.statBox}>
-            <Text style={styles.statValue}>{formatDurationCompact(data.timeSpentSec)}</Text>
+            <Text style={styles.statValue}>{formatDurationCompact(timeSpentSec)}</Text>
             <Text style={styles.statLabel}>Time spent</Text>
           </View>
         </View>

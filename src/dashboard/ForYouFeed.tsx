@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 import { useUserData } from '../config';
@@ -28,24 +28,29 @@ function ForYouFeed({
   const [moreSongs, setMoreSongs] = useState<FeedSong[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const topArtists = [...data.playedSongsHistory]
-    .sort((a, b) => b.playCount - a.playCount)
-    .map(s => s.artistName.split(/[,&]/)[0].trim())
-    .filter(Boolean)
-    .slice(0, 3);
+  const topArtists = useMemo(() => {
+    return [...data.playedSongsHistory]
+      .sort((a, b) => b.playCount - a.playCount)
+      .map(s => s.artistName.split(/[,&]/)[0].trim())
+      .filter(Boolean)
+      .slice(0, 3);
+  }, [data.playedSongsHistory]);
   const seedKey = `${topArtists.join('|')}:${refreshKey}`;
 
   useEffect(() => {
     if (topArtists.length === 0) return;
     const controller = new AbortController();
-    setLoading(true);
     const primary = topArtists[refreshKey % topArtists.length];
     const secondary = topArtists[(refreshKey + 1) % topArtists.length] ?? primary;
 
-    Promise.all([
-      searchYouTubeMusicSongs(`${primary} similar songs mix`, controller.signal),
-      searchYouTubeMusicAll(`${secondary} best albums`, controller.signal),
-    ])
+    Promise.resolve()
+      .then(() => {
+        if (!controller.signal.aborted) setLoading(true);
+        return Promise.all([
+          searchYouTubeMusicSongs(`${primary} similar songs mix`, controller.signal),
+          searchYouTubeMusicAll(`${secondary} best albums`, controller.signal),
+        ]);
+      })
       .then(([songs, allResult]) => {
         if (controller.signal.aborted) return;
         setSuggestedSongs(
@@ -66,7 +71,7 @@ function ForYouFeed({
       });
 
     return () => controller.abort();
-  }, [seedKey]);
+  }, [seedKey, refreshKey, topArtists]);
 
   useEffect(() => {
     if (loadMoreTick <= 0 || topArtists.length === 0) return;
@@ -93,25 +98,33 @@ function ForYouFeed({
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, [loadMoreTick]);
+  }, [loadMoreTick, topArtists]);
 
-  const recentSongs: FeedSong[] = data.playedSongsHistory.slice(0, 16).map(s => ({
-    id: s.id,
-    videoId: s.videoId,
-    name: s.title,
-    artistName: s.artistName,
-    artworkUrl: s.artworkUrl,
-    externalUrl: '',
-  }));
+  const recentSongs = useMemo<FeedSong[]>(
+    () =>
+      data.playedSongsHistory.slice(0, 16).map(s => ({
+        id: s.id,
+        videoId: s.videoId,
+        name: s.title,
+        artistName: s.artistName,
+        artworkUrl: s.artworkUrl,
+        externalUrl: '',
+      })),
+    [data.playedSongsHistory],
+  );
 
-  const recentAlbums: FeedAlbum[] = data.playedAlbumsHistory.slice(0, 14).map(a => ({
-    id: a.id,
-    title: a.title,
-    artistName: a.artistName,
-    artworkUrl: a.artworkUrl,
-    kindLabel: a.kindLabel === 'Single' ? 'Single' : 'Album',
-    externalUrl: a.externalUrl ?? '',
-  }));
+  const recentAlbums = useMemo<FeedAlbum[]>(
+    () =>
+      data.playedAlbumsHistory.slice(0, 14).map(a => ({
+        id: a.id,
+        title: a.title,
+        artistName: a.artistName,
+        artworkUrl: a.artworkUrl,
+        kindLabel: a.kindLabel === 'Single' ? 'Single' : 'Album',
+        externalUrl: a.externalUrl ?? '',
+      })),
+    [data.playedAlbumsHistory],
+  );
 
   return (
     <View>

@@ -36,6 +36,7 @@ export default function App() {
     let frame: number | undefined;
     observeSession(nextSignedIn => {
       setSignedIn(nextSignedIn);
+      if (!nextSignedIn) setSetupStep('pending');
       const uid = nextSignedIn ? getAuth().currentUser?.uid ?? null : null;
       void initializeUserStore(uid);
       frame = requestAnimationFrame(() => {
@@ -52,10 +53,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!signedIn) {
-      setSetupStep('pending');
-      return;
-    }
+    if (!signedIn) return;
     let active = true;
     void Promise.all([needsNotificationPermission(), needsBackgroundPlayPermission()]).then(
       ([needsNotif, needsBg]) => {

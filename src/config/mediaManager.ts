@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import {
   cancelAudioDownload,
   clearAudioCacheBucket,
@@ -30,7 +30,7 @@ export type ActiveDownload = {
   status: 'downloading' | 'failed';
 };
 
-type DownloadListener = (map: Record<string, ActiveDownload>) => void;
+type DownloadListener = () => void;
 
 const listeners = new Set<DownloadListener>();
 let activeDownloads: Record<string, ActiveDownload> = {};
@@ -38,7 +38,7 @@ const cachingInFlight = new Set<string>();
 let progressSub: { remove(): void } | null = null;
 
 function emit() {
-  for (const l of listeners) l(activeDownloads);
+  for (const l of listeners) l();
 }
 
 function ensureProgressListener() {
@@ -73,16 +73,23 @@ export function getBestPlayableLocalUri(songId: string): string | null {
   return null;
 }
 
+function subscribeActiveDownloads(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function getActiveDownloadsSnapshot(): Record<string, ActiveDownload> {
+  return activeDownloads;
+}
+
 export function useActiveDownloads(): Record<string, ActiveDownload> {
-  const [map, setMap] = useState<Record<string, ActiveDownload>>(activeDownloads);
-  useEffect(() => {
-    setMap(activeDownloads);
-    listeners.add(setMap);
-    return () => {
-      listeners.delete(setMap);
-    };
-  }, []);
-  return map;
+  return useSyncExternalStore(
+    subscribeActiveDownloads,
+    getActiveDownloadsSnapshot,
+    getActiveDownloadsSnapshot,
+  );
 }
 
 export async function startSongDownload(song: StoredSong): Promise<boolean> {
