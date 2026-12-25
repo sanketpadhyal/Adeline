@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentRef, memo, useEffect, useRef, useState } from 'react';
 import {
   Animated,
+  AppState,
   Easing,
   PanResponder,
   Pressable,
@@ -31,6 +32,7 @@ import {
   resolveAudioStream,
 } from '../youtube/streamResolver';
 import WavyProgressBar from './WavyProgressBar';
+import { loadPlaybackState, savePlaybackState } from './playbackPersistence';
 
 export type TrackItem = {
   id: string;
@@ -124,6 +126,9 @@ function PlayerSheet({
   const recoveryAttemptsRef = useRef(0);
   const prevTrackIdRef = useRef(track.id);
   const metaSyncedForTrackRef = useRef('');
+  const hydratedTrackRef = useRef('');
+  const latestPlaybackRef = useRef({ track, positionSec: 0, wasPlaying: false });
+  const lastPersistedAtRef = useRef(0);
   const playing = status.playing;
   const elapsed = status.currentTime ?? 0;
   const duration = status.duration > 0 ? status.duration : fallbackDuration;
@@ -135,7 +140,25 @@ function PlayerSheet({
 
   useEffect(() => {
     if (elapsed > 0) lastPosRef.current = elapsed;
-  }, [elapsed]);
+    latestPlaybackRef.current = { track, positionSec: elapsed, wasPlaying: status.playing };
+    if (hydratedTrackRef.current !== track.id) return;
+    const now = Date.now();
+    if (now - lastPersistedAtRef.current < 1600) return;
+    lastPersistedAtRef.current = now;
+    void savePlaybackState({ track, positionSec: elapsed, wasPlaying: status.playing, updatedAt: now });
+  }, [elapsed, status.playing, track]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') return;
+      const latest = latestPlaybackRef.current;
+      if (hydratedTrackRef.current !== latest.track.id) return;
+      const now = Date.now();
+      lastPersistedAtRef.current = now;
+      void savePlaybackState({ ...latest, updatedAt: now });
+    });
+    return () => subscription.remove();
+  }, []);
 
   useEffect(() => {
     queueRef.current = queue;
@@ -215,6 +238,7 @@ function PlayerSheet({
     lyricLineYRef.current = {};
     lastScrolledLyricRef.current = -1;
     setFallbackDuration(0);
+    hydratedTrackRef.current = '';
     if (prevTrackIdRef.current !== track.id) {
       prevTrackIdRef.current = track.id;
       recoveryAttemptsRef.current = 0;
@@ -244,6 +268,13 @@ function PlayerSheet({
 
     async function loadAndPlay() {
       try {
+        const savedPlayback = await loadPlaybackState();
+        const savedTrack = savedPlayback?.track.id === track.id ? savedPlayback : null;
+        const resumePosition = savedTrack?.positionSec ?? 0;
+        const shouldResumePlaying = savedTrack?.wasPlaying ?? true;
+        resumePosRef.current = resumePosition;
+        lastPosRef.current = resumePosition;
+        latestPlaybackRef.current = { track, positionSec: resumePosition, wasPlaying: shouldResumePlaying };
         let targetVideoId = track.videoId;
         if (!targetVideoId) {
           const results = await searchYouTubeMusicSongs(`${track.title} ${track.artistName}`, controller.signal);
@@ -327,6 +358,8 @@ function PlayerSheet({
           );
           player.replace({ uri: playableUri });
         }
+        hydratedTrackRef.current = track.id;
+        lastPersistedAtRef.current = Date.now();
         if (resumePosRef.current > 1) {
           player.seekTo(resumePosRef.current).catch(() => undefined);
           resumePosRef.current = 0;
@@ -349,7 +382,8 @@ function PlayerSheet({
           },
         );
         player.loop = repeat;
-        player.play();
+        if (shouldResumePlaying) player.play();
+        else player.pause();
       } catch {
       } finally {
         if (!controller.signal.aborted && reqId === requestIdRef.current) setBuffering(false);

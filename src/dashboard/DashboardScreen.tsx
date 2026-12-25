@@ -22,6 +22,8 @@ import AlertPanel from '../panel/AlertPanel';
 import type { PanelName } from '../panel/config';
 import PlayerSheet, { type TrackItem } from '../player/PlayerSheet';
 import AlbumDetailScreen from './AlbumDetailScreen';
+import SearchScreen from './SearchScreen';
+import { loadPlaybackState } from '../player/playbackPersistence';
 
 type CatalogMoodId = Exclude<MoodId, 'newbie'>;
 
@@ -61,6 +63,14 @@ export default function DashboardScreen({
   const [moodRevealReady, setMoodRevealReady] = useState(false);
   const [activeAlbum, setActiveAlbum] = useState<FeedAlbum | null>(null);
   const [activeTrack, setActiveTrack] = useState<TrackItem | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    loadPlaybackState().then(saved => {
+      if (active && saved) setActiveTrack(saved.track);
+    });
+    return () => { active = false; };
+  }, []);
   const [refreshKey, setRefreshKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const soundtrackProgress = useRef(new Animated.Value(0)).current;
@@ -549,16 +559,15 @@ export default function DashboardScreen({
                   </Animated.View>
                 </Animated.ScrollView>
               </View>
-              {activeTab !== 'home' && (
+              {activeTab === 'search' && (
+                <View style={styles.searchTab}>
+                  <SearchScreen onSelectAlbum={setActiveAlbum} />
+                </View>
+              )}
+              {activeTab !== 'home' && activeTab !== 'search' && (
                 <View style={styles.emptyTab}>
                   <Text style={styles.emptyTabTitle}>
-                    {activeTab === 'search'
-                      ? 'Search'
-                      : activeTab === 'explore'
-                        ? 'Explore'
-                        : activeTab === 'liked'
-                          ? 'Liked'
-                          : 'Downloads'}
+                    {activeTab === 'explore' ? 'Explore' : activeTab === 'liked' ? 'Liked' : 'Downloads'}
                   </Text>
                 </View>
               )}
@@ -735,6 +744,7 @@ const styles = StyleSheet.create({
   hiddenTab: { display: 'none' },
   homeScroll: { paddingBottom: 120 },
   homeScrollWithPlayer: { paddingBottom: 196 },
+  searchTab: { flex: 1 },
   emptyTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   emptyTabTitle: { color: '#7A7A80', fontSize: 18, fontWeight: '600', letterSpacing: -0.3 },
   feedLoader: { paddingVertical: 56, alignItems: 'center', justifyContent: 'center' },

@@ -1,0 +1,287 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Image } from 'expo-image';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import type { FeedAlbum } from './newbieData';
+import { detectUserCountry } from './geo';
+
+type CatalogTrack = {
+  id: string;
+  title: string;
+  artistName: string;
+  artworkUrl: string;
+  externalUrl: string;
+};
+
+type CatalogAlbum = FeedAlbum & { externalUrl: string };
+
+type CatalogArtist = {
+  id: string;
+  name: string;
+  artworkUrl: string;
+  externalUrl: string;
+};
+
+type SearchData = { tracks: CatalogTrack[]; albums: CatalogAlbum[]; artists: CatalogArtist[] };
+type SearchKind = 'All' | 'Tracks' | 'Albums' | 'Artists';
+type RawResult = {
+  trackId?: number;
+  collectionId?: number;
+  artistId?: number;
+  trackName?: string;
+  collectionName?: string;
+  artistName?: string;
+  artworkUrl100?: string;
+  trackViewUrl?: string;
+  collectionViewUrl?: string;
+  artistViewUrl?: string;
+  artistLinkUrl?: string;
+  wrapperType?: string;
+  collectionType?: string;
+};
+
+const SEARCH_CACHE_KEY = '@adeline/catalog-search:';
+const SEARCH_KINDS: SearchKind[] = ['All', 'Tracks', 'Albums', 'Artists'];
+
+function isCatalogAlbum(item: CatalogTrack | CatalogAlbum | CatalogArtist): item is CatalogAlbum {
+  return 'kindLabel' in item;
+}
+
+function isCatalogArtist(item: CatalogTrack | CatalogAlbum | CatalogArtist): item is CatalogArtist {
+  return 'name' in item;
+}
+
+function imageSize(url: string) {
+  return url.replace(/\d+x\d+bb/, '600x600bb');
+}
+
+async function readSearchCache(query: string): Promise<SearchData | null> {
+  try {
+    const raw = await AsyncStorage.getItem(`${SEARCH_CACHE_KEY}${query.toLowerCase()}`);
+    return raw ? JSON.parse(raw) as SearchData : null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeSearchCache(query: string, data: SearchData) {
+  try {
+    await AsyncStorage.setItem(`${SEARCH_CACHE_KEY}${query.toLowerCase()}`, JSON.stringify(data));
+  } catch {
+    return;
+  }
+}
+
+async function fetchResults(query: string, signal: AbortSignal): Promise<SearchData> {
+  const country = await detectUserCountry(signal);
+  const entities = ['song', 'album', 'musicArtist'] as const;
+  const responses = await Promise.all(entities.map(async entity => {
+    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&entity=${entity}&country=${country}&limit=25`;
+    const response = await fetch(url, { signal });
+    if (!response.ok) return [] as RawResult[];
+    const data: { results?: RawResult[] } = await response.json();
+    return data.results ?? [];
+  }));
+  const tracks = responses[0].flatMap(item => typeof item.trackId === 'number' && item.trackName && item.artistName && item.trackViewUrl
+    ? [{ id: `track-${item.trackId}`, title: item.trackName, artistName: item.artistName, artworkUrl: imageSize(item.artworkUrl100 ?? ''), externalUrl: item.trackViewUrl }]
+    : []);
+  const albums = responses[1].flatMap(item => typeof item.collectionId === 'number' && item.collectionName && item.artistName && item.collectionViewUrl
+    ? [{ id: `album-${item.collectionId}`, collectionId: item.collectionId, externalUrl: item.collectionViewUrl, title: item.collectionName, artistName: item.artistName, kindLabel: item.collectionType === 'Album' ? 'Album' as const : 'Single' as const, artworkUrl: imageSize(item.artworkUrl100 ?? '') }]
+    : []);
+  const artists = responses[2].flatMap(item => typeof item.artistId === 'number' && item.artistName && (item.artistViewUrl || item.artistLinkUrl)
+    ? [{ id: `artist-${item.artistId}`, name: item.artistName, artworkUrl: imageSize(item.artworkUrl100 ?? ''), externalUrl: item.artistViewUrl ?? item.artistLinkUrl ?? '' }]
+    : []);
+  return { tracks, albums, artists };
+}
+
+export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album: FeedAlbum) => void }) {
+  const [query, setQuery] = useState('');
+  const [kind, setKind] = useState<SearchKind>('All');
+  const [data, setData] = useState<SearchData>({ tracks: [], albums: [], artists: [] });
+  const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const [recent, setRecent] = useState<string[]>([]);
+  const queryRef = useRef(query);
+
+  useEffect(() => {
+    queryRef.current = query;
+  }, [query]);
+
+  useEffect(() => {
+    AsyncStorage.getItem('@adeline/recent-searches')
+      .then(value => setRecent(value ? JSON.parse(value) as string[] : []))
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    const normalized = query.trim();
+    if (!normalized) {
+      setData({ tracks: [], albums: [], artists: [] });
+      setSearched(false);
+      setLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setLoading(true);
+      void readSearchCache(normalized).then(cached => {
+        if (cached && !controller.signal.aborted) setData(cached);
+        return fetchResults(normalized, controller.signal);
+      }).then(result => {
+        if (!controller.signal.aborted) {
+          setData(result);
+          setSearched(true);
+          void writeSearchCache(normalized, result);
+          setRecent(current => {
+            const next = [normalized, ...current.filter(item => item.toLowerCase() !== normalized.toLowerCase())].slice(0, 8);
+            void AsyncStorage.setItem('@adeline/recent-searches', JSON.stringify(next)).catch(() => undefined);
+            return next;
+          });
+        }
+      }).catch(() => {
+        if (!controller.signal.aborted) setSearched(true);
+      }).finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    }, 320);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+
+  const sections = useMemo(() => {
+    const available = [
+      { title: 'Artists', enabled: kind === 'All' || kind === 'Artists', items: data.artists },
+      { title: 'Tracks', enabled: kind === 'All' || kind === 'Tracks', items: data.tracks },
+      { title: 'Albums', enabled: kind === 'All' || kind === 'Albums', items: data.albums },
+    ];
+    return available.filter(section => section.enabled && section.items.length > 0);
+  }, [data, kind]);
+
+  const selectRecent = (value: string) => setQuery(value);
+
+  return (
+    <View style={styles.screen}>
+      <View style={styles.searchBar}>
+        <Ionicons name="search" size={23} color="#F29AA7" />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search songs, artists, albums"
+          placeholderTextColor="#D28D98"
+          selectionColor="#FF6659"
+          returnKeyType="search"
+          onSubmitEditing={() => setQuery(queryRef.current.trim())}
+          style={styles.input}
+          accessibilityLabel="Search music catalog"
+        />
+        {loading ? <ActivityIndicator size="small" color="#FF6659" /> : query.length > 0 ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={12}>
+            <Ionicons name="close-circle" size={22} color="#D28D98" />
+          </Pressable>
+        ) : null}
+      </View>
+      {!query.trim() ? (
+        <ScrollView contentContainerStyle={styles.emptyContent} keyboardShouldPersistTaps="handled">
+          <View style={styles.emptyIcon}><Ionicons name="musical-notes" size={25} color="#FF6659" /></View>
+          <Text style={styles.emptyTitle}>Find your next favorite</Text>
+          <Text style={styles.emptyMessage}>Search the music catalog by song, artist, or album.</Text>
+          {recent.length > 0 && <Text style={styles.sectionHeading}>Recent searches</Text>}
+          {recent.map(value => (
+            <Pressable key={value} onPress={() => selectRecent(value)} style={styles.recentRow}>
+              <Ionicons name="time-outline" size={20} color="#C79AA1" />
+              <Text numberOfLines={1} style={styles.recentText}>{value}</Text>
+              <Ionicons name="arrow-up-outline" size={18} color="#C79AA1" />
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : (
+        <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+            {SEARCH_KINDS.map(item => (
+              <Pressable key={item} onPress={() => setKind(item)} style={[styles.filter, kind === item && styles.filterActive]}>
+                <Text style={[styles.filterText, kind === item && styles.filterTextActive]}>{item}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.results}>
+            {loading && data.tracks.length + data.albums.length + data.artists.length === 0 ? (
+              <View style={styles.loading}><ActivityIndicator size="large" color="#FF6659" /><Text style={styles.loadingText}>Searching music</Text></View>
+            ) : sections.length > 0 ? sections.map(section => (
+              <View key={section.title}>
+                <Text style={styles.sectionHeading}>{section.title}</Text>
+                {section.items.map(item => {
+                  const isArtist = isCatalogArtist(item);
+                  const isAlbum = isCatalogAlbum(item);
+                  const title = isArtist ? item.name : isAlbum ? item.title : item.title;
+                  const subtitle = isArtist ? 'Artist' : isAlbum ? item.artistName : item.artistName;
+                  const artwork = item.artworkUrl;
+                  return (
+                    <Pressable
+                      key={item.id}
+                      onPress={() => {
+                        if (isAlbum) onSelectAlbum(item);
+                        else if (isArtist) void Linking.openURL(item.externalUrl).catch(() => undefined);
+                        else void Linking.openURL(item.externalUrl).catch(() => undefined);
+                      }}
+                      style={({ pressed }) => [styles.resultRow, pressed && styles.pressed]}
+                    >
+                      <Image source={{ uri: artwork }} contentFit="cover" cachePolicy="memory-disk" style={[styles.art, isArtist && styles.artistArt]} />
+                      <View style={styles.resultMeta}>
+                        <Text numberOfLines={1} style={styles.resultTitle}>{title}</Text>
+                        <Text numberOfLines={1} style={styles.resultSubtitle}>{subtitle}</Text>
+                      </View>
+                      <Ionicons name={isAlbum ? 'chevron-forward' : 'ellipsis-vertical'} size={19} color="#D4A0A8" />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )) : searched ? <Text style={styles.noResults}>No matches found. Try another search.</Text> : null}
+            <Text style={styles.attribution}>Catalog details provided by Apple Music</Text>
+          </ScrollView>
+        </>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#1A0005' },
+  searchBar: { height: 56, marginHorizontal: 18, marginTop: 12, marginBottom: 12, paddingHorizontal: 17, borderRadius: 30, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#440A16' },
+  input: { flex: 1, minWidth: 0, color: '#FFE4E8', fontSize: 17, paddingVertical: 0 },
+  emptyContent: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingBottom: 100 },
+  emptyIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: '#380811', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 17 },
+  emptyTitle: { color: '#FFE5E8', fontSize: 21, fontWeight: '700', textAlign: 'center' },
+  emptyMessage: { color: '#C79AA1', fontSize: 14, textAlign: 'center', marginTop: 7, marginBottom: 28 },
+  filters: { gap: 9, paddingHorizontal: 18, paddingBottom: 10 },
+  filter: { height: 38, borderRadius: 20, paddingHorizontal: 16, backgroundColor: '#440A16', alignItems: 'center', justifyContent: 'center' },
+  filterActive: { backgroundColor: '#FF6659' },
+  filterText: { color: '#F1C8CE', fontSize: 14, fontWeight: '600' },
+  filterTextActive: { color: '#250006' },
+  results: { paddingHorizontal: 18, paddingBottom: 190 },
+  sectionHeading: { color: '#FF8178', fontSize: 23, fontWeight: '700', marginTop: 22, marginBottom: 9 },
+  resultRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.06)' },
+  pressed: { opacity: 0.72 },
+  art: { width: 54, height: 54, borderRadius: 10, backgroundColor: '#350811' },
+  artistArt: { borderRadius: 27 },
+  resultMeta: { flex: 1, minWidth: 0 },
+  resultTitle: { color: '#FFE5E8', fontSize: 16, fontWeight: '700' },
+  resultSubtitle: { color: '#D79AA4', fontSize: 13, marginTop: 3 },
+  loading: { minHeight: 220, justifyContent: 'center', alignItems: 'center', gap: 13 },
+  loadingText: { color: '#D79AA4', fontSize: 14 },
+  noResults: { color: '#D79AA4', fontSize: 16, textAlign: 'center', paddingTop: 52 },
+  attribution: { color: '#92727A', fontSize: 11, textAlign: 'center', marginTop: 28 },
+  recentRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 52, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#31050D', marginBottom: 6 },
+  recentText: { color: '#F3D3D8', flex: 1, fontSize: 15 },
+});
