@@ -86,6 +86,17 @@ function PlayerSheet({
   const prevPressAnim = useRef(new Animated.Value(0)).current;
   const playPressAnim = useRef(new Animated.Value(0)).current;
   const nextPressAnim = useRef(new Animated.Value(0)).current;
+  const miniNextScale = useRef(new Animated.Value(1)).current;
+  const miniPlayScale = useRef(new Animated.Value(1)).current;
+  const animateMiniPress = useCallback((anim: Animated.Value, toValue: number) => {
+    Animated.spring(anim, {
+      toValue,
+      damping: 14,
+      stiffness: 320,
+      mass: 0.6,
+      useNativeDriver: true,
+    }).start();
+  }, []);
   const animateControlPress = useCallback((anim: Animated.Value, toValue: number) => {
     Animated.spring(anim, {
       toValue,
@@ -826,28 +837,36 @@ function PlayerSheet({
               </Text>
             </View>
             <View style={styles.miniControls}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Next track"
-                onPress={() => skip(1)}
-                android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: true }}
-                style={styles.miniIconBtn}
-              >
-                <Ionicons name="play-skip-forward" size={22} color="#FFFFFF" />
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={playing ? 'Pause' : 'Play'}
-                onPress={togglePlay}
-                android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: true }}
-                style={styles.miniIconBtn}
-              >
-                {isBusy ? (
-                  <M3LoadingIndicator size={24} color="#FFFFFF" />
-                ) : (
-                  <Ionicons name={playing ? 'pause' : 'play'} size={24} color="#FFFFFF" />
-                )}
-              </Pressable>
+              <Animated.View style={{ transform: [{ scale: miniNextScale }] }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Next track"
+                  onPress={() => skip(1)}
+                  onPressIn={() => animateMiniPress(miniNextScale, 0.82)}
+                  onPressOut={() => animateMiniPress(miniNextScale, 1)}
+                  android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: true }}
+                  style={styles.miniIconBtn}
+                >
+                  <Ionicons name="play-skip-forward" size={22} color="#FFFFFF" />
+                </Pressable>
+              </Animated.View>
+              <Animated.View style={{ transform: [{ scale: miniPlayScale }] }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={playing ? 'Pause' : 'Play'}
+                  onPress={togglePlay}
+                  onPressIn={() => animateMiniPress(miniPlayScale, 0.82)}
+                  onPressOut={() => animateMiniPress(miniPlayScale, 1)}
+                  android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: true }}
+                  style={styles.miniIconBtn}
+                >
+                  {isBusy ? (
+                    <M3LoadingIndicator size={24} color="#FFFFFF" />
+                  ) : (
+                    <Ionicons name={playing ? 'pause' : 'play'} size={24} color="#FFFFFF" />
+                  )}
+                </Pressable>
+              </Animated.View>
             </View>
           </Pressable>
         </Animated.View>
