@@ -1176,7 +1176,7 @@ const styles = StyleSheet.create({
   },
   progressThumb: {
     position: 'absolute',
-    top: 7,
+    top: 5,
     width: 4,
     height: 22,
     marginLeft: -2,
