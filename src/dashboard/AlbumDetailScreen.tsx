@@ -207,12 +207,12 @@ export default function AlbumDetailScreen({
             source={{ uri: active.artworkUrl }}
             contentFit="cover"
             cachePolicy="memory-disk"
-            blurRadius={70}
+            blurRadius={28}
             style={StyleSheet.absoluteFill}
           />
           <LinearGradient
-            colors={['rgba(53, 25, 22, 0.62)', 'rgba(20, 18, 18, 0.88)', '#080808', '#080808']}
-            locations={[0, 0.34, 0.72, 1]}
+            colors={['rgba(0, 0, 0, 0.28)', 'rgba(0, 0, 0, 0.56)', 'rgba(8, 8, 8, 0.88)', '#080808']}
+            locations={[0, 0.38, 0.76, 1]}
             style={StyleSheet.absoluteFill}
           />
           <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
