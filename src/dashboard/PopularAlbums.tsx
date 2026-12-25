@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import { getCached, setCached } from '../cache/cacheKeeper';
 import { detectUserCountry } from './geo';
-import { AlbumCarouselSkeleton } from './Skeletons';
 
 const FALLBACK_COUNTRY = 'us';
 
@@ -146,7 +145,7 @@ function PopularAlbums({
     };
   }, [refreshKey]);
 
-  if (albums.length === 0) return <AlbumCarouselSkeleton compact={compact} />;
+  if (albums.length === 0) return null;
 
   const sidePad = compact ? 14 : 16;
   const itemStride = (compact ? 118 : 134) + 20;

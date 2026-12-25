@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import { getCached, setCached } from '../cache/cacheKeeper';
 import { detectUserCountry } from './geo';
-import { SongCarouselSkeleton } from './Skeletons';
 
 const FALLBACK_COUNTRY = 'us';
 
@@ -167,7 +166,7 @@ function TrendingSongs({
     };
   }, [refreshKey]);
 
-  if (songs.length === 0) return <SongCarouselSkeleton compact={compact} />;
+  if (songs.length === 0) return null;
 
   const columns = chunk(songs, 4);
   const sidePad = compact ? 14 : 16;

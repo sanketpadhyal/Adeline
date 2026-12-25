@@ -14,7 +14,7 @@ import {
 import MoodChips, { type MoodId } from './MoodChips';
 import { loadNewbieFeed, type NewbieFeedData } from './newbieData';
 import PopularAlbums from './PopularAlbums';
-import { SongCarouselSkeleton } from './Skeletons';
+import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 import SoundtrackCard from './SoundtrackCard';
 import TrendingSongs from './TrendingSongs';
 import AlertPanel from '../panel/AlertPanel';
@@ -366,7 +366,9 @@ export default function DashboardScreen({
                         />
                       </>
                     ) : (
-                      <SongCarouselSkeleton compact={compact} />
+                      <View style={styles.feedLoader}>
+                        <M3LoadingIndicator size={42} color="#FFFFFF" />
+                      </View>
                     )}
                   </Animated.View>
                 </Animated.ScrollView>
@@ -558,4 +560,5 @@ const styles = StyleSheet.create({
   homeScrollWithPlayer: { paddingBottom: 196 },
   emptyTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   emptyTabTitle: { color: '#7A7A80', fontSize: 18, fontWeight: '600', letterSpacing: -0.3 },
+  feedLoader: { paddingVertical: 56, alignItems: 'center', justifyContent: 'center' },
 });
