@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
+import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -20,7 +21,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 data class PoTokenBundle(
-  val poToken: String,
+  val playerToken: String,
+  val videoToken: String,
   val visitorData: String,
   val userAgent: String,
   val expiresAtMs: Long,
@@ -32,33 +34,45 @@ class PoTokenMinter(private val context: Context) {
   private val ioExecutor = Executors.newCachedThreadPool()
   private val lock = Any()
   private val pendingTokens = ConcurrentHashMap<String, CompletableFuture<String>>()
+  private val videoTokenCache = ConcurrentHashMap<String, String>()
   private val counter = AtomicLong()
 
   @Volatile private var webView: WebView? = null
   @Volatile private var userAgent: String = ""
   @Volatile private var visitorData: String = ""
+  @Volatile private var cachedPlayerToken: String = ""
   @Volatile private var minterReady = AtomicBoolean(false)
   @Volatile private var minterFuture: CompletableFuture<Boolean>? = null
   @Volatile private var expiresAtMs: Long = 0L
-  @Volatile private var cachedBundle: PoTokenBundle? = null
+
+  fun peekCachedPoToken(videoId: String): PoTokenBundle? {
+    if (!minterReady.get() || System.currentTimeMillis() >= expiresAtMs - 300_000L) return null
+    val pToken = cachedPlayerToken.ifBlank { return null }
+    val vToken = videoTokenCache[videoId] ?: runCatching {
+      mintIdentifier(videoId).also { videoTokenCache[videoId] = it }
+    }.getOrNull() ?: return null
+    return PoTokenBundle(pToken, vToken, visitorData, userAgent, expiresAtMs)
+  }
 
   fun getPoToken(videoId: String): PoTokenBundle? {
-    val cached = cachedBundle
-    if (cached != null && System.currentTimeMillis() < cached.expiresAtMs - 300_000L) {
-      return cached
-    }
     return try {
       ensureMinter(videoId)
-      val token = mintIdentifier(visitorData.ifBlank { videoId })
-      val bundle = PoTokenBundle(
-        poToken = token,
+      if (cachedPlayerToken.isBlank()) {
+        cachedPlayerToken = mintIdentifier(visitorData.ifBlank { videoId })
+      }
+      val vToken = videoTokenCache[videoId] ?: mintIdentifier(videoId).also {
+        if (videoTokenCache.size > 64) videoTokenCache.clear()
+        videoTokenCache[videoId] = it
+      }
+      PoTokenBundle(
+        playerToken = cachedPlayerToken,
+        videoToken = vToken,
         visitorData = visitorData,
         userAgent = userAgent,
         expiresAtMs = expiresAtMs,
       )
-      cachedBundle = bundle
-      bundle
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+      Log.w("PoTokenMinter", "getPoToken failed: ${e.message}")
       null
     }
   }
@@ -75,6 +89,8 @@ class PoTokenMinter(private val context: Context) {
         future = CompletableFuture()
         minterFuture = future
         minterReady.set(false)
+        cachedPlayerToken = ""
+        videoTokenCache.clear()
         startBootstrap(videoId, future)
       }
     }
@@ -190,6 +206,7 @@ class PoTokenMinter(private val context: Context) {
             )
           }
         } catch (e: Exception) {
+          Log.w("PoTokenMinter", "onHtmlReady failed: ${e.message}")
           initFuture.completeExceptionally(e)
         }
       }
@@ -235,6 +252,7 @@ class PoTokenMinter(private val context: Context) {
             )
           }
         } catch (e: Exception) {
+          Log.w("PoTokenMinter", "onBotguardResult failed: ${e.message}")
           initFuture.completeExceptionally(e)
         }
       }
@@ -246,12 +264,14 @@ class PoTokenMinter(private val context: Context) {
 
     @JavascriptInterface
     fun onMinterReady() {
+      Log.i("PoTokenMinter", "BotGuard minter ready")
       minterReady.set(true)
       initFuture.complete(true)
     }
 
     @JavascriptInterface
     fun onInitError(error: String) {
+      Log.w("PoTokenMinter", "onInitError: $error")
       initFuture.completeExceptionally(IllegalStateException(error))
     }
 
@@ -294,15 +314,15 @@ class PoTokenMinter(private val context: Context) {
       idx += marker.length - 4
     }
 
+    val slice = html.substring(idx, minOf(html.length, idx + 131072))
     val raw = if (isEscaped) {
-      val slice = html.substring(idx, minOf(html.length, idx + 16384))
-      slice
-        .replace("\\x7b", "{")
-        .replace("\\x7d", "}")
-        .replace("\\x22", "\"")
+      Regex("\\\\x([0-9a-fA-F]{2})")
+        .replace(slice) { match ->
+          match.groupValues[1].toInt(16).toChar().toString()
+        }
         .replace("\\/", "/")
     } else {
-      html.substring(idx, minOf(html.length, idx + 16384))
+      slice
     }
 
     var depth = 0

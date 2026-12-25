@@ -768,371 +768,115 @@ function PlayerSheet({
           },
         ]}
       >
-      <Animated.View
-        pointerEvents={expanded ? 'none' : 'auto'}
-        style={[styles.miniLayer, { opacity: miniOpacity }]}
-      >
-        <WavyProgressBar progress={progressRatio} playing={playing} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Open player for ${track.title}`}
-          onPress={openSheet}
-          style={styles.miniRow}
+        <Animated.View
+          pointerEvents={expanded ? 'none' : 'auto'}
+          style={[styles.miniLayer, { opacity: miniOpacity }]}
         >
-          <View style={styles.miniArtWrap}>
-            <Image
-              source={{ uri: track.artworkUrl }}
-              contentFit="cover"
-              cachePolicy="memory-disk"
-              transition={0}
-              style={styles.image}
-            />
-          </View>
-          <View style={styles.miniMeta}>
-            <Text numberOfLines={1} style={styles.miniTitle}>
-              {track.title}
-            </Text>
-            <Text numberOfLines={1} style={styles.miniArtist}>
-              {track.artistName}
-            </Text>
-          </View>
-          <View style={styles.miniControls}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Next track"
-              onPress={() => skip(1)}
-              android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: true }}
-              style={styles.miniIconBtn}
-            >
-              <Ionicons name="play-skip-forward" size={22} color="#FFFFFF" />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={playing ? 'Pause' : 'Play'}
-              onPress={togglePlay}
-              android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: true }}
-              style={styles.miniIconBtn}
-            >
-              {isBusy ? (
-                <M3LoadingIndicator size={24} color="#FFFFFF" />
-              ) : (
-                <Ionicons name={playing ? 'pause' : 'play'} size={24} color="#FFFFFF" />
-              )}
-            </Pressable>
-          </View>
-        </Pressable>
-      </Animated.View>
-
-      <Animated.View
-        pointerEvents={expanded ? 'auto' : 'none'}
-        style={[
-          styles.fullLayer,
-          {
-            opacity: fullOpacity,
-            paddingTop: insets.top + 10,
-            paddingBottom: Math.max(insets.bottom, 16) + 8,
-            transform: [{ scale: fullScale }],
-          },
-        ]}
-      >
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <Image
-            source={{ uri: toHdArtworkUrl(track.artworkUrl) }}
-            contentFit="cover"
-            blurRadius={70}
-            cachePolicy="memory-disk"
-            style={StyleSheet.absoluteFill}
-          />
-          <LinearGradient
-            colors={['rgba(8, 8, 12, 0.56)', 'rgba(8, 8, 12, 0.84)', '#0B0B0E']}
-            locations={[0, 0.55, 1]}
-            style={StyleSheet.absoluteFill}
-          />
-        </View>
-        <View style={styles.topBar}>
+          <WavyProgressBar progress={progressRatio} playing={playing} />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Minimize player"
-            onPress={closeSheet}
-            android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
-            style={[styles.tonalCircle, { backgroundColor: palette.tonal }]}
+            accessibilityLabel={`Open player for ${track.title}`}
+            onPress={openSheet}
+            style={styles.miniRow}
           >
-            <Ionicons name="chevron-down" size={22} color="#FFFFFF" />
-          </Pressable>
-
-          <View style={styles.titleActions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Share"
-              onPress={handleShare}
-              android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
-              style={[styles.tonalPillLeft, { backgroundColor: palette.tonal }]}
-            >
-              <Ionicons name="share-social-outline" size={19} color="#FFFFFF" />
-            </Pressable>
-            <Animated.View
-              style={[
-                styles.tonalPillMid,
-                {
-                  width: downloadAnim.interpolate({ inputRange: [0, 1], outputRange: [44, 52] }),
-                  borderRadius: downloadAnim.interpolate({ inputRange: [0, 1], outputRange: [8, 20] }),
-                  backgroundColor: downloadAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [palette.tonal, palette.accent],
-                  }),
-                },
-              ]}
-            >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={downloaded ? 'Downloaded' : 'Download song'}
-                onPress={() => {
-                  Vibration.vibrate(10);
-                  setDownloaded(prev => !prev);
-                }}
-                android_ripple={{ color: 'rgba(184,242,46,0.2)', borderless: false, foreground: true }}
-                style={styles.pillFillPress}
-              >
-                <MaterialIcons
-                  name={downloaded ? 'download-done' : 'download'}
-                  size={20}
-                  color={downloaded ? palette.onAccent : '#FFFFFF'}
-                />
-              </Pressable>
-            </Animated.View>
-            <Animated.View
-              style={[
-                styles.tonalPillRight,
-                {
-                  width: likeAnim.interpolate({ inputRange: [0, 1], outputRange: [44, 52] }),
-                  borderTopLeftRadius: likeAnim.interpolate({ inputRange: [0, 1], outputRange: [8, 20] }),
-                  borderBottomLeftRadius: likeAnim.interpolate({ inputRange: [0, 1], outputRange: [8, 20] }),
-                  backgroundColor: likeAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [palette.tonal, palette.accent],
-                  }),
-                },
-              ]}
-            >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={liked ? 'Unlike song' : 'Like song'}
-                onPress={toggleLike}
-                android_ripple={{ color: 'rgba(184,242,46,0.2)', borderless: false, foreground: true }}
-                style={styles.pillFillPress}
-              >
-                <Animated.View style={{ transform: [{ scale: likeScale }] }}>
-                  <MaterialIcons
-                    name={liked ? 'favorite' : 'favorite-border'}
-                    size={20}
-                    color={liked ? palette.onAccent : '#FFFFFF'}
-                  />
-                </Animated.View>
-              </Pressable>
-            </Animated.View>
-          </View>
-        </View>
-
-        <View
-          style={styles.artStage}
-          onLayout={e => setArtStageHeight(e.nativeEvent.layout.height)}
-        >
-          <Animated.View
-            pointerEvents={lyricsInline ? 'auto' : 'none'}
-            onLayout={e => {
-              inlineLyricsHeightRef.current = e.nativeEvent.layout.height;
-            }}
-            style={[
-              styles.inlineLyricsWrap,
-              {
-                opacity: lyricsModeAnim,
-                transform: [{ translateY: lyricsShiftY }],
-              },
-            ]}
-          >
-            {lyricsLoading && !lyrics ? (
-              <View style={styles.inlineLyricsCenter}>
-                <M3LoadingIndicator size={34} color={palette.accent} />
-              </View>
-            ) : lyrics && lyrics.lines.length > 0 ? (
-              <ScrollView
-                ref={inlineLyricsScrollRef}
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.inlineLyricsContent}
-              >
-                {lyrics.lines.map((line, i) => {
-                  const timedItem = lyrics.timed[i];
-                  const isActive = i === activeLyricIdx;
-                  return (
-                    <Pressable
-                      key={`${i}-${line.slice(0, 12)}`}
-                      onLayout={e => {
-                        lyricLineYRef.current[i] = e.nativeEvent.layout.y;
-                      }}
-                      onPress={() => {
-                        if (timedItem) {
-                          lastPosRef.current = timedItem.timeMs / 1000;
-                          player.seekTo(timedItem.timeMs / 1000).catch(() => undefined);
-                        } else if (duration > 0) {
-                          const est = (i / Math.max(1, lyrics.lines.length)) * duration;
-                          lastPosRef.current = est;
-                          player.seekTo(est).catch(() => undefined);
-                        }
-                      }}
-                    >
-                      <Text style={[styles.inlineLyricLine, isActive && styles.inlineLyricLineActive]}>
-                        {line}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            ) : (
-              <View style={styles.inlineLyricsCenter}>
-                <Text style={styles.inlineLyricsEmpty}>Lyrics not available</Text>
-              </View>
-            )}
-          </Animated.View>
-
-          <Animated.View
-            pointerEvents={lyricsInline ? 'none' : 'auto'}
-            style={[
-              styles.artContainer,
-              {
-                opacity: artOpacity,
-                transform: [
-                  { translateX: artShiftX },
-                  { translateY: artShiftY },
-                  { scale: artScale },
-                ],
-              },
-            ]}
-          >
-            <View style={[styles.fullArtWrap, { width: artSize, height: artSize }]}>
+            <View style={styles.miniArtWrap}>
               <Image
-                source={{ uri: toHdArtworkUrl(track.artworkUrl) }}
+                source={{ uri: track.artworkUrl }}
                 contentFit="cover"
                 cachePolicy="memory-disk"
-                transition={150}
+                transition={0}
                 style={styles.image}
               />
             </View>
-          </Animated.View>
-        </View>
-
-        <View style={styles.infoBlock}>
-          {lyricsInline ? (
-            <Animated.View style={[styles.inlineMetaRow, { opacity: lyricsModeAnim }]}>
-              <Image
-                source={{ uri: toHdArtworkUrl(track.artworkUrl) }}
-                contentFit="cover"
-                style={styles.inlineMetaArt}
-              />
-              <View style={styles.inlineMetaText}>
-                <Text numberOfLines={1} style={styles.inlineMetaTitle}>{track.title}</Text>
-                <Text numberOfLines={1} style={styles.inlineMetaArtist}>{track.artistName}</Text>
-              </View>
-              <View style={styles.inlineMetaActions}>
-                <Pressable
-                  onPress={() => setLyricsOpen(true)}
-                  style={[styles.tonalPillLeft, { backgroundColor: palette.tonal }]}
-                >
-                  <MaterialIcons name="fullscreen" size={20} color="#FFFFFF" />
-                </Pressable>
-                <Pressable
-                  onPress={() => setOptionsOpen(true)}
-                  style={[styles.tonalPillRight, { backgroundColor: palette.tonal }]}
-                >
-                  <MaterialIcons name="more-horiz" size={20} color="#FFFFFF" />
-                </Pressable>
-              </View>
-            </Animated.View>
-          ) : (
-            <View style={styles.titleRow}>
-              <View style={styles.titleMeta}>
-                <Text numberOfLines={1} style={styles.fullTitle}>
-                  {track.title}
-                </Text>
-                <Text numberOfLines={1} style={styles.fullArtist}>
-                  {track.artistName}
-                </Text>
-              </View>
-            </View>
-          )}
-
-          <View
-            onLayout={e => setTrackBarWidth(e.nativeEvent.layout.width)}
-            {...seekPanResponder.panHandlers}
-            style={styles.progressTouch}
-          >
-            <WavyProgressBar
-              progress={scrubRatio ?? progressRatio}
-              playing={playing}
-              indicatorColor={palette.accent}
-            />
-            <View
-              pointerEvents="none"
-              style={[
-                styles.progressThumb,
-                { left: `${(scrubRatio ?? progressRatio) * 100}%`, backgroundColor: palette.accent },
-              ]}
-            />
-          </View>
-
-          <View style={styles.timeRow}>
-            <Text style={styles.timeText}>
-              {formatTime(scrubRatio !== null ? scrubRatio * duration : elapsed)}
-            </Text>
-            <Text style={styles.timeText}>{formatTime(duration)}</Text>
-          </View>
-
-          <View style={styles.controlsRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Previous"
-              onPress={() => skip(-1)}
-              android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
-              style={[styles.skipBtn, { backgroundColor: palette.tonal }]}
-            >
-              <Ionicons name="play-skip-back" size={24} color="#FFFFFF" />
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={playing ? 'Pause' : 'Play'}
-              onPress={togglePlay}
-              android_ripple={{ color: 'rgba(10,10,10,0.18)', borderless: false, foreground: true }}
-              style={[styles.heroPlayBtn, { backgroundColor: palette.accent }]}
-            >
-              {isBusy ? (
-                <M3LoadingIndicator size={24} color={palette.onAccent} />
-              ) : (
-                <Ionicons name={playing ? 'pause' : 'play'} size={24} color={palette.onAccent} />
-              )}
-              <Text style={[styles.heroPlayLabel, { color: palette.onAccent }]}>
-                {isBusy ? 'Loading' : playing ? 'Pause' : 'Play'}
+            <View style={styles.miniMeta}>
+              <Text numberOfLines={1} style={styles.miniTitle}>
+                {track.title}
               </Text>
-            </Pressable>
+              <Text numberOfLines={1} style={styles.miniArtist}>
+                {track.artistName}
+              </Text>
+            </View>
+            <View style={styles.miniControls}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Next track"
+                onPress={() => skip(1)}
+                android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: true }}
+                style={styles.miniIconBtn}
+              >
+                <Ionicons name="play-skip-forward" size={22} color="#FFFFFF" />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={playing ? 'Pause' : 'Play'}
+                onPress={togglePlay}
+                android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: true }}
+                style={styles.miniIconBtn}
+              >
+                {isBusy ? (
+                  <M3LoadingIndicator size={24} color="#FFFFFF" />
+                ) : (
+                  <Ionicons name={playing ? 'pause' : 'play'} size={24} color="#FFFFFF" />
+                )}
+              </Pressable>
+            </View>
+          </Pressable>
+        </Animated.View>
 
+        <Animated.View
+          pointerEvents={expanded ? 'auto' : 'none'}
+          style={[
+            styles.fullLayer,
+            {
+              opacity: fullOpacity,
+              paddingTop: insets.top + 10,
+              paddingBottom: Math.max(insets.bottom, 16) + 8,
+              transform: [{ scale: fullScale }],
+            },
+          ]}
+        >
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Image
+              source={{ uri: toHdArtworkUrl(track.artworkUrl) }}
+              contentFit="cover"
+              blurRadius={70}
+              cachePolicy="memory-disk"
+              style={StyleSheet.absoluteFill}
+            />
+            <LinearGradient
+              colors={['rgba(8, 8, 12, 0.56)', 'rgba(8, 8, 12, 0.84)', '#0B0B0E']}
+              locations={[0, 0.55, 1]}
+              style={StyleSheet.absoluteFill}
+            />
+          </View>
+          <View style={styles.topBar}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Next"
-              onPress={() => skip(1)}
+              accessibilityLabel="Minimize player"
+              onPress={closeSheet}
               android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
-              style={[styles.skipBtn, { backgroundColor: palette.tonal }]}
+              style={[styles.tonalCircle, { backgroundColor: palette.tonal }]}
             >
-              <Ionicons name="play-skip-forward" size={24} color="#FFFFFF" />
+              <Ionicons name="chevron-down" size={22} color="#FFFFFF" />
             </Pressable>
-          </View>
 
-          <View style={styles.bottomBar}>
-            <View style={styles.bottomLeftRow}>
+            <View style={styles.titleActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Share"
+                onPress={handleShare}
+                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+                style={[styles.tonalPillLeft, { backgroundColor: palette.tonal }]}
+              >
+                <Ionicons name="share-social-outline" size={19} color="#FFFFFF" />
+              </Pressable>
               <Animated.View
                 style={[
-                  styles.lyricsPillAnim,
+                  styles.tonalPillMid,
                   {
-                    borderRadius: lyricsBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 14] }),
-                    backgroundColor: lyricsBtnAnim.interpolate({
+                    width: downloadAnim.interpolate({ inputRange: [0, 1], outputRange: [44, 52] }),
+                    borderRadius: downloadAnim.interpolate({ inputRange: [0, 1], outputRange: [8, 20] }),
+                    backgroundColor: downloadAnim.interpolate({
                       inputRange: [0, 1],
                       outputRange: [palette.tonal, palette.accent],
                     }),
@@ -1141,110 +885,366 @@ function PlayerSheet({
               >
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Lyrics"
+                  accessibilityLabel={downloaded ? 'Downloaded' : 'Download song'}
                   onPress={() => {
                     Vibration.vibrate(10);
-                    setLyricsInline(prev => !prev);
+                    setDownloaded(prev => !prev);
                   }}
-                  android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
-                  style={styles.lyricsPillInner}
+                  android_ripple={{ color: 'rgba(184,242,46,0.2)', borderless: false, foreground: true }}
+                  style={styles.pillFillPress}
                 >
                   <MaterialIcons
-                    name="lyrics"
-                    size={18}
-                    color={lyricsInline ? palette.onAccent : '#E4E4E7'}
+                    name={downloaded ? 'download-done' : 'download'}
+                    size={20}
+                    color={downloaded ? palette.onAccent : '#FFFFFF'}
                   />
-                  <Text style={[styles.lyricsPillLabel, lyricsInline && { color: palette.onAccent }]}>
-                    Lyrics
-                  </Text>
                 </Pressable>
               </Animated.View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Queue"
-                onPress={() => {
-                  Vibration.vibrate(10);
-                  setQueueOpen(true);
-                }}
-                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+              <Animated.View
                 style={[
-                  styles.lyricsPill,
-                  { backgroundColor: queueOpen ? palette.accent : palette.tonal },
+                  styles.tonalPillRight,
+                  {
+                    width: likeAnim.interpolate({ inputRange: [0, 1], outputRange: [44, 52] }),
+                    borderTopLeftRadius: likeAnim.interpolate({ inputRange: [0, 1], outputRange: [8, 20] }),
+                    borderBottomLeftRadius: likeAnim.interpolate({ inputRange: [0, 1], outputRange: [8, 20] }),
+                    backgroundColor: likeAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [palette.tonal, palette.accent],
+                    }),
+                  },
                 ]}
               >
-                <MaterialIcons
-                  name="queue-music"
-                  size={18}
-                  color={queueOpen ? palette.onAccent : '#E4E4E7'}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={liked ? 'Unlike song' : 'Like song'}
+                  onPress={toggleLike}
+                  android_ripple={{ color: 'rgba(184,242,46,0.2)', borderless: false, foreground: true }}
+                  style={styles.pillFillPress}
+                >
+                  <Animated.View style={{ transform: [{ scale: likeScale }] }}>
+                    <MaterialIcons
+                      name={liked ? 'favorite' : 'favorite-border'}
+                      size={20}
+                      color={liked ? palette.onAccent : '#FFFFFF'}
+                    />
+                  </Animated.View>
+                </Pressable>
+              </Animated.View>
+            </View>
+          </View>
+
+          <View
+            style={styles.artStage}
+            onLayout={e => setArtStageHeight(e.nativeEvent.layout.height)}
+          >
+            <Animated.View
+              pointerEvents={lyricsInline ? 'auto' : 'none'}
+              onLayout={e => {
+                inlineLyricsHeightRef.current = e.nativeEvent.layout.height;
+              }}
+              style={[
+                styles.inlineLyricsWrap,
+                {
+                  opacity: lyricsModeAnim,
+                  transform: [{ translateY: lyricsShiftY }],
+                },
+              ]}
+            >
+              {lyricsLoading && !lyrics ? (
+                <View style={styles.inlineLyricsCenter}>
+                  <M3LoadingIndicator size={34} color={palette.accent} />
+                </View>
+              ) : lyrics && lyrics.lines.length > 0 ? (
+                <ScrollView
+                  ref={inlineLyricsScrollRef}
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={styles.inlineLyricsContent}
+                >
+                  {lyrics.lines.map((line, i) => {
+                    const timedItem = lyrics.timed[i];
+                    const isActive = i === activeLyricIdx;
+                    return (
+                      <Pressable
+                        key={`${i}-${line.slice(0, 12)}`}
+                        onLayout={e => {
+                          lyricLineYRef.current[i] = e.nativeEvent.layout.y;
+                        }}
+                        onPress={() => {
+                          if (timedItem) {
+                            lastPosRef.current = timedItem.timeMs / 1000;
+                            player.seekTo(timedItem.timeMs / 1000).catch(() => undefined);
+                          } else if (duration > 0) {
+                            const est = (i / Math.max(1, lyrics.lines.length)) * duration;
+                            lastPosRef.current = est;
+                            player.seekTo(est).catch(() => undefined);
+                          }
+                        }}
+                      >
+                        <Text style={[styles.inlineLyricLine, isActive && styles.inlineLyricLineActive]}>
+                          {line}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              ) : (
+                <View style={styles.inlineLyricsCenter}>
+                  <Text style={styles.inlineLyricsEmpty}>Lyrics not available</Text>
+                </View>
+              )}
+            </Animated.View>
+
+            <Animated.View
+              pointerEvents={lyricsInline ? 'none' : 'auto'}
+              style={[
+                styles.artContainer,
+                {
+                  opacity: artOpacity,
+                  transform: [
+                    { translateX: artShiftX },
+                    { translateY: artShiftY },
+                    { scale: artScale },
+                  ],
+                },
+              ]}
+            >
+              <View style={[styles.fullArtWrap, { width: artSize, height: artSize }]}>
+                <Image
+                  source={{ uri: toHdArtworkUrl(track.artworkUrl) }}
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
+                  transition={150}
+                  style={styles.image}
                 />
-                <Text style={[styles.lyricsPillLabel, queueOpen && { color: palette.onAccent }]}>
-                  Queue
+              </View>
+            </Animated.View>
+          </View>
+
+          <View style={styles.infoBlock}>
+            {lyricsInline ? (
+              <Animated.View style={[styles.inlineMetaRow, { opacity: lyricsModeAnim }]}>
+                <Image
+                  source={{ uri: toHdArtworkUrl(track.artworkUrl) }}
+                  contentFit="cover"
+                  style={styles.inlineMetaArt}
+                />
+                <View style={styles.inlineMetaText}>
+                  <Text numberOfLines={1} style={styles.inlineMetaTitle}>{track.title}</Text>
+                  <Text numberOfLines={1} style={styles.inlineMetaArtist}>{track.artistName}</Text>
+                </View>
+                <View style={styles.inlineMetaActions}>
+                  <Pressable
+                    onPress={() => setLyricsOpen(true)}
+                    style={[styles.tonalPillLeft, { backgroundColor: palette.tonal }]}
+                  >
+                    <MaterialIcons name="fullscreen" size={20} color="#FFFFFF" />
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setOptionsOpen(true)}
+                    style={[styles.tonalPillRight, { backgroundColor: palette.tonal }]}
+                  >
+                    <MaterialIcons name="more-horiz" size={20} color="#FFFFFF" />
+                  </Pressable>
+                </View>
+              </Animated.View>
+            ) : (
+              <View style={styles.titleRow}>
+                <View style={styles.titleMeta}>
+                  <Text numberOfLines={1} style={styles.fullTitle}>
+                    {track.title}
+                  </Text>
+                  <Text numberOfLines={1} style={styles.fullArtist}>
+                    {track.artistName}
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            <View
+              onLayout={e => setTrackBarWidth(e.nativeEvent.layout.width)}
+              {...seekPanResponder.panHandlers}
+              style={styles.progressTouch}
+            >
+              <WavyProgressBar
+                progress={scrubRatio ?? progressRatio}
+                playing={playing}
+                indicatorColor={palette.accent}
+              />
+              <View
+                pointerEvents="none"
+                style={[
+                  styles.progressThumb,
+                  { left: `${(scrubRatio ?? progressRatio) * 100}%`, backgroundColor: palette.accent },
+                ]}
+              />
+            </View>
+
+            <View style={styles.timeRow}>
+              <Text style={styles.timeText}>
+                {formatTime(scrubRatio !== null ? scrubRatio * duration : elapsed)}
+              </Text>
+              <Text style={styles.timeText}>{formatTime(duration)}</Text>
+            </View>
+
+            <View style={styles.controlsRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Previous"
+                onPress={() => skip(-1)}
+                android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
+                style={[styles.skipBtn, { backgroundColor: palette.tonal }]}
+              >
+                <Ionicons name="play-skip-back" size={24} color="#FFFFFF" />
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={playing ? 'Pause' : 'Play'}
+                onPress={togglePlay}
+                android_ripple={{ color: 'rgba(10,10,10,0.18)', borderless: false, foreground: true }}
+                style={[styles.heroPlayBtn, { backgroundColor: palette.accent }]}
+              >
+                {isBusy ? (
+                  <M3LoadingIndicator size={24} color={palette.onAccent} />
+                ) : (
+                  <Ionicons name={playing ? 'pause' : 'play'} size={24} color={palette.onAccent} />
+                )}
+                <Text style={[styles.heroPlayLabel, { color: palette.onAccent }]}>
+                  {isBusy ? 'Loading' : playing ? 'Pause' : 'Play'}
                 </Text>
               </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Next"
+                onPress={() => skip(1)}
+                android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
+                style={[styles.skipBtn, { backgroundColor: palette.tonal }]}
+              >
+                <Ionicons name="play-skip-forward" size={24} color="#FFFFFF" />
+              </Pressable>
             </View>
-            <Pressable
-              onPress={() => setOptionsOpen(true)}
-              android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
-              style={[styles.tonalCircle, { backgroundColor: palette.tonal }]}
-            >
-              <MaterialIcons name="more-vert" size={20} color="#E4E4E7" />
-            </Pressable>
+
+            <View style={styles.bottomBar}>
+              <View style={styles.bottomLeftRow}>
+                <Animated.View
+                  style={[
+                    styles.lyricsPillAnim,
+                    {
+                      borderRadius: lyricsBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 14] }),
+                      backgroundColor: lyricsBtnAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [palette.tonal, palette.accent],
+                      }),
+                    },
+                  ]}
+                >
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Lyrics"
+                    onPress={() => {
+                      Vibration.vibrate(10);
+                      setLyricsInline(prev => !prev);
+                    }}
+                    android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+                    style={styles.lyricsPillInner}
+                  >
+                    <MaterialIcons
+                      name="lyrics"
+                      size={18}
+                      color={lyricsInline ? palette.onAccent : '#E4E4E7'}
+                    />
+                    <Text style={[styles.lyricsPillLabel, lyricsInline && { color: palette.onAccent }]}>
+                      Lyrics
+                    </Text>
+                  </Pressable>
+                </Animated.View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Queue"
+                  onPress={() => {
+                    Vibration.vibrate(10);
+                    setQueueOpen(true);
+                  }}
+                  android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+                  style={[
+                    styles.lyricsPill,
+                    { backgroundColor: queueOpen ? palette.accent : palette.tonal },
+                  ]}
+                >
+                  <MaterialIcons
+                    name="queue-music"
+                    size={18}
+                    color={queueOpen ? palette.onAccent : '#E4E4E7'}
+                  />
+                  <Text style={[styles.lyricsPillLabel, queueOpen && { color: palette.onAccent }]}>
+                    Queue
+                  </Text>
+                </Pressable>
+              </View>
+              <Pressable
+                onPress={() => setOptionsOpen(true)}
+                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+                style={[styles.tonalCircle, { backgroundColor: palette.tonal }]}
+              >
+                <MaterialIcons name="more-vert" size={20} color="#E4E4E7" />
+              </Pressable>
+            </View>
           </View>
-        </View>
 
-        <FullLyricsModal
-          visible={lyricsOpen}
-          onClose={() => setLyricsOpen(false)}
-          track={track}
-          lyrics={lyrics}
-          elapsed={elapsed}
-          duration={duration}
-          playing={playing}
-          onTogglePlay={togglePlay}
-          onSeekTo={sec => {
-            lastPosRef.current = sec;
-            player.seekTo(sec).catch(() => undefined);
-          }}
-          onShare={handleShare}
-        />
+          <FullLyricsModal
+            visible={lyricsOpen}
+            onClose={() => setLyricsOpen(false)}
+            track={track}
+            lyrics={lyrics}
+            elapsed={elapsed}
+            duration={duration}
+            playing={playing}
+            onTogglePlay={togglePlay}
+            onSeekTo={sec => {
+              lastPosRef.current = sec;
+              player.seekTo(sec).catch(() => undefined);
+            }}
+            onShare={handleShare}
+          />
 
-        <MoreOptionsModal
-          visible={optionsOpen}
-          onClose={() => setOptionsOpen(false)}
-          track={track}
-          liked={liked}
-          downloaded={downloaded}
-          sleepMinutes={sleepMinutes}
-          onToggleLike={() => setLiked(prev => !prev)}
-          onToggleDownload={() => setDownloaded(prev => !prev)}
-          onShare={handleShare}
-          onOpenLyrics={() => setLyricsOpen(true)}
-          onOpenQueue={() => setQueueOpen(true)}
-          onSetSleepTimer={handleSleepTimer}
-        />
+          <MoreOptionsModal
+            visible={optionsOpen}
+            onClose={() => setOptionsOpen(false)}
+            track={track}
+            liked={liked}
+            downloaded={downloaded}
+            sleepMinutes={sleepMinutes}
+            onToggleLike={() => setLiked(prev => !prev)}
+            onToggleDownload={() => setDownloaded(prev => !prev)}
+            onShare={handleShare}
+            onOpenLyrics={() => setLyricsOpen(true)}
+            onOpenQueue={() => setQueueOpen(true)}
+            onSetSleepTimer={handleSleepTimer}
+          />
 
-        <QueueModal
-          visible={queueOpen}
-          onClose={() => setQueueOpen(false)}
-          currentTrack={track}
-          queue={queue}
-          shuffle={shuffle}
-          repeat={repeat}
-          sleepActive={Boolean(sleepMinutes)}
-          onToggleShuffle={() => setShuffle(prev => !prev)}
-          onToggleRepeat={() => setRepeat(prev => !prev)}
-          onOpenSleep={() => setSleepModalOpen(true)}
-          onSelectTrack={onChangeTrack}
-        />
+          <QueueModal
+            visible={queueOpen}
+            onClose={() => setQueueOpen(false)}
+            currentTrack={track}
+            queue={queue}
+            shuffle={shuffle}
+            repeat={repeat}
+            sleepActive={Boolean(sleepMinutes)}
+            onToggleShuffle={() => setShuffle(prev => !prev)}
+            onToggleRepeat={() => setRepeat(prev => !prev)}
+            onOpenSleep={() => setSleepModalOpen(true)}
+            onSelectTrack={onChangeTrack}
+          />
 
-        <SleepTimerModal
-          visible={sleepModalOpen}
-          onClose={() => setSleepModalOpen(false)}
-          activeMinutes={sleepMinutes}
-          onStart={mins => handleSleepTimer(mins)}
-          onReset={() => handleSleepTimer(null)}
-        />
-      </Animated.View>
+          <SleepTimerModal
+            visible={sleepModalOpen}
+            onClose={() => setSleepModalOpen(false)}
+            activeMinutes={sleepMinutes}
+            onStart={mins => handleSleepTimer(mins)}
+            onReset={() => handleSleepTimer(null)}
+          />
+        </Animated.View>
       </Animated.View>
     </Animated.View>
   );

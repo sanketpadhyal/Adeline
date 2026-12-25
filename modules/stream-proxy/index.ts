@@ -1,7 +1,8 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
 export type PoTokenResult = {
-  poToken: string;
+  playerToken: string;
+  videoToken: string;
   visitorData: string;
   userAgent: string;
 };
@@ -14,6 +15,7 @@ type StreamProxyNative = {
     mimeType: string,
   ): string;
   getPoToken(videoId: string): Promise<PoTokenResult | null>;
+  peekPoToken(videoId: string): PoTokenResult | null;
 };
 
 const NativeProxy = requireOptionalNativeModule<StreamProxyNative>('StreamProxy');
@@ -32,6 +34,15 @@ export async function getPoToken(videoId: string): Promise<PoTokenResult | null>
   if (!NativeProxy) return null;
   try {
     return await NativeProxy.getPoToken(videoId);
+  } catch {
+    return null;
+  }
+}
+
+export function peekPoToken(videoId: string): PoTokenResult | null {
+  if (!NativeProxy) return null;
+  try {
+    return NativeProxy.peekPoToken(videoId);
   } catch {
     return null;
   }
