@@ -290,6 +290,7 @@ export default function AlbumDetailScreen({
       cdSpin.stopAnimation();
       return;
     }
+    cdSpin.setValue(0);
     const loop = Animated.loop(
       Animated.timing(cdSpin, {
         toValue: 1,
