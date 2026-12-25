@@ -82,6 +82,7 @@ function PlayerSheet({
   const [fallbackDuration, setFallbackDuration] = useState(0);
   const [queue, setQueue] = useState<TrackItem[]>([track]);
   const [trackBarWidth, setTrackBarWidth] = useState(width - 44);
+  const [scrubRatio, setScrubRatio] = useState<number | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [lyrics, setLyrics] = useState<LyricsData | null>(null);
   const [artistDetails, setArtistDetails] = useState<ArtistDetails | null>(null);
@@ -93,6 +94,12 @@ function PlayerSheet({
   const scrollOffsetRef = useRef(0);
   const fullScrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const sleepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const trackBarWidthRef = useRef(width - 44);
+  const scrubRatioRef = useRef<number | null>(null);
+  const scrubStartXRef = useRef(0);
+  const durationRef = useRef(0);
+  const trackRef = useRef(track);
+  const statusRef = useRef(status);
   const queueRef = useRef<TrackItem[]>([track]);
   const requestIdRef = useRef(0);
   const resumePosRef = useRef(0);
@@ -104,6 +111,11 @@ function PlayerSheet({
   const playing = status.playing;
   const elapsed = status.currentTime ?? 0;
   const duration = status.duration > 0 ? status.duration : fallbackDuration;
+
+  trackBarWidthRef.current = trackBarWidth;
+  durationRef.current = duration;
+  trackRef.current = track;
+  statusRef.current = status;
 
   useEffect(() => {
     if (elapsed > 0) lastPosRef.current = elapsed;
@@ -134,6 +146,8 @@ function PlayerSheet({
     const reqId = ++requestIdRef.current;
     setLiked(false);
     setDownloaded(false);
+    setScrubRatio(null);
+    scrubRatioRef.current = null;
     setLyrics(null);
     setArtistDetails(null);
     setShowStickyBar(false);
@@ -429,6 +443,57 @@ function PlayerSheet({
     }),
   ).current;
 
+  const commitSeek = (ratio: number) => {
+    const d = durationRef.current;
+    if (d <= 0) return;
+    const target = Math.max(0, Math.min(1, ratio)) * d;
+    lastPosRef.current = target;
+    const curStatus = statusRef.current;
+    const curTrack = trackRef.current;
+    if (!curStatus.isLoaded || curStatus.duration <= 0) {
+      if (curTrack.videoId) invalidateStream(curTrack.videoId);
+      resumePosRef.current = target;
+      setReloadNonce(n => n + 1);
+      return;
+    }
+    player.seekTo(target).catch(() => undefined);
+  };
+
+  const seekPanResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: e => {
+        const w = trackBarWidthRef.current;
+        if (w <= 0) return;
+        scrubStartXRef.current = e.nativeEvent.locationX;
+        const r = Math.max(0, Math.min(1, e.nativeEvent.locationX / w));
+        scrubRatioRef.current = r;
+        setScrubRatio(r);
+      },
+      onPanResponderMove: (_, g) => {
+        const w = trackBarWidthRef.current;
+        if (w <= 0) return;
+        const r = Math.max(0, Math.min(1, (scrubStartXRef.current + g.dx) / w));
+        scrubRatioRef.current = r;
+        setScrubRatio(r);
+      },
+      onPanResponderRelease: () => {
+        const finalRatio = scrubRatioRef.current;
+        scrubRatioRef.current = null;
+        setScrubRatio(null);
+        if (finalRatio !== null) commitSeek(finalRatio);
+      },
+      onPanResponderTerminate: () => {
+        const finalRatio = scrubRatioRef.current;
+        scrubRatioRef.current = null;
+        setScrubRatio(null);
+        if (finalRatio !== null) commitSeek(finalRatio);
+      },
+    }),
+  ).current;
+
   const miniBottom = bottomInsetOffset;
   const miniSide = 0;
 
@@ -696,29 +761,19 @@ function PlayerSheet({
             </View>
           </View>
 
-          <Pressable
+          <View
             onLayout={e => setTrackBarWidth(e.nativeEvent.layout.width)}
-            onPress={e => {
-              if (trackBarWidth <= 0 || duration <= 0) return;
-              const ratio = Math.max(0, Math.min(1, e.nativeEvent.locationX / trackBarWidth));
-              const target = ratio * duration;
-              lastPosRef.current = target;
-              if (!status.isLoaded || status.duration <= 0) {
-                if (track.videoId) invalidateStream(track.videoId);
-                resumePosRef.current = target;
-                setReloadNonce(n => n + 1);
-                return;
-              }
-              player.seekTo(target).catch(() => undefined);
-            }}
+            {...seekPanResponder.panHandlers}
             style={styles.progressTouch}
           >
-            <WavyProgressBar progress={progressRatio} playing={playing} />
-            <View pointerEvents="none" style={[styles.progressThumb, { left: `${progressRatio * 100}%` }]} />
-          </Pressable>
+            <WavyProgressBar progress={scrubRatio ?? progressRatio} playing={playing} />
+            <View pointerEvents="none" style={[styles.progressThumb, { left: `${(scrubRatio ?? progressRatio) * 100}%` }]} />
+          </View>
 
           <View style={styles.timeRow}>
-            <Text style={styles.timeText}>{formatTime(elapsed)}</Text>
+            <Text style={styles.timeText}>
+              {formatTime(scrubRatio !== null ? scrubRatio * duration : elapsed)}
+            </Text>
             <Text style={styles.timeText}>{formatTime(duration)}</Text>
           </View>
 
@@ -1037,7 +1092,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   progressTouch: {
-    height: 28,
+    height: 36,
     justifyContent: 'center',
     position: 'relative',
   },
