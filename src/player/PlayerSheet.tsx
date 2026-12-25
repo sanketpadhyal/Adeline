@@ -1566,6 +1566,7 @@ const styles = StyleSheet.create({
     height: 36,
     justifyContent: 'center',
     position: 'relative',
+    overflow: 'visible',
   },
   progressTrack: {
     height: 8,
@@ -1580,7 +1581,7 @@ const styles = StyleSheet.create({
   },
   progressThumb: {
     position: 'absolute',
-    top: 3,
+    top: 7,
     width: 4,
     height: 22,
     marginLeft: -2,
