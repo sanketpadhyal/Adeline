@@ -125,6 +125,69 @@ async function fetchResults(query: string, signal: AbortSignal): Promise<SearchD
   return { tracks, albums, artists };
 }
 
+function FilterChip({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  const activeAnim = useRef(new Animated.Value(active ? 1 : 0)).current;
+  const pressAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.spring(activeAnim, {
+      toValue: active ? 1 : 0,
+      damping: 16,
+      stiffness: 260,
+      mass: 0.65,
+      useNativeDriver: false,
+    }).start();
+  }, [active, activeAnim]);
+
+  const springPress = (toValue: number) => {
+    Animated.spring(pressAnim, {
+      toValue,
+      damping: 16,
+      stiffness: 300,
+      mass: 0.6,
+      useNativeDriver: false,
+    }).start();
+  };
+
+  return (
+    <Animated.View
+      style={[
+        styles.filter,
+        {
+          borderRadius: Animated.add(
+            activeAnim.interpolate({ inputRange: [0, 1], outputRange: [18, 10] }),
+            pressAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }),
+          ),
+          backgroundColor: activeAnim.interpolate({
+            inputRange: [0, 1],
+            outputRange: ['rgba(255,255,255,0.1)', '#FFFFFF'],
+          }),
+        },
+      ]}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ selected: active }}
+        onPress={onPress}
+        onPressIn={() => springPress(1)}
+        onPressOut={() => springPress(0)}
+        android_ripple={{ color: active ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
+        style={styles.filterPress}
+      >
+        <Text style={[styles.filterText, active && styles.filterTextActive]}>{label}</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 const DEFAULT_SUGGESTIONS = [
   'Arijit Singh',
   'Karan Aujla',
@@ -350,14 +413,12 @@ export default function SearchScreen({
         >
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersInline}>
             {SEARCH_KINDS.map(item => (
-              <Pressable
+              <FilterChip
                 key={item}
+                label={item}
+                active={kind === item}
                 onPress={() => setKind(item)}
-                android_ripple={{ color: kind === item ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
-                style={[styles.filter, kind === item && styles.filterActive]}
-              >
-                <Text style={[styles.filterText, kind === item && styles.filterTextActive]}>{item}</Text>
-              </Pressable>
+              />
             ))}
           </ScrollView>
             {loading && data.tracks.length + data.albums.length + data.artists.length === 0 ? (
@@ -428,7 +489,8 @@ const styles = StyleSheet.create({
   emptyMessage: { color: '#A1A1AA', fontSize: 14, textAlign: 'center', marginTop: 7, marginBottom: 28 },
   filters: { gap: 8, paddingHorizontal: 18, paddingBottom: 14 },
   filtersInline: { gap: 8, paddingTop: 2, paddingBottom: 12 },
-  filter: { height: 36, borderRadius: 18, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  filter: { height: 36, borderRadius: 18, overflow: 'hidden' },
+  filterPress: { flex: 1, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   filterActive: { backgroundColor: '#FFFFFF' },
   filterText: { color: '#E4E4E7', fontSize: 13.5, fontWeight: '600' },
   filterTextActive: { color: '#0D0D0F' },
