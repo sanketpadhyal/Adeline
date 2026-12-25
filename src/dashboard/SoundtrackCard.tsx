@@ -6,77 +6,13 @@ import {
   Animated,
   Easing,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { detectUserCountry } from './geo';
 import { getPersistentCached, setPersistentCached } from '../cache/cacheKeeper';
-import { getArtworkPalette, type ArtworkPalette } from '../../modules/m3-wavy-progress';
 import type { FeedAlbum } from './newbieData';
-
-const WAVE_BARS = 14;
-
-function LiveWaveform({ color }: { color: string }) {
-  const anims = useRef(
-    Array.from({ length: WAVE_BARS }, (_, i) => new Animated.Value(0.25 + ((i * 37) % 60) / 100)),
-  ).current;
-
-  useEffect(() => {
-    const loops = anims.map((anim, i) => {
-      const low = 0.18 + ((i * 19) % 25) / 100;
-      const high = 0.55 + ((i * 29) % 45) / 100;
-      const dur = 320 + ((i * 73) % 340);
-      return Animated.loop(
-        Animated.sequence([
-          Animated.timing(anim, {
-            toValue: high,
-            duration: dur,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: true,
-          }),
-          Animated.timing(anim, {
-            toValue: low,
-            duration: dur,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: true,
-          }),
-        ]),
-      );
-    });
-    loops.forEach(l => l.start());
-    return () => loops.forEach(l => l.stop());
-  }, [anims]);
-
-  return (
-    <View style={waveStyles.row} pointerEvents="none">
-      {anims.map((anim, i) => (
-        <Animated.View
-          key={i}
-          style={[
-            waveStyles.bar,
-            { backgroundColor: color, opacity: 0.72, transform: [{ scaleY: anim }] },
-          ]}
-        />
-      ))}
-    </View>
-  );
-}
-
-const waveStyles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3.5,
-    height: 28,
-  },
-  bar: {
-    width: 3,
-    height: 26,
-    borderRadius: 2,
-  },
-});
 
 const FALLBACK_COUNTRY = 'us';
 const ROTATE_MS = 9000;
@@ -318,161 +254,155 @@ function SoundtrackCard({
   }, [slides.length, progress]);
 
   const total = slides.length;
-  const [selectedIdx, setSelectedIdx] = useState(0);
-  const [palette, setPalette] = useState<ArtworkPalette>({
-    accent: '#FFFFFF',
-    onAccent: '#0D0D0F',
-    tonal: 'rgba(255, 255, 255, 0.14)',
-  });
-  const playPress = useRef(new Animated.Value(0)).current;
-  const activeSlide = total > 0 ? slides[selectedIdx % total] : null;
-
-  useEffect(() => {
-    if (!activeSlide?.artworkUrl) return;
-    let alive = true;
-    getArtworkPalette(activeSlide.artworkUrl)
-      .then(p => {
-        if (alive) setPalette(p);
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [activeSlide?.artworkUrl]);
-
-  const cycleMix = (dir: 1 | -1) => {
-    if (total <= 1) return;
-    setSelectedIdx(prev => (prev + dir + total) % total);
-  };
-
-  const animatePlayBtn = (toValue: number) => {
-    Animated.spring(playPress, {
-      toValue,
-      damping: 16,
-      stiffness: 280,
-      mass: 0.65,
-      useNativeDriver: false,
-    }).start();
-  };
 
   return (
     <View style={[styles.wrap, compact && styles.compactWrap]}>
-      <Pressable
-        onPress={() => cycleMix(1)}
-        style={{
-          height: compact ? 148 : 164,
-          borderRadius: 28,
-          overflow: 'hidden',
-          backgroundColor: '#141418',
-          borderWidth: 1,
-          borderColor: 'rgba(255,255,255,0.12)',
-        }}
-      >
-        {activeSlide && (
-          <Image
-            source={{ uri: activeSlide.artworkUrl }}
-            contentFit="cover"
-            cachePolicy="memory-disk"
-            blurRadius={32}
-            transition={220}
-            style={StyleSheet.absoluteFill}
-          />
-        )}
-        <LinearGradient
+      <View style={[styles.stackOuter, compact && styles.compactStackOuter]}>
+        <View
           pointerEvents="none"
-          colors={['rgba(10, 10, 14, 0.42)', 'rgba(10, 10, 14, 0.72)', 'rgba(10, 10, 14, 0.9)']}
-          locations={[0, 0.52, 1]}
-          style={StyleSheet.absoluteFill}
-        />
-        <View style={{ flex: 1, padding: 16, justifyContent: 'space-between' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            {activeSlide && (
+          style={[styles.backCard, styles.backCardFar, compact && styles.compactBackCardFar]}
+        >
+          {slides.map((slide, idx) => (
+            <Animated.View
+              key={`far-${slide.id}`}
+              style={[StyleSheet.absoluteFill, { opacity: slotOpacity(progress, idx, 2, total) }]}
+            >
               <Image
-                source={{ uri: activeSlide.artworkUrl }}
+                source={{ uri: slide.artworkUrl.replace('400x400bb', '100x100bb') }}
                 contentFit="cover"
                 cachePolicy="memory-disk"
-                transition={180}
-                style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: '#202024' }}
+                allowDownscaling
+                transition={0}
+                style={StyleSheet.absoluteFill}
               />
-            )}
-            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text numberOfLines={1} style={[styles.title, compact && styles.compactTitle, { fontSize: compact ? 19 : 21 }]}>
-                My <Text style={styles.titleBold}>Soundtrack</Text>
-              </Text>
-              <Text numberOfLines={1} style={[styles.subtitle, compact && styles.compactSubtitle]}>
-                {activeSlide ? activeSlide.artists : 'Picked fresh for you'}
-              </Text>
-            </View>
-            {total > 1 && (
-              <View style={{ flexDirection: 'row', gap: 6 }}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Previous mix"
-                  onPress={() => cycleMix(-1)}
-                  hitSlop={8}
-                  style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Ionicons name="chevron-back" size={18} color="#FFFFFF" />
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Next mix"
-                  onPress={() => cycleMix(1)}
-                  hitSlop={8}
-                  style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
-                </Pressable>
-              </View>
-            )}
+            </Animated.View>
+          ))}
+          <View style={styles.backScrimFar} />
+        </View>
+
+        <View
+          pointerEvents="none"
+          style={[styles.backCard, styles.backCardMid, compact && styles.compactBackCardMid]}
+        >
+          {slides.map((slide, idx) => (
+            <Animated.View
+              key={`mid-${slide.id}`}
+              style={[StyleSheet.absoluteFill, { opacity: slotOpacity(progress, idx, 1, total) }]}
+            >
+              <Image
+                source={{ uri: slide.artworkUrl.replace('400x400bb', '100x100bb') }}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                allowDownscaling
+                transition={0}
+                style={StyleSheet.absoluteFill}
+              />
+            </Animated.View>
+          ))}
+          <View style={styles.backScrimMid} />
+        </View>
+
+        <View style={[styles.card, compact && styles.compactCard]}>
+          <View style={styles.artWrap} pointerEvents="none">
+            {slides.map((slide, idx) => (
+              <Animated.View
+                key={`front-${slide.id}`}
+                style={[
+                  StyleSheet.absoluteFill,
+                  {
+                    opacity: slideOpacity(progress, idx, total),
+                    transform: [{ scale: slideScale(progress, idx, total) }],
+                  },
+                ]}
+              >
+                <Image
+                  source={{ uri: slide.artworkUrl }}
+                  contentFit="contain"
+                  contentPosition="right"
+                  cachePolicy="memory-disk"
+                  allowDownscaling
+                  transition={0}
+                  style={styles.artwork}
+                />
+              </Animated.View>
+            ))}
           </View>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <View style={{ flex: 1, gap: 6 }}>
-              <LiveWaveform color={palette.accent} />
-              {total > 1 && (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                  {slides.slice(0, 6).map((s, idx) => (
-                    <View
-                      key={s.id}
-                      style={{
-                        width: idx === selectedIdx % total ? 16 : 5,
-                        height: 4,
-                        borderRadius: 2,
-                        backgroundColor: idx === selectedIdx % total ? palette.accent : 'rgba(255,255,255,0.28)',
-                      }}
-                    />
-                  ))}
-                </View>
+          <LinearGradient
+            pointerEvents="none"
+            colors={['#141416', '#141416', 'rgba(20, 20, 22, 0.85)', 'rgba(20, 20, 22, 0.16)', 'rgba(20, 20, 22, 0)']}
+            locations={[0, 0.36, 0.52, 0.72, 1]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={StyleSheet.absoluteFill}
+          />
+
+          <LinearGradient
+            pointerEvents="none"
+            colors={['rgba(20, 20, 22, 0)', 'rgba(20, 20, 22, 0.42)']}
+            start={{ x: 0.5, y: 0.58 }}
+            end={{ x: 0.5, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+
+          <View style={styles.content}>
+            <Text numberOfLines={1} style={[styles.title, compact && styles.compactTitle]}>
+              My <Text style={styles.titleBold}>Soundtrack</Text>
+            </Text>
+            <View style={styles.subtitleSlot}>
+              {total === 0 ? (
+                <Text numberOfLines={2} style={[styles.subtitle, compact && styles.compactSubtitle]}>
+                  Picked fresh for you
+                </Text>
+              ) : (
+                slides.map((slide, idx) => (
+                  <Animated.Text
+                    key={`text-${slide.id}`}
+                    numberOfLines={2}
+                    style={[
+                      styles.subtitle,
+                      styles.subtitleOverlay,
+                      compact && styles.compactSubtitle,
+                      {
+                        opacity: slideOpacity(progress, idx, total),
+                        transform: [{ translateY: slideTextY(progress, idx, total) }],
+                      },
+                    ]}
+                  >
+                    {'Starting with '}
+                    <Text style={styles.artistNames}>{slide.artists}</Text>
+                  </Animated.Text>
+                ))
               )}
             </View>
+          </View>
 
-            <Animated.View
-              style={{
-                width: 52,
-                height: 52,
-                backgroundColor: palette.accent,
-                overflow: 'hidden',
-                borderRadius: playPress.interpolate({ inputRange: [0, 1], outputRange: [26, 15] }),
+          <View
+            style={[
+              styles.playWrap,
+              compact && styles.compactPlayWrap,
+            ]}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Play My Soundtrack"
+              onPress={() => {
+                const slide = slides[currentStep.current];
+                if (slide) onPress?.(slide.album);
               }}
+              android_ripple={{ color: 'rgba(13, 13, 15, 0.18)', borderless: false, foreground: true }}
+              style={[styles.playButton, compact && styles.compactPlayButton]}
             >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Play mix"
-                onPress={() => {
-                  if (activeSlide) onPress?.(activeSlide.album);
-                }}
-                onPressIn={() => animatePlayBtn(1)}
-                onPressOut={() => animatePlayBtn(0)}
-                android_ripple={{ color: 'rgba(0,0,0,0.16)', borderless: false, foreground: true }}
-                style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <Ionicons name="play" size={24} color={palette.onAccent} style={styles.playGlyph} />
-              </Pressable>
-            </Animated.View>
+              <Ionicons
+                name="play"
+                size={compact ? 22 : 25}
+                color="#0D0D0F"
+                style={styles.playGlyph}
+              />
+            </Pressable>
           </View>
         </View>
-      </Pressable>
+      </View>
     </View>
   );
 }
