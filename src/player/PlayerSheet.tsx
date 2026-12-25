@@ -1000,6 +1000,16 @@ function PlayerSheet({
                 </Pressable>
               </Animated.View>
             </View>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="More options"
+              onPress={() => setOptionsOpen(true)}
+              android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+              style={[styles.tonalCircle, { backgroundColor: palette.tonal }]}
+            >
+              <MaterialIcons name="more-vert" size={20} color="#E4E4E7" />
+            </Pressable>
           </View>
 
           <View
@@ -1310,13 +1320,6 @@ function PlayerSheet({
                   </Pressable>
                 )}
               </View>
-              <Pressable
-                onPress={() => setOptionsOpen(true)}
-                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
-                style={[styles.tonalCircle, { backgroundColor: palette.tonal }]}
-              >
-                <MaterialIcons name="more-vert" size={20} color="#E4E4E7" />
-              </Pressable>
             </View>
           </View>
 
