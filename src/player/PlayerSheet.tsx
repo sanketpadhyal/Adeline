@@ -65,6 +65,7 @@ function toHdArtworkUrl(url: string): string {
 function PlayerSheet({
   track,
   bottomInsetOffset,
+  onBeforePlay,
   onChangeTrack,
   onOpenAlbum,
   onPlayingChange,
@@ -72,6 +73,7 @@ function PlayerSheet({
 }: {
   track: TrackItem;
   bottomInsetOffset: number;
+  onBeforePlay?: () => Promise<boolean>;
   onChangeTrack: (next: TrackItem) => void;
   onOpenAlbum?: () => void;
   onPlayingChange?: (playing: boolean) => void;
@@ -499,13 +501,22 @@ function PlayerSheet({
       player.pause();
       return;
     }
-    if (!status.isLoaded || status.duration <= 0) {
-      if (track.videoId) invalidateStream(track.videoId);
-      resumePosRef.current = lastPosRef.current;
-      setReloadNonce(n => n + 1);
+    const start = () => {
+      if (!status.isLoaded || status.duration <= 0) {
+        if (track.videoId) invalidateStream(track.videoId);
+        resumePosRef.current = lastPosRef.current;
+        setReloadNonce(n => n + 1);
+        return;
+      }
+      player.play();
+    };
+    if (onBeforePlay) {
+      void onBeforePlay().then(allowed => {
+        if (allowed) start();
+      });
       return;
     }
-    player.play();
+    start();
   }
 
   function openSheet(fromGesture?: unknown) {

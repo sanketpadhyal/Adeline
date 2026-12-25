@@ -26,6 +26,8 @@ import AlbumDetailScreen from './AlbumDetailScreen';
 import SearchScreen from './SearchScreen';
 import { loadPlaybackState } from '../player/playbackPersistence';
 import { useAppBackHandler } from '../navigation/backHandler';
+import { needsNotificationPermission } from '../setup-pages/notifications';
+import { needsBackgroundPlayPermission } from '../setup-pages/backgroundPlay';
 
 type CatalogMoodId = Exclude<MoodId, 'newbie'>;
 type MoodSectionId = 'songs' | 'albums' | 'artists' | 'moreSongs' | 'moreAlbums' | 'singles' | 'deepCuts' | 'artistMix' | 'albumMix';
@@ -62,9 +64,11 @@ function moodLabel(mood: CatalogMoodId) {
 export default function DashboardScreen({
   profilePhoto,
   ready = true,
+  onRequirePermissions,
 }: {
   profilePhoto: string | null;
   ready?: boolean;
+  onRequirePermissions?: (step: 'notifications' | 'backgroundPlay') => void;
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -229,18 +233,37 @@ export default function DashboardScreen({
     triggerRefresh();
   }, [triggerRefresh]);
 
+  const ensurePlaybackPermissions = useCallback(async () => {
+    const [needsNotif, needsBg] = await Promise.all([
+      needsNotificationPermission(),
+      needsBackgroundPlayPermission(),
+    ]);
+    if (needsNotif) {
+      onRequirePermissions?.('notifications');
+      return false;
+    }
+    if (needsBg) {
+      onRequirePermissions?.('backgroundPlay');
+      return false;
+    }
+    return true;
+  }, [onRequirePermissions]);
+
   const handleSelectSong = useCallback(
     (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => {
-      setPlayingAlbum(null);
-      setActiveTrack({
-        id: song.id,
-        videoId: song.videoId,
-        title: song.name,
-        artistName: song.artistName,
-        artworkUrl: song.artworkUrl,
+      void ensurePlaybackPermissions().then(allowed => {
+        if (!allowed) return;
+        setPlayingAlbum(null);
+        setActiveTrack({
+          id: song.id,
+          videoId: song.videoId,
+          title: song.name,
+          artistName: song.artistName,
+          artworkUrl: song.artworkUrl,
+        });
       });
     },
-    [],
+    [ensurePlaybackPermissions],
   );
 
   const handleMoodSelect = useCallback((mood: MoodId | null) => {
@@ -872,8 +895,18 @@ export default function DashboardScreen({
               message: `${optionsSong.title} - ${optionsSong.artistName}`,
             }).catch(() => {});
           }}
-          onOpenLyrics={() => setActiveTrack(optionsSong)}
-          onOpenQueue={() => setActiveTrack(optionsSong)}
+          onOpenLyrics={() => {
+            const target = optionsSong;
+            void ensurePlaybackPermissions().then(allowed => {
+              if (allowed) setActiveTrack(target);
+            });
+          }}
+          onOpenQueue={() => {
+            const target = optionsSong;
+            void ensurePlaybackPermissions().then(allowed => {
+              if (allowed) setActiveTrack(target);
+            });
+          }}
         />
       )}
 
@@ -883,8 +916,12 @@ export default function DashboardScreen({
         isPlaying={isTrackPlaying}
         isLoading={isTrackBusy}
         onPlayTrack={track => {
-          if (activeAlbum) setPlayingAlbum(activeAlbum);
-          setActiveTrack(track);
+          const album = activeAlbum;
+          void ensurePlaybackPermissions().then(allowed => {
+            if (!allowed) return;
+            if (album) setPlayingAlbum(album);
+            setActiveTrack(track);
+          });
         }}
         onClose={() => {
           setActiveAlbum(null);
@@ -925,7 +962,12 @@ export default function DashboardScreen({
           <PlayerSheet
             track={activeTrack}
             bottomInsetOffset={(compact ? 54 : 58) + Math.max(insets.bottom, 10)}
-            onChangeTrack={setActiveTrack}
+            onBeforePlay={ensurePlaybackPermissions}
+            onChangeTrack={next => {
+              void ensurePlaybackPermissions().then(allowed => {
+                if (allowed) setActiveTrack(next);
+              });
+            }}
             onPlayingChange={setIsTrackPlaying}
             onBufferingChange={setIsTrackBusy}
             onOpenAlbum={() => {

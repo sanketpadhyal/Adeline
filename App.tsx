@@ -66,11 +66,12 @@ export default function App() {
     };
   }, [signedIn]);
 
-  const showSetup = signedIn && setupStep !== 'done';
+  const showSetup = (signedIn || isGuest) && (setupStep === 'notifications' || setupStep === 'backgroundPlay');
+  const waitingForSignedInCheck = signedIn && setupStep === 'pending';
 
   return (
     <PaperProvider theme={theme}>
-      {signedIn && setupStep === 'notifications' ? (
+      {showSetup && setupStep === 'notifications' ? (
         <NotificationsSetup
           key="notifications"
           ready={launchDone}
@@ -80,13 +81,14 @@ export default function App() {
             });
           }}
         />
-      ) : signedIn && setupStep === 'backgroundPlay' ? (
+      ) : showSetup && setupStep === 'backgroundPlay' ? (
         <BackgroundPlaySetup key="backgroundPlay" ready={launchDone} onDone={() => setSetupStep('done')} />
-      ) : isGuest || (signedIn && !showSetup) ? (
+      ) : isGuest || (signedIn && !waitingForSignedInCheck) ? (
         <DashboardScreen
           key="dashboard"
           profilePhoto={signedIn ? getProfilePhoto() : null}
           ready={launchDone}
+          onRequirePermissions={step => setSetupStep(step)}
         />
       ) : signedIn ? null : (
         <AuthScreen onContinueAsGuest={() => setIsGuest(true)} ready={launchDone} />
