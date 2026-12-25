@@ -462,7 +462,6 @@ export default function SearchScreen({
                         <Text numberOfLines={1} style={styles.resultTitle}>{title}</Text>
                         <Text numberOfLines={1} style={styles.resultSubtitle}>{subtitle}</Text>
                       </View>
-                      <Ionicons name={isAlbum ? 'chevron-forward' : 'ellipsis-vertical'} size={19} color="#A1A1AA" />
                     </Pressable>
                   );
                 })}
