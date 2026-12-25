@@ -20,6 +20,15 @@ import type { TrackItem } from '../player/PlayerSheet';
 import { detectUserCountry } from './geo';
 import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 
+function toHdArtworkUrl(url: string): string {
+  if (!url) return url;
+  return url
+    .replace(/=w\d+-h\d+[^&]*/, '=w720-h720-l90-rj')
+    .replace('120x120bb', '600x600bb')
+    .replace('240x240bb', '600x600bb')
+    .replace('300x300bb', '600x600bb');
+}
+
 function EqualizerBars() {
   const b1 = useRef(new Animated.Value(0.35)).current;
   const b2 = useRef(new Animated.Value(0.95)).current;
@@ -258,6 +267,7 @@ export default function AlbumDetailScreen({
 
   const active = album ?? displayedAlbum;
   if (!active) return null;
+  const hdArtworkUrl = toHdArtworkUrl(active.artworkUrl);
 
   return (
     <Animated.View
@@ -279,7 +289,7 @@ export default function AlbumDetailScreen({
       ]}
     >
           <Image
-            source={{ uri: active.artworkUrl }}
+            source={{ uri: hdArtworkUrl }}
             contentFit="cover"
             cachePolicy="memory-disk"
             blurRadius={28}
@@ -290,6 +300,20 @@ export default function AlbumDetailScreen({
             locations={[0, 0.38, 0.76, 1]}
             style={StyleSheet.absoluteFill}
           />
+          <View pointerEvents="none" style={styles.topArtworkBackdrop}>
+            <Image
+              source={{ uri: hdArtworkUrl }}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              transition={180}
+              style={StyleSheet.absoluteFill}
+            />
+            <LinearGradient
+              colors={['rgba(0, 0, 0, 0.16)', 'rgba(0, 0, 0, 0.35)', 'rgba(8, 8, 8, 0.85)', '#080808']}
+              locations={[0, 0.42, 0.78, 1]}
+              style={StyleSheet.absoluteFill}
+            />
+          </View>
           <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
             <View style={styles.headerWrap}>
               <View style={styles.header}>
@@ -327,18 +351,6 @@ export default function AlbumDetailScreen({
               contentContainerStyle={styles.content}
             >
               <View style={styles.heroBanner}>
-                <Image
-                  source={{ uri: active.artworkUrl }}
-                  contentFit="cover"
-                  cachePolicy="memory-disk"
-                  transition={180}
-                  style={StyleSheet.absoluteFill}
-                />
-                <LinearGradient
-                  colors={['rgba(0, 0, 0, 0.08)', 'rgba(0, 0, 0, 0.45)', 'rgba(8, 8, 8, 0.92)']}
-                  locations={[0, 0.48, 1]}
-                  style={StyleSheet.absoluteFill}
-                />
                 <View style={styles.heroBannerContent}>
                   <Text numberOfLines={2} style={styles.title}>{active.title}</Text>
                   <Text numberOfLines={1} style={styles.artist}>{active.artistName}</Text>
@@ -434,15 +446,19 @@ const styles = StyleSheet.create({
   headerButton: { width: 42, height: 42, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 15, 15, 0.34)' },
   headerLabel: { color: 'rgba(255,255,255,0.78)', fontSize: 12, fontWeight: '800', letterSpacing: 1.8 },
   content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 210 },
-  heroBanner: {
-    height: 240,
-    marginHorizontal: -20,
-    marginTop: -10,
+  topArtworkBackdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 360,
     overflow: 'hidden',
-    backgroundColor: '#202024',
+  },
+  heroBanner: {
+    height: 220,
     justifyContent: 'flex-end',
   },
-  heroBannerContent: { paddingHorizontal: 20, paddingBottom: 18, paddingTop: 12, gap: 5 },
+  heroBannerContent: { paddingBottom: 14, paddingTop: 12, gap: 5 },
   title: { color: '#FFFFFF', fontSize: 22, lineHeight: 26, fontWeight: '800', letterSpacing: -0.4 },
   artist: { color: '#E4E4E7', fontSize: 13.5, lineHeight: 18, fontWeight: '600' },
   metaPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 2 },
