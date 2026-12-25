@@ -2,7 +2,7 @@ import { BlurTargetView, BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Keyboard, Linking, Platform, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Keyboard, Linking, Platform, Pressable, RefreshControl, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
 import AmbientBackground from './AmbientBackground';
@@ -19,6 +19,7 @@ import SoundtrackCard from './SoundtrackCard';
 import TrendingSongs from './TrendingSongs';
 import AlertPanel from '../panel/AlertPanel';
 import type { PanelName } from '../panel/config';
+import { MoreOptionsModal } from '../player/PlayerModals';
 import PlayerSheet, { type TrackItem } from '../player/PlayerSheet';
 import AlbumDetailScreen from './AlbumDetailScreen';
 import SearchScreen from './SearchScreen';
@@ -89,6 +90,7 @@ export default function DashboardScreen({
   const [moodRevealReady, setMoodRevealReady] = useState(false);
   const [activeAlbum, setActiveAlbum] = useState<FeedAlbum | null>(null);
   const [playingAlbum, setPlayingAlbum] = useState<FeedAlbum | null>(null);
+  const [optionsSong, setOptionsSong] = useState<TrackItem | null>(null);
   const [isTrackPlaying, setIsTrackPlaying] = useState(false);
   const [isTrackBusy, setIsTrackBusy] = useState(false);
   const tabChipsAnim = useRef(new Animated.Value(1)).current;
@@ -456,22 +458,6 @@ export default function DashboardScreen({
       <View style={[styles.headerActions, compact && styles.compactHeaderActions]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Listening history"
-          android_ripple={{ color: 'rgba(184, 242, 46, 0.18)', borderless: false, foreground: true }}
-          style={({ pressed }) => [
-            styles.updateButton,
-            compact && styles.compactActionButton,
-            pressed && styles.pressed,
-          ]}
-        >
-          <Image
-            source={require('../../assets/history-icon.png')}
-            contentFit="contain"
-            style={compact ? styles.compactHistoryIcon : styles.historyIcon}
-          />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
           accessibilityLabel="Check for app updates"
           onPress={() => setPanel('updateUnavailable')}
           android_ripple={{ color: 'rgba(184, 242, 46, 0.18)', borderless: false, foreground: true }}
@@ -513,6 +499,7 @@ export default function DashboardScreen({
           progress={soundtrackProgress}
           artworkUrls={activeTab === 'search' && searchArtworkUrl ? [searchArtworkUrl] : soundtrackArtUrls}
           syncEnabled={(activeTab === 'search' && Boolean(searchArtworkUrl)) || (isNewbie && selectedMood === 'newbie')}
+          moodKey={activeTab === 'home' ? selectedMood : null}
         />
         <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
           <View style={styles.container}>
@@ -580,6 +567,7 @@ export default function DashboardScreen({
                               compact={compact}
                               refreshKey={refreshKey}
                               onSelectSong={handleSelectSong}
+                              onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                             />
                         <PopularAlbums
                           compact={compact}
@@ -591,6 +579,7 @@ export default function DashboardScreen({
                               songs={newbieFeed.quickPicks}
                               compact={compact}
                               onSelectSong={handleSelectSong}
+                              onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                             />
                             <ArtistCarouselSection
                               title="Featured artists"
@@ -603,6 +592,7 @@ export default function DashboardScreen({
                               songs={newbieFeed.globalHits}
                               compact={compact}
                               onSelectSong={handleSelectSong}
+                              onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                             />
                             <AlbumCarouselSection
                               title="Late night"
@@ -616,6 +606,7 @@ export default function DashboardScreen({
                               songs={newbieFeed.energyBoost}
                               compact={compact}
                               onSelectSong={handleSelectSong}
+                              onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                             />
                             <AlbumCarouselSection
                               title="Fresh"
@@ -629,6 +620,7 @@ export default function DashboardScreen({
                               songs={newbieFeed.classics}
                               compact={compact}
                               onSelectSong={handleSelectSong}
+                              onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                             />
                           </>
                         ) : visibleMoodFeed ? (
@@ -642,6 +634,7 @@ export default function DashboardScreen({
                                     songs={visibleMoodFeed.songs.slice(0, 16)}
                                     compact={compact}
                                     onSelectSong={song => openCatalogItem(song.externalUrl)}
+                                    onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                                   />
                                 );
                               case 'albums':
@@ -672,6 +665,7 @@ export default function DashboardScreen({
                                     songs={visibleMoodFeed.songs.slice(16)}
                                     compact={compact}
                                     onSelectSong={song => openCatalogItem(song.externalUrl)}
+                                    onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                                   />
                                 );
                               case 'moreAlbums':
@@ -702,6 +696,7 @@ export default function DashboardScreen({
                                     songs={visibleMoodFeed.songs.slice(32, 48)}
                                     compact={compact}
                                     onSelectSong={song => openCatalogItem(song.externalUrl)}
+                                    onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                                   />
                                 );
                               case 'artistMix':
@@ -748,7 +743,7 @@ export default function DashboardScreen({
               {activeTab !== 'home' && activeTab !== 'search' && (
                 <View style={styles.emptyTab}>
                   <Text style={styles.emptyTabTitle}>
-                    {activeTab === 'explore' ? 'Explore' : activeTab === 'liked' ? 'Liked' : 'Downloads'}
+                    {activeTab === 'explore' ? 'Cached songs' : activeTab === 'liked' ? 'Liked' : activeTab === 'recent' ? 'Recent' : 'Downloads'}
                   </Text>
                 </View>
               )}
@@ -846,6 +841,25 @@ export default function DashboardScreen({
             onArtworkChange={setSearchArtworkUrl}
           />
         </View>
+      )}
+
+      {optionsSong && (
+        <MoreOptionsModal
+          visible={Boolean(optionsSong)}
+          onClose={() => setOptionsSong(null)}
+          track={optionsSong}
+          liked={false}
+          downloaded={false}
+          onToggleLike={() => {}}
+          onToggleDownload={() => {}}
+          onShare={() => {
+            Share.share({
+              message: `${optionsSong.title} - ${optionsSong.artistName}`,
+            }).catch(() => {});
+          }}
+          onOpenLyrics={() => setActiveTrack(optionsSong)}
+          onOpenQueue={() => setActiveTrack(optionsSong)}
+        />
       )}
 
       <AlbumDetailScreen

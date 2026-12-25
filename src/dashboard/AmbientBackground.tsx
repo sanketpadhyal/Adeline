@@ -34,21 +34,44 @@ function slideOpacity(progress: Animated.Value, index: number, total: number) {
   });
 }
 
+const MOOD_BG_GRADIENTS: Record<string, [string, string, string]> = {
+  workout: ['#991B1B', '#450A0A', '#030303'],
+  feel_good: ['#B45309', '#451A03', '#030303'],
+  romance: ['#9D174D', '#4A0422', '#030303'],
+  energize: ['#4D7C0F', '#1A2E05', '#030303'],
+  focus: ['#1D4ED8', '#172554', '#030303'],
+  party: ['#6B21A8', '#2E1065', '#030303'],
+  chill: ['#0F766E', '#042F2E', '#030303'],
+  sad: ['#334155', '#0F172A', '#030303'],
+  sleep: ['#3730A3', '#0F0E2A', '#030303'],
+  commute: ['#C2410C', '#431407', '#030303'],
+  indie: ['#047857', '#022C22', '#030303'],
+  retro: ['#92400E', '#291E12', '#030303'],
+  hip_hop: ['#7F1D1D', '#1F120A', '#030303'],
+  lofi: ['#0369A1', '#082F49', '#030303'],
+  rock: ['#7F1D1D', '#18181B', '#030303'],
+  devotional: ['#D97706', '#7C2D12', '#030303'],
+  travel: ['#0E7490', '#083344', '#030303'],
+};
+
 function AmbientBackground({
   scrollY,
   progress,
   artworkUrls = [],
   syncEnabled = false,
+  moodKey,
 }: {
   scrollY: Animated.Value;
   progress: Animated.Value;
   artworkUrls?: string[];
   syncEnabled?: boolean;
+  moodKey?: string | null;
 }) {
   const { height } = useWindowDimensions();
   const meshHeight = Math.max(height, 760);
   const showDynamic = syncEnabled && artworkUrls.length > 0;
   const total = artworkUrls.length;
+  const moodGradient = moodKey && moodKey !== 'newbie' ? MOOD_BG_GRADIENTS[moodKey] : undefined;
   const dynamicReveal = useRef(new Animated.Value(showDynamic ? 1 : 0)).current;
   const staticReveal = useRef(new Animated.Value(syncEnabled ? 0 : 1)).current;
 
@@ -96,7 +119,15 @@ function AmbientBackground({
         ]}
       >
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: staticReveal }]}>
-          <Image source={SESSION_IMAGE} contentFit="cover" style={styles.meshImage} />
+          {moodGradient ? (
+            <LinearGradient
+              colors={moodGradient}
+              locations={[0, 0.48, 1]}
+              style={styles.meshImage}
+            />
+          ) : (
+            <Image source={SESSION_IMAGE} contentFit="cover" style={styles.meshImage} />
+          )}
         </Animated.View>
         {artworkUrls.length > 0 && (
           <Animated.View style={[StyleSheet.absoluteFill, { opacity: dynamicReveal }]}>

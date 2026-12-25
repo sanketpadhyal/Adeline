@@ -1153,7 +1153,7 @@ function PlayerSheet({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Previous"
-                  onPress={() => skip(-1)}
+                  onPress={() => { Vibration.vibrate(10); skip(-1); }}
                   onPressIn={() => animateControlPress(prevPressAnim, 1)}
                   onPressOut={() => animateControlPress(prevPressAnim, 0)}
                   android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
@@ -1178,7 +1178,7 @@ function PlayerSheet({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={isBusy ? 'Loading' : playing ? 'Pause' : 'Play'}
-                  onPress={togglePlay}
+                  onPress={() => { Vibration.vibrate(10); togglePlay(); }}
                   onPressIn={() => animateControlPress(playPressAnim, 1)}
                   onPressOut={() => animateControlPress(playPressAnim, 0)}
                   android_ripple={{ color: 'rgba(10,10,10,0.18)', borderless: false, foreground: true }}
@@ -1210,7 +1210,7 @@ function PlayerSheet({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Next"
-                  onPress={() => skip(1)}
+                  onPress={() => { Vibration.vibrate(10); skip(1); }}
                   onPressIn={() => animateControlPress(nextPressAnim, 1)}
                   onPressOut={() => animateControlPress(nextPressAnim, 0)}
                   android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}

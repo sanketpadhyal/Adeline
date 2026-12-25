@@ -15,7 +15,17 @@ export type MoodId =
   | 'energize'
   | 'focus'
   | 'party'
-  | 'chill';
+  | 'chill'
+  | 'sad'
+  | 'sleep'
+  | 'commute'
+  | 'indie'
+  | 'retro'
+  | 'hip_hop'
+  | 'lofi'
+  | 'rock'
+  | 'devotional'
+  | 'travel';
 
 type MoodItem = {
   id: MoodId;
@@ -32,6 +42,16 @@ const MOODS: MoodItem[] = [
   { id: 'focus', label: 'Focus' },
   { id: 'party', label: 'Party' },
   { id: 'chill', label: 'Chill' },
+  { id: 'sad', label: 'Sad' },
+  { id: 'sleep', label: 'Sleep' },
+  { id: 'commute', label: 'Commute' },
+  { id: 'indie', label: 'Indie' },
+  { id: 'retro', label: 'Retro' },
+  { id: 'hip_hop', label: 'Hip-hop' },
+  { id: 'lofi', label: 'Lo-fi' },
+  { id: 'rock', label: 'Rock' },
+  { id: 'devotional', label: 'Devotional' },
+  { id: 'travel', label: 'Travel' },
 ];
 
 function MoodChip({

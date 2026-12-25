@@ -193,6 +193,16 @@ const MOOD_SEARCH_TERMS = {
   focus: 'focus instrumental music',
   party: 'party dance hits',
   chill: 'chill acoustic lofi',
+  sad: 'sad heartbreak songs',
+  sleep: 'calm sleep ambient music',
+  commute: 'commute drive hits',
+  indie: 'indie alternative hits',
+  retro: 'classic retro throwback hits',
+  hip_hop: 'hip hop rap hits',
+  lofi: 'lofi chill beats',
+  rock: 'rock anthems hits',
+  devotional: 'devotional peaceful bhajans',
+  travel: 'road trip travel songs',
 } as const;
 
 export async function loadMoodFeed(

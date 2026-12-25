@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-export type NavTab = 'home' | 'search' | 'explore' | 'liked' | 'downloads';
+export type NavTab = 'home' | 'search' | 'liked' | 'explore' | 'downloads' | 'recent';
 
 type TabConfig = {
   id: NavTab;
@@ -28,8 +28,9 @@ type TabConfig = {
 const TABS: TabConfig[] = [
   { id: 'home', label: 'Home', labelWidth: 50, activeIcon: 'home', inactiveIcon: 'home-outline' },
   { id: 'search', label: 'Search', labelWidth: 56, activeIcon: 'search', inactiveIcon: 'search-outline' },
-  { id: 'explore', label: 'Explore', labelWidth: 58, activeIcon: 'compass', inactiveIcon: 'compass-outline' },
+  { id: 'recent', label: 'Recent', labelWidth: 56, activeIcon: 'time', inactiveIcon: 'time-outline' },
   { id: 'liked', label: 'Liked', labelWidth: 46, activeIcon: 'heart', inactiveIcon: 'heart-outline' },
+  { id: 'explore', label: 'Cached', labelWidth: 58, activeIcon: 'sync-circle', inactiveIcon: 'sync-circle-outline' },
   { id: 'downloads', label: 'Downloads', labelWidth: 80, activeIcon: 'arrow-down-circle', inactiveIcon: 'arrow-down-circle-outline' },
 ];
 
@@ -126,12 +127,12 @@ const NavItem = memo(function NavItem({
               <Image
                 source={
                   active
-                    ? require('../../assets/nav-explore-filled.png')
-                    : require('../../assets/nav-explore-outline.png')
+                    ? require('../../assets/nav-cached-filled.png')
+                    : require('../../assets/nav-cached-outline.png')
                 }
                 contentFit="contain"
                 tintColor={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
-                style={{ width: iconSize, height: iconSize }}
+                style={{ width: iconSize - 3, height: iconSize - 3 }}
               />
             ) : (
               <Ionicons

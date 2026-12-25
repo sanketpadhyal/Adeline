@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
+  Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -274,6 +275,7 @@ export default function SearchScreen({
   };
 
   const selectRecent = (value: string) => {
+    Keyboard.dismiss();
     setQuery(value);
     setKind('All');
     resetResults();
