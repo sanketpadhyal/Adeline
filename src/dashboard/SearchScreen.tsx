@@ -175,21 +175,21 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
   return (
     <View style={styles.screen}>
       <View style={styles.searchBar}>
-        <MaterialIcons name="search" size={23} color="#E4E4E7" />
+        <MaterialIcons name="search" size={22} color="#141416" />
         <TextInput
           value={query}
           onChangeText={setQuery}
           placeholder="Search songs, artists, albums"
-          placeholderTextColor="rgba(255,255,255,0.68)"
-          selectionColor="#FFFFFF"
+          placeholderTextColor="#52525B"
+          selectionColor="#141416"
           returnKeyType="search"
           onSubmitEditing={() => setQuery(queryRef.current.trim())}
           style={styles.input}
           accessibilityLabel="Search music catalog"
         />
-        {loading ? <M3LoadingIndicator size={20} color="#FFFFFF" /> : query.length > 0 ? (
+        {loading ? <M3LoadingIndicator size={20} color="#141416" /> : query.length > 0 ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={12}>
-            <Ionicons name="close-circle" size={22} color="#71717A" />
+            <Ionicons name="close-circle" size={22} color="#52525B" />
           </Pressable>
         ) : null}
       </View>
@@ -256,8 +256,8 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: 'transparent' },
-  searchBar: { height: 54, marginHorizontal: 18, marginTop: 10, marginBottom: 8, paddingHorizontal: 18, borderRadius: 27, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(0,0,0,0.28)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
-  input: { flex: 1, minWidth: 0, color: '#FFFFFF', fontSize: 16, paddingVertical: 0 },
+  searchBar: { height: 50, marginHorizontal: 18, marginTop: 14, marginBottom: 10, paddingHorizontal: 18, borderRadius: 25, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F4F4F5' },
+  input: { flex: 1, minWidth: 0, color: '#141416', fontSize: 15.5, fontWeight: '500', paddingVertical: 0 },
   emptyContent: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 6, paddingBottom: 180 },
   emptyIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 17 },
   emptyTitle: { color: '#FFFFFF', fontSize: 21, fontWeight: '700', textAlign: 'center' },
