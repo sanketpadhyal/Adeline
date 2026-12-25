@@ -133,6 +133,9 @@ export default function DashboardScreen({
 
   const handleMoodSelect = useCallback((mood: MoodId | null) => {
     if (mood === selectedMood) return;
+    scrollOffsetRef.current = 0;
+    scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+    scrollY.setValue(0);
     moodProgress.stopAnimation();
     Animated.timing(moodProgress, {
       toValue: 0,
@@ -149,7 +152,7 @@ export default function DashboardScreen({
         useNativeDriver: true,
       }).start();
     });
-  }, [moodProgress, selectedMood]);
+  }, [moodProgress, scrollY, selectedMood]);
 
   const moodFeed = useMemo(
     () => getMoodFeed(newbieFeed, selectedMood),
