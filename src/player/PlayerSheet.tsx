@@ -416,6 +416,10 @@ function PlayerSheet({
 
   const panResponder = useRef(
     PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, g) => {
+        if (!isExpandedRef.current || scrollOffsetRef.current > 4) return false;
+        return g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4;
+      },
       onMoveShouldSetPanResponder: (_, g) => {
         if (Math.abs(g.dy) <= 10 || Math.abs(g.dy) <= Math.abs(g.dx) * 1.4) return false;
         if (isExpandedRef.current && scrollOffsetRef.current > 4) return false;
@@ -436,7 +440,7 @@ function PlayerSheet({
           if (g.dy < -60 || g.vy < -0.5) openSheet();
           else closeSheet();
         } else {
-          if (g.dy > 80 || g.vy > 0.5) closeSheet();
+          if (g.dy > 64 || g.vy > 0.35) closeSheet();
           else openSheet();
         }
       },
