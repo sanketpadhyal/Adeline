@@ -217,10 +217,12 @@ export async function loadMoodFeed(
   for (const item of [...songResults, ...albumResults]) {
     const name = item.artistName?.trim();
     const artworkUrl = item.artworkUrl100;
-    if (!name || !artworkUrl || seenArtists.has(name.toLowerCase())) continue;
-    seenArtists.add(name.toLowerCase());
+    if (!name || !artworkUrl) continue;
+    const artistKey = item.artistId?.toString() ?? name.toLowerCase();
+    if (seenArtists.has(artistKey)) continue;
+    seenArtists.add(artistKey);
     artists.push({
-      id: `artist-${item.artistId ?? name.toLowerCase()}`,
+      id: `artist-${artistKey}`,
       name,
       genre: item.primaryGenreName ?? 'Artist',
       artworkUrl: artworkUrl.replace('100x100bb', '240x240bb'),
