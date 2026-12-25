@@ -74,6 +74,8 @@ function PlayerSheet({
   const expand = useRef(new Animated.Value(0)).current;
   const enterAnim = useRef(new Animated.Value(0)).current;
   const likeScale = useRef(new Animated.Value(1)).current;
+  const likeAnim = useRef(new Animated.Value(0)).current;
+  const downloadAnim = useRef(new Animated.Value(0)).current;
   const isExpandedRef = useRef(false);
   const gestureTickedRef = useRef(false);
   const [expanded, setExpanded] = useState(false);
@@ -131,6 +133,24 @@ function PlayerSheet({
   useEffect(() => {
     queueRef.current = queue;
   }, [queue]);
+
+  useEffect(() => {
+    Animated.timing(likeAnim, {
+      toValue: liked ? 1 : 0,
+      duration: 180,
+      easing: Easing.bezier(0.2, 0, 0, 1),
+      useNativeDriver: false,
+    }).start();
+  }, [liked, likeAnim]);
+
+  useEffect(() => {
+    Animated.timing(downloadAnim, {
+      toValue: downloaded ? 1 : 0,
+      duration: 180,
+      easing: Easing.bezier(0.2, 0, 0, 1),
+      useNativeDriver: false,
+    }).start();
+  }, [downloaded, downloadAnim]);
 
   useEffect(() => {
     let active = true;
@@ -724,42 +744,66 @@ function PlayerSheet({
             >
               <Ionicons name="share-social-outline" size={19} color="#FFFFFF" />
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={downloaded ? 'Downloaded' : 'Download song'}
-              onPress={() => setDownloaded(prev => !prev)}
-              android_ripple={{ color: 'rgba(184,242,46,0.2)', borderless: false, foreground: true }}
+            <Animated.View
               style={[
                 styles.tonalPillMid,
-                { backgroundColor: downloaded ? palette.accent : palette.tonal },
-                downloaded && styles.tonalPillActive,
+                {
+                  width: downloadAnim.interpolate({ inputRange: [0, 1], outputRange: [44, 52] }),
+                  borderRadius: downloadAnim.interpolate({ inputRange: [0, 1], outputRange: [8, 20] }),
+                  backgroundColor: downloadAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [palette.tonal, palette.accent],
+                  }),
+                },
               ]}
             >
-              <MaterialIcons
-                name={downloaded ? 'download-done' : 'download'}
-                size={20}
-                color={downloaded ? palette.onAccent : '#FFFFFF'}
-              />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={liked ? 'Unlike song' : 'Like song'}
-              onPress={toggleLike}
-              android_ripple={{ color: 'rgba(184,242,46,0.2)', borderless: false, foreground: true }}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={downloaded ? 'Downloaded' : 'Download song'}
+                onPress={() => {
+                  Vibration.vibrate(10);
+                  setDownloaded(prev => !prev);
+                }}
+                android_ripple={{ color: 'rgba(184,242,46,0.2)', borderless: false, foreground: true }}
+                style={styles.pillFillPress}
+              >
+                <MaterialIcons
+                  name={downloaded ? 'download-done' : 'download'}
+                  size={20}
+                  color={downloaded ? palette.onAccent : '#FFFFFF'}
+                />
+              </Pressable>
+            </Animated.View>
+            <Animated.View
               style={[
                 styles.tonalPillRight,
-                { backgroundColor: liked ? palette.accent : palette.tonal },
-                liked && styles.tonalPillActive,
+                {
+                  width: likeAnim.interpolate({ inputRange: [0, 1], outputRange: [44, 52] }),
+                  borderTopLeftRadius: likeAnim.interpolate({ inputRange: [0, 1], outputRange: [8, 20] }),
+                  borderBottomLeftRadius: likeAnim.interpolate({ inputRange: [0, 1], outputRange: [8, 20] }),
+                  backgroundColor: likeAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [palette.tonal, palette.accent],
+                  }),
+                },
               ]}
             >
-              <Animated.View style={{ transform: [{ scale: likeScale }] }}>
-                <MaterialIcons
-                  name={liked ? 'favorite' : 'favorite-border'}
-                  size={20}
-                  color={liked ? palette.onAccent : '#FFFFFF'}
-                />
-              </Animated.View>
-            </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={liked ? 'Unlike song' : 'Like song'}
+                onPress={toggleLike}
+                android_ripple={{ color: 'rgba(184,242,46,0.2)', borderless: false, foreground: true }}
+                style={styles.pillFillPress}
+              >
+                <Animated.View style={{ transform: [{ scale: likeScale }] }}>
+                  <MaterialIcons
+                    name={liked ? 'favorite' : 'favorite-border'}
+                    size={20}
+                    color={liked ? palette.onAccent : '#FFFFFF'}
+                  />
+                </Animated.View>
+              </Pressable>
+            </Animated.View>
           </View>
         </View>
 
@@ -1187,6 +1231,12 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     borderBottomRightRadius: 20,
     borderRadius: 20,
+  },
+  pillFillPress: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   progressTouch: {
     height: 36,
