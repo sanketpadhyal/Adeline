@@ -65,6 +65,7 @@ export default function DashboardScreen({
   const [moodRevealReady, setMoodRevealReady] = useState(false);
   const [activeAlbum, setActiveAlbum] = useState<FeedAlbum | null>(null);
   const [playingAlbum, setPlayingAlbum] = useState<FeedAlbum | null>(null);
+  const [isTrackPlaying, setIsTrackPlaying] = useState(false);
   const [autoplayAlbumId, setAutoplayAlbumId] = useState<string | null>(null);
   const [activeTrack, setActiveTrack] = useState<TrackItem | null>(null);
 
@@ -678,6 +679,7 @@ export default function DashboardScreen({
       <AlbumDetailScreen
         album={activeAlbum}
         activeTrackId={activeTrack?.id}
+        isPlaying={isTrackPlaying}
         onPlayTrack={track => {
           if (activeAlbum) setPlayingAlbum(activeAlbum);
           setActiveTrack(track);
@@ -713,6 +715,7 @@ export default function DashboardScreen({
           track={activeTrack}
           bottomInsetOffset={(compact ? 54 : 58) + Math.max(insets.bottom, 10)}
           onChangeTrack={setActiveTrack}
+          onPlayingChange={setIsTrackPlaying}
           onOpenAlbum={() => {
             setActiveAlbum(
               playingAlbum ?? {

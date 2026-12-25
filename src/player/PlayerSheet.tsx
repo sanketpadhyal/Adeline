@@ -68,11 +68,13 @@ function PlayerSheet({
   bottomInsetOffset,
   onChangeTrack,
   onOpenAlbum,
+  onPlayingChange,
 }: {
   track: TrackItem;
   bottomInsetOffset: number;
   onChangeTrack: (next: TrackItem) => void;
   onOpenAlbum?: () => void;
+  onPlayingChange?: (playing: boolean) => void;
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -188,6 +190,10 @@ function PlayerSheet({
     });
     return () => subscription.remove();
   }, []);
+
+  useEffect(() => {
+    onPlayingChange?.(playing);
+  }, [playing, onPlayingChange]);
 
   useEffect(() => {
     queueRef.current = queue;

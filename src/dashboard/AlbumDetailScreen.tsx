@@ -30,11 +30,33 @@ function toHdArtworkUrl(url: string): string {
     .replace('300x300bb', '600x600bb');
 }
 
-function EqualizerBars() {
+function EqualizerBars({ playing }: { playing: boolean }) {
+  const pulse = useRef(new Animated.Value(playing ? 1 : 0.65)).current;
+
+  useEffect(() => {
+    if (!playing) {
+      pulse.stopAnimation();
+      Animated.timing(pulse, {
+        toValue: 0.65,
+        duration: 180,
+        useNativeDriver: true,
+      }).start();
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1.08, duration: 280, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.68, duration: 280, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [playing, pulse]);
+
   return (
-    <View style={styles.eqWrap}>
+    <Animated.View style={[styles.eqWrap, { opacity: playing ? 1 : 0.55, transform: [{ scaleY: pulse }] }]}>
       <MaterialIcons name="graphic-eq" size={20} color="#FFFFFF" />
-    </View>
+    </Animated.View>
   );
 }
 
@@ -118,6 +140,7 @@ export default function AlbumDetailScreen({
   album,
   onClose,
   activeTrackId,
+  isPlaying = false,
   onPlayTrack,
   autoplayFirstTrack = false,
   onAutoplayHandled,
@@ -125,6 +148,7 @@ export default function AlbumDetailScreen({
   album: FeedAlbum | null;
   onClose: () => void;
   activeTrackId?: string;
+  isPlaying?: boolean;
   onPlayTrack?: (track: TrackItem) => void;
   autoplayFirstTrack?: boolean;
   onAutoplayHandled?: () => void;
@@ -139,8 +163,8 @@ export default function AlbumDetailScreen({
   const scrollY = useRef(new Animated.Value(0)).current;
   const cdSpin = useRef(new Animated.Value(0)).current;
   const isAlbumPlaying = useMemo(
-    () => Boolean(activeTrackId && tracks.some(t => String(t.id) === activeTrackId)),
-    [activeTrackId, tracks],
+    () => Boolean(isPlaying && activeTrackId && tracks.some(t => String(t.id) === activeTrackId)),
+    [isPlaying, activeTrackId, tracks],
   );
 
   useEffect(() => {
@@ -403,7 +427,7 @@ export default function AlbumDetailScreen({
                   style={({ pressed }) => [styles.trackRow, isCurrent && styles.trackRowActive, pressed && styles.pressed]}
                 >
                   {isCurrent ? (
-                    <EqualizerBars />
+                    <EqualizerBars playing={isPlaying} />
                   ) : (
                     <Text style={styles.trackNumber}>{track.number}</Text>
                   )}
@@ -441,8 +465,8 @@ const styles = StyleSheet.create({
   headerTitle: { flex: 1, color: '#FFFFFF', fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
   headerButton: { width: 42, height: 42, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 15, 15, 0.34)' },
   headerLabel: { color: 'rgba(255,255,255,0.78)', fontSize: 12, fontWeight: '800', letterSpacing: 1.8 },
-  content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 210 },
-  radioHero: { paddingTop: 22, paddingBottom: 6, alignItems: 'center', gap: 5 },
+  content: { paddingHorizontal: 20, paddingTop: 2, paddingBottom: 210 },
+  radioHero: { paddingTop: 8, paddingBottom: 6, alignItems: 'center', gap: 5 },
   radioArtworkWrap: {
     alignSelf: 'center',
     width: 196,
