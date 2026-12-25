@@ -19,6 +19,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button, IconButton } from 'react-native-paper';
 import { type ArtworkPalette, getArtworkPalette, M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 import { getProxiedStreamUrl } from '../../modules/stream-proxy';
 import { fetchSongLyrics, fetchSyncedLyricsLrc, type LyricsData } from '../youtube/playerExtras';
@@ -1087,42 +1088,49 @@ function PlayerSheet({
             </View>
 
             <View style={styles.controlsRow}>
-              <Pressable
-                accessibilityRole="button"
+              <IconButton
+                mode="contained-tonal"
                 accessibilityLabel="Previous"
                 onPress={() => skip(-1)}
-                android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
-                style={[styles.skipBtn, { backgroundColor: palette.tonal }]}
-              >
-                <Ionicons name="play-skip-back" size={24} color="#FFFFFF" />
-              </Pressable>
+                icon={({ color }) => <Ionicons name="play-skip-back" size={24} color={color} />}
+                iconColor="#FFFFFF"
+                containerColor={palette.tonal}
+                rippleColor="rgba(255,255,255,0.18)"
+                size={24}
+                style={styles.skipBtn}
+              />
 
-              <Pressable
-                accessibilityRole="button"
+              <Button
+                mode="contained"
                 accessibilityLabel={playing ? 'Pause' : 'Play'}
                 onPress={togglePlay}
-                android_ripple={{ color: 'rgba(10,10,10,0.18)', borderless: false, foreground: true }}
-                style={[styles.heroPlayBtn, { backgroundColor: palette.accent }]}
+                icon={({ color }) =>
+                  isBusy ? (
+                    <M3LoadingIndicator size={24} color={color} />
+                  ) : (
+                    <Ionicons name={playing ? 'pause' : 'play'} size={24} color={color} />
+                  )
+                }
+                buttonColor={palette.accent}
+                textColor={palette.onAccent}
+                rippleColor="rgba(10,10,10,0.18)"
+                labelStyle={styles.heroPlayLabel}
+                style={styles.heroPlayBtn}
               >
-                {isBusy ? (
-                  <M3LoadingIndicator size={24} color={palette.onAccent} />
-                ) : (
-                  <Ionicons name={playing ? 'pause' : 'play'} size={24} color={palette.onAccent} />
-                )}
-                <Text style={[styles.heroPlayLabel, { color: palette.onAccent }]}>
-                  {isBusy ? 'Loading' : playing ? 'Pause' : 'Play'}
-                </Text>
-              </Pressable>
+                {isBusy ? 'Loading' : playing ? 'Pause' : 'Play'}
+              </Button>
 
-              <Pressable
-                accessibilityRole="button"
+              <IconButton
+                mode="contained-tonal"
                 accessibilityLabel="Next"
                 onPress={() => skip(1)}
-                android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
-                style={[styles.skipBtn, { backgroundColor: palette.tonal }]}
-              >
-                <Ionicons name="play-skip-forward" size={24} color="#FFFFFF" />
-              </Pressable>
+                icon={({ color }) => <Ionicons name="play-skip-forward" size={24} color={color} />}
+                iconColor="#FFFFFF"
+                containerColor={palette.tonal}
+                rippleColor="rgba(255,255,255,0.18)"
+                size={24}
+                style={styles.skipBtn}
+              />
             </View>
 
             <View style={styles.bottomBar}>
@@ -1465,24 +1473,15 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
+    margin: 0,
   },
   heroPlayBtn: {
     flex: 1,
     height: 62,
-    borderRadius: 24,
-    backgroundColor: '#FFFFFF',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
+    borderRadius: 31,
     overflow: 'hidden',
   },
   heroPlayLabel: {
-    color: '#0A0A0A',
     fontSize: 17,
     fontWeight: '700',
     letterSpacing: -0.2,
