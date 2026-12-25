@@ -460,20 +460,20 @@ export default function DashboardScreen({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Cloud"
-          android_ripple={{ color: 'rgba(10, 10, 10, 0.16)', borderless: false, foreground: true }}
+          android_ripple={{ color: 'rgba(255, 255, 255, 0.16)', borderless: false, foreground: true }}
           style={({ pressed }) => [
             styles.cloudButton,
             compact && styles.compactCloudButton,
             pressed && styles.updatePillPressed,
           ]}
         >
-          <Ionicons name="cloud-outline" size={compact ? 17 : 19} color="#0A0A0A" />
+          <Ionicons name="cloud-outline" size={compact ? 17 : 19} color="#F2F2F2" />
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Check for app updates"
           onPress={() => setPanel('updateUnavailable')}
-          android_ripple={{ color: 'rgba(10, 10, 10, 0.16)', borderless: false, foreground: true }}
+          android_ripple={{ color: 'rgba(255, 255, 255, 0.16)', borderless: false, foreground: true }}
           style={({ pressed }) => [
             styles.updatePill,
             compact && styles.compactUpdatePill,
@@ -483,7 +483,7 @@ export default function DashboardScreen({
           <Image
             source={require('../../assets/update-icon.png')}
             contentFit="contain"
-            tintColor="#0A0A0A"
+            tintColor="#F2F2F2"
             style={compact ? styles.compactUpdateIcon : styles.updateIcon}
           />
           <Text style={[styles.updateLabel, compact && styles.compactUpdateLabel]}>Update</Text>
@@ -1008,12 +1008,12 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, gap: 4 },
   compactHeaderActions: { gap: 2 },
   updateButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  updatePill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#FFFFFF', overflow: 'hidden' },
-  cloudButton: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', overflow: 'hidden' },
+  updatePill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#1C1C1C', overflow: 'hidden' },
+  cloudButton: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1C1C1C', overflow: 'hidden' },
   compactCloudButton: { width: 32, height: 32, borderRadius: 11 },
   updatePillPressed: { borderRadius: 9, opacity: 0.9 },
   compactUpdatePill: { height: 32, paddingHorizontal: 12, borderRadius: 11, gap: 5 },
-  updateLabel: { color: '#0A0A0A', fontSize: 13, fontWeight: '700' },
+  updateLabel: { color: '#F2F2F2', fontSize: 13, fontWeight: '700' },
   compactUpdateLabel: { fontSize: 12 },
   compactActionButton: { width: 32, height: 32, borderRadius: 16 },
   historyIcon: { width: 24, height: 24 },
