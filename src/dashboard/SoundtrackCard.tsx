@@ -13,7 +13,70 @@ import {
 } from 'react-native';
 import { detectUserCountry } from './geo';
 import { getPersistentCached, setPersistentCached } from '../cache/cacheKeeper';
+import { getArtworkPalette, type ArtworkPalette } from '../../modules/m3-wavy-progress';
 import type { FeedAlbum } from './newbieData';
+
+const WAVE_BARS = 14;
+
+function LiveWaveform({ color }: { color: string }) {
+  const anims = useRef(
+    Array.from({ length: WAVE_BARS }, (_, i) => new Animated.Value(0.25 + ((i * 37) % 60) / 100)),
+  ).current;
+
+  useEffect(() => {
+    const loops = anims.map((anim, i) => {
+      const low = 0.18 + ((i * 19) % 25) / 100;
+      const high = 0.55 + ((i * 29) % 45) / 100;
+      const dur = 320 + ((i * 73) % 340);
+      return Animated.loop(
+        Animated.sequence([
+          Animated.timing(anim, {
+            toValue: high,
+            duration: dur,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+          Animated.timing(anim, {
+            toValue: low,
+            duration: dur,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+        ]),
+      );
+    });
+    loops.forEach(l => l.start());
+    return () => loops.forEach(l => l.stop());
+  }, [anims]);
+
+  return (
+    <View style={waveStyles.row} pointerEvents="none">
+      {anims.map((anim, i) => (
+        <Animated.View
+          key={i}
+          style={[
+            waveStyles.bar,
+            { backgroundColor: color, opacity: 0.72, transform: [{ scaleY: anim }] },
+          ]}
+        />
+      ))}
+    </View>
+  );
+}
+
+const waveStyles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3.5,
+    height: 28,
+  },
+  bar: {
+    width: 3,
+    height: 26,
+    borderRadius: 2,
+  },
+});
 
 const FALLBACK_COUNTRY = 'us';
 const ROTATE_MS = 9000;
@@ -255,73 +318,161 @@ function SoundtrackCard({
   }, [slides.length, progress]);
 
   const total = slides.length;
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [palette, setPalette] = useState<ArtworkPalette>({
+    accent: '#FFFFFF',
+    onAccent: '#0D0D0F',
+    tonal: 'rgba(255, 255, 255, 0.14)',
+  });
+  const playPress = useRef(new Animated.Value(0)).current;
+  const activeSlide = total > 0 ? slides[selectedIdx % total] : null;
+
+  useEffect(() => {
+    if (!activeSlide?.artworkUrl) return;
+    let alive = true;
+    getArtworkPalette(activeSlide.artworkUrl)
+      .then(p => {
+        if (alive) setPalette(p);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [activeSlide?.artworkUrl]);
+
+  const cycleMix = (dir: 1 | -1) => {
+    if (total <= 1) return;
+    setSelectedIdx(prev => (prev + dir + total) % total);
+  };
+
+  const animatePlayBtn = (toValue: number) => {
+    Animated.spring(playPress, {
+      toValue,
+      damping: 16,
+      stiffness: 280,
+      mass: 0.65,
+      useNativeDriver: false,
+    }).start();
+  };
 
   return (
     <View style={[styles.wrap, compact && styles.compactWrap]}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        decelerationRate="fast"
-        contentContainerStyle={{ paddingRight: 4, gap: 10 }}
+      <Pressable
+        onPress={() => cycleMix(1)}
+        style={{
+          height: compact ? 148 : 164,
+          borderRadius: 28,
+          overflow: 'hidden',
+          backgroundColor: '#141418',
+          borderWidth: 1,
+          borderColor: 'rgba(255,255,255,0.12)',
+        }}
       >
-        {slides.map((slide, idx) => {
-          const isHero = idx === 0;
-          return (
-            <Pressable
-              key={slide.id}
-              accessibilityRole="button"
-              accessibilityLabel={`Play ${slide.album.title}`}
-              onPress={() => onPress?.(slide.album)}
-              style={{
-                width: isHero ? (compact ? 250 : 272) : (compact ? 116 : 128),
-                height: compact ? 156 : 172,
-                borderRadius: isHero ? 26 : 22,
-                overflow: 'hidden',
-                backgroundColor: '#18181B',
-              }}
-            >
+        {activeSlide && (
+          <Image
+            source={{ uri: activeSlide.artworkUrl }}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            blurRadius={32}
+            transition={220}
+            style={StyleSheet.absoluteFill}
+          />
+        )}
+        <LinearGradient
+          pointerEvents="none"
+          colors={['rgba(10, 10, 14, 0.42)', 'rgba(10, 10, 14, 0.72)', 'rgba(10, 10, 14, 0.9)']}
+          locations={[0, 0.52, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={{ flex: 1, padding: 16, justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            {activeSlide && (
               <Image
-                source={{ uri: slide.artworkUrl }}
+                source={{ uri: activeSlide.artworkUrl }}
                 contentFit="cover"
                 cachePolicy="memory-disk"
                 transition={180}
-                style={StyleSheet.absoluteFill}
+                style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: '#202024' }}
               />
-              <LinearGradient
-                pointerEvents="none"
-                colors={
-                  isHero
-                    ? ['rgba(0,0,0,0.06)', 'rgba(0,0,0,0.45)', 'rgba(0,0,0,0.88)']
-                    : ['rgba(0,0,0,0.04)', 'rgba(0,0,0,0.78)']
-                }
-                locations={isHero ? [0, 0.45, 1] : [0.25, 1]}
-                style={StyleSheet.absoluteFill}
-              />
-              {isHero ? (
-                <View style={{ flex: 1, justifyContent: 'flex-end', padding: 14, flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-                  <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                    <Text numberOfLines={1} style={[styles.title, compact && styles.compactTitle, { fontSize: compact ? 19 : 21 }]}>
-                      My <Text style={styles.titleBold}>Soundtrack</Text>
-                    </Text>
-                    <Text numberOfLines={1} style={[styles.subtitle, compact && styles.compactSubtitle]}>
-                      {slide.artists}
-                    </Text>
-                  </View>
-                  <View style={[styles.playButton, compact && styles.compactPlayButton, { width: 42, height: 42, borderRadius: 21 }]}>
-                    <Ionicons name="play" size={20} color="#0D0D0F" style={styles.playGlyph} />
-                  </View>
-                </View>
-              ) : (
-                <View style={{ flex: 1, justifyContent: 'flex-end', padding: 10 }}>
-                  <Text numberOfLines={2} style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700', lineHeight: 16 }}>
-                    {slide.album.title}
-                  </Text>
+            )}
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Text numberOfLines={1} style={[styles.title, compact && styles.compactTitle, { fontSize: compact ? 19 : 21 }]}>
+                My <Text style={styles.titleBold}>Soundtrack</Text>
+              </Text>
+              <Text numberOfLines={1} style={[styles.subtitle, compact && styles.compactSubtitle]}>
+                {activeSlide ? activeSlide.artists : 'Picked fresh for you'}
+              </Text>
+            </View>
+            {total > 1 && (
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Previous mix"
+                  onPress={() => cycleMix(-1)}
+                  hitSlop={8}
+                  style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Ionicons name="chevron-back" size={18} color="#FFFFFF" />
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Next mix"
+                  onPress={() => cycleMix(1)}
+                  hitSlop={8}
+                  style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
+                </Pressable>
+              </View>
+            )}
+          </View>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <View style={{ flex: 1, gap: 6 }}>
+              <LiveWaveform color={palette.accent} />
+              {total > 1 && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                  {slides.slice(0, 6).map((s, idx) => (
+                    <View
+                      key={s.id}
+                      style={{
+                        width: idx === selectedIdx % total ? 16 : 5,
+                        height: 4,
+                        borderRadius: 2,
+                        backgroundColor: idx === selectedIdx % total ? palette.accent : 'rgba(255,255,255,0.28)',
+                      }}
+                    />
+                  ))}
                 </View>
               )}
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+            </View>
+
+            <Animated.View
+              style={{
+                width: 52,
+                height: 52,
+                backgroundColor: palette.accent,
+                overflow: 'hidden',
+                borderRadius: playPress.interpolate({ inputRange: [0, 1], outputRange: [26, 15] }),
+              }}
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Play mix"
+                onPress={() => {
+                  if (activeSlide) onPress?.(activeSlide.album);
+                }}
+                onPressIn={() => animatePlayBtn(1)}
+                onPressOut={() => animatePlayBtn(0)}
+                android_ripple={{ color: 'rgba(0,0,0,0.16)', borderless: false, foreground: true }}
+                style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Ionicons name="play" size={24} color={palette.onAccent} style={styles.playGlyph} />
+              </Pressable>
+            </Animated.View>
+          </View>
+        </View>
+      </Pressable>
     </View>
   );
 }
