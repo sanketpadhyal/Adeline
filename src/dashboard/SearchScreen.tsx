@@ -364,9 +364,9 @@ export default function SearchScreen({
 
   const sections = useMemo(() => {
     const available = [
-      { title: 'Artists', enabled: kind === 'All' || kind === 'Artists', items: data.artists },
       { title: 'Tracks', enabled: kind === 'All' || kind === 'Tracks', items: data.tracks },
       { title: 'Albums', enabled: kind === 'All' || kind === 'Albums', items: data.albums },
+      { title: 'Artists', enabled: kind === 'All' || kind === 'Artists', items: data.artists },
     ];
     return available.filter(section => section.enabled && section.items.length > 0);
   }, [data, kind]);
@@ -705,7 +705,7 @@ export default function SearchScreen({
                   const isArtist = isCatalogArtist(item);
                   const isAlbum = isCatalogAlbum(item);
                   const title = isArtist ? item.name : isAlbum ? item.title : item.title;
-                  const subtitle = isArtist ? 'Artist' : isAlbum ? item.artistName : item.artistName;
+                  const subtitle = isArtist ? 'Artist' : isAlbum ? `${item.kindLabel} · ${item.artistName}` : (item.subtitle || item.artistName);
                   const artwork = item.artworkUrl;
                   return (
                     <Pressable
@@ -810,7 +810,7 @@ const styles = StyleSheet.create({
   skelLineLong: { width: '78%', height: 14, borderRadius: 7, backgroundColor: 'rgba(255,255,255,0.1)' },
   skelLineShort: { width: '46%', height: 12, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.07)' },
   topResultsCard: { borderRadius: 24, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.09)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', paddingVertical: 8 },
-  topResultHeroRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 10, overflow: 'hidden' },
+  topResultHeroRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' },
   topHeroArt: { width: 58, height: 58, borderRadius: 14, backgroundColor: '#202024' },
   topHeroTitle: { color: '#FFFFFF', fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
   topResultTrackRow: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 8, overflow: 'hidden' },
