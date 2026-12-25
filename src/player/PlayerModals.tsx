@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { memo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UniversalPanel } from '../panel/AlertPanel';
 import type { LyricsData } from '../youtube/playerExtras';
@@ -235,68 +235,64 @@ export const QueueModal = memo(function QueueModal({
   onOpenSleep: () => void;
   onSelectTrack: (item: ExtraTrackItem) => void;
 }) {
-  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <Pressable style={styles.sheetBackdrop} onPress={onClose}>
-        <Pressable
-          style={[styles.bottomSheet, styles.queueSheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
-          onPress={() => undefined}
-        >
-          <View style={styles.handleBar} />
-          <View style={styles.queueHeader}>
-            <View>
-              <Text style={styles.queueHeading}>Up next</Text>
-              <Text style={styles.queueSub}>{queue.length} tracks</Text>
-            </View>
-          </View>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.queueListPad}>
-            {queue.map(item => {
-              const isCurrent = item.id === currentTrack.id || (currentTrack.videoId && item.videoId === currentTrack.videoId);
-              return (
-                <Pressable
-                  key={item.id}
-                  onPress={() => {
-                    onSelectTrack(item);
-                    onClose();
-                  }}
-                  style={[styles.queueRow, isCurrent && styles.queueRowActive]}
-                >
-                  <Image
-                    source={{ uri: item.artworkUrl }}
-                    contentFit="cover"
-                    style={[styles.queueThumb, isCurrent && styles.queueThumbActive]}
-                  />
-                  <View style={styles.queueMeta}>
-                    <Text numberOfLines={1} style={[styles.queueTitle, isCurrent && styles.queueTitleActive]}>
-                      {item.title}
-                    </Text>
-                    <Text numberOfLines={1} style={styles.queueArtist}>{item.artistName}</Text>
-                  </View>
-                  <MaterialIcons name="more-vert" size={20} color="#9A9AA4" />
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-          <View style={styles.queueFloatingRow}>
-            <View style={styles.queueFloatingGroup}>
-              <Pressable onPress={() => { onClose(); onOpenSleep(); }} style={styles.queueFloatBtn}>
-                <MaterialIcons name="bedtime" size={20} color={sleepActive ? '#FFFFFF' : '#B4B4BE'} />
-              </Pressable>
-              <Pressable onPress={onToggleShuffle} style={styles.queueFloatBtn}>
-                <MaterialIcons name="shuffle" size={20} color={shuffle ? '#FFFFFF' : '#B4B4BE'} />
-              </Pressable>
-              <Pressable onPress={onToggleRepeat} style={styles.queueFloatBtn}>
-                <MaterialIcons name={repeat ? 'repeat-one' : 'repeat'} size={20} color={repeat ? '#FFFFFF' : '#B4B4BE'} />
-              </Pressable>
-            </View>
-            <Pressable onPress={onClose} style={styles.queueCloseBtn}>
-              <Ionicons name="chevron-down" size={22} color="#141418" />
+    <UniversalPanel visible={visible} onClose={onClose}>
+      <View style={styles.queueHeader}>
+        <View>
+          <Text style={styles.queueHeading}>Up next</Text>
+          <Text style={styles.queueSub}>{queue.length} tracks</Text>
+        </View>
+      </View>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        style={{ maxHeight: Math.round(height * 0.54) }}
+        contentContainerStyle={styles.queueListPad}
+      >
+        {queue.map(item => {
+          const isCurrent = item.id === currentTrack.id || (currentTrack.videoId && item.videoId === currentTrack.videoId);
+          return (
+            <Pressable
+              key={item.id}
+              onPress={() => {
+                onSelectTrack(item);
+                onClose();
+              }}
+              style={[styles.queueRow, isCurrent && styles.queueRowActive]}
+            >
+              <Image
+                source={{ uri: item.artworkUrl }}
+                contentFit="cover"
+                style={[styles.queueThumb, isCurrent && styles.queueThumbActive]}
+              />
+              <View style={styles.queueMeta}>
+                <Text numberOfLines={1} style={[styles.queueTitle, isCurrent && styles.queueTitleActive]}>
+                  {item.title}
+                </Text>
+                <Text numberOfLines={1} style={styles.queueArtist}>{item.artistName}</Text>
+              </View>
+              <MaterialIcons name="more-vert" size={20} color="#9A9AA4" />
             </Pressable>
-          </View>
+          );
+        })}
+      </ScrollView>
+      <View style={styles.queueFloatingRow}>
+        <View style={styles.queueFloatingGroup}>
+          <Pressable onPress={() => { onClose(); onOpenSleep(); }} style={styles.queueFloatBtn}>
+            <MaterialIcons name="bedtime" size={20} color={sleepActive ? '#FFFFFF' : '#B4B4BE'} />
+          </Pressable>
+          <Pressable onPress={onToggleShuffle} style={styles.queueFloatBtn}>
+            <MaterialIcons name="shuffle" size={20} color={shuffle ? '#FFFFFF' : '#B4B4BE'} />
+          </Pressable>
+          <Pressable onPress={onToggleRepeat} style={styles.queueFloatBtn}>
+            <MaterialIcons name={repeat ? 'repeat-one' : 'repeat'} size={20} color={repeat ? '#FFFFFF' : '#B4B4BE'} />
+          </Pressable>
+        </View>
+        <Pressable onPress={onClose} style={styles.queueCloseBtn}>
+          <Ionicons name="chevron-down" size={22} color="#141418" />
         </Pressable>
-      </Pressable>
-    </Modal>
+      </View>
+    </UniversalPanel>
   );
 });
 
@@ -627,7 +623,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   queueListPad: {
-    paddingBottom: 76,
+    paddingBottom: 8,
     gap: 2,
   },
   queueRow: {
@@ -666,14 +662,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   queueFloatingRow: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 18,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
+    paddingTop: 12,
   },
   queueFloatingGroup: {
     flexDirection: 'row',
