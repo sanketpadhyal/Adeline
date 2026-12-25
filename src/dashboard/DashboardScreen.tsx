@@ -480,7 +480,7 @@ export default function DashboardScreen({
         />
         <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
           <View style={styles.container}>
-            {activeTab !== 'home' && headerNode}
+            {activeTab !== 'home' && activeTab !== 'search' && headerNode}
             <Animated.View
               style={[
                 styles.tabContent,
