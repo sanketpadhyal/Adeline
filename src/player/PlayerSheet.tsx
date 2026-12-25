@@ -72,7 +72,6 @@ function PlayerSheet({
   const [liked, setLiked] = useState(false);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState(false);
-  const [mode, setMode] = useState<'audio' | 'video'>('audio');
   const [fallbackDuration, setFallbackDuration] = useState(0);
   const [queue, setQueue] = useState<TrackItem[]>([track]);
   const [trackBarWidth, setTrackBarWidth] = useState(width - 44);
@@ -517,34 +516,6 @@ function PlayerSheet({
           >
             <Ionicons name="chevron-down" size={22} color="#FFFFFF" />
           </Pressable>
-
-          <View style={styles.modeSwitch}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Audio mode"
-              onPress={() => setMode('audio')}
-              style={[styles.modeBtn, mode === 'audio' && styles.modeBtnActive]}
-            >
-              <Ionicons name="headset" size={18} color={mode === 'audio' ? '#0A0A0A' : '#FFFFFF'} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Video mode"
-              onPress={() => setMode('video')}
-              style={[styles.modeBtn, mode === 'video' && styles.modeBtnActive]}
-            >
-              <Ionicons name="videocam-outline" size={18} color={mode === 'video' ? '#0A0A0A' : '#FFFFFF'} />
-            </Pressable>
-          </View>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cast"
-            android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
-            style={styles.tonalCircle}
-          >
-            <Ionicons name="tv-outline" size={19} color="#FFFFFF" />
-          </Pressable>
         </View>
 
         <View style={styles.artContainer}>
@@ -767,23 +738,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-  },
-  modeSwitch: {
-    flexDirection: 'row',
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: 14,
-    padding: 3,
-    gap: 2,
-  },
-  modeBtn: {
-    width: 44,
-    height: 32,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modeBtnActive: {
-    backgroundColor: '#FFFFFF',
   },
   artContainer: {
     flex: 1,
