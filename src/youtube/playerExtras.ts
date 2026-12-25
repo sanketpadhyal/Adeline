@@ -37,6 +37,85 @@ function upgradeThumb(url?: string, size = 720): string {
   return clean;
 }
 
+function parseLrc(lrc: string): { lines: string[]; timed: { timeMs: number; text: string }[] } {
+  const lines: string[] = [];
+  const timed: { timeMs: number; text: string }[] = [];
+  const tagRe = /\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
+  for (const rawLine of lrc.split('\n')) {
+    const matches = [...rawLine.matchAll(tagRe)];
+    if (matches.length === 0) continue;
+    const text = rawLine.replace(tagRe, '').trim();
+    if (!text) continue;
+    for (const m of matches) {
+      const min = Number(m[1] ?? 0);
+      const sec = Number(m[2] ?? 0);
+      const fracRaw = m[3] ?? '0';
+      const ms = fracRaw.length === 3 ? Number(fracRaw) : Number(fracRaw.padEnd(2, '0')) * 10;
+      const timeMs = (min * 60 + sec) * 1000 + ms;
+      timed.push({ timeMs, text });
+    }
+  }
+  timed.sort((a, b) => a.timeMs - b.timeMs);
+  for (const item of timed) lines.push(item.text);
+  return { lines, timed };
+}
+
+function cleanTrackTitle(title: string): string {
+  return title
+    .replace(/\(From\s+"[^"]*"\)/gi, '')
+    .replace(/\(feat\.[^)]*\)/gi, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .trim();
+}
+
+export async function fetchSyncedLyricsLrc(
+  title: string,
+  artistName: string,
+  durationSec?: number,
+  signal?: AbortSignal,
+): Promise<LyricsData | null> {
+  const cleanTitle = cleanTrackTitle(title);
+  const primaryArtist = artistName.split(/[,&•]/)[0]?.trim() || artistName.trim();
+  if (!cleanTitle) return null;
+  try {
+    const params = new URLSearchParams({
+      track_name: cleanTitle,
+      artist_name: primaryArtist,
+    });
+    if (durationSec && durationSec > 10) {
+      params.set('duration', String(Math.round(durationSec)));
+    }
+    const res = await fetch(`https://lrclib.net/api/get?${params.toString()}`, { signal });
+    if (res.ok) {
+      const data = await res.json();
+      if (typeof data?.syncedLyrics === 'string' && data.syncedLyrics.trim()) {
+        const parsed = parseLrc(data.syncedLyrics);
+        if (parsed.timed.length > 0) {
+          return { lines: parsed.lines, timed: parsed.timed, source: 'Synced via LRCLIB' };
+        }
+      }
+    }
+    const searchRes = await fetch(
+      `https://lrclib.net/api/search?q=${encodeURIComponent(`${cleanTitle} ${primaryArtist}`)}`,
+      { signal },
+    );
+    if (!searchRes.ok) return null;
+    const list = await searchRes.json();
+    if (!Array.isArray(list)) return null;
+    for (const item of list) {
+      if (typeof item?.syncedLyrics === 'string' && item.syncedLyrics.trim()) {
+        const parsed = parseLrc(item.syncedLyrics);
+        if (parsed.timed.length > 0) {
+          return { lines: parsed.lines, timed: parsed.timed, source: 'Synced via LRCLIB' };
+        }
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchSongLyrics(
   lyricsBrowseId: string,
   signal?: AbortSignal,

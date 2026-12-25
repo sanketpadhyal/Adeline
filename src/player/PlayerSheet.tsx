@@ -20,7 +20,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type ArtworkPalette, getArtworkPalette, M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 import { getProxiedStreamUrl } from '../../modules/stream-proxy';
-import { fetchSongLyrics, type LyricsData } from '../youtube/playerExtras';
+import { fetchSongLyrics, fetchSyncedLyricsLrc, type LyricsData } from '../youtube/playerExtras';
 import { fetchUpNextQueue, searchYouTubeMusicSongs } from '../youtube/queue';
 import { FullLyricsModal, MoreOptionsModal, QueueModal, SleepTimerModal } from './PlayerModals';
 import {
@@ -69,7 +69,7 @@ function PlayerSheet({
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const player = useAudioPlayer(null, { updateInterval: 400 });
+  const player = useAudioPlayer(null, { updateInterval: 250 });
   const status = useAudioPlayerStatus(player);
   const expand = useRef(new Animated.Value(0)).current;
   const enterAnim = useRef(new Animated.Value(0)).current;
@@ -81,6 +81,7 @@ function PlayerSheet({
   const inlineLyricsScrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const lyricLineYRef = useRef<Record<number, number>>({});
   const lastScrolledLyricRef = useRef(-1);
+  const inlineLyricsHeightRef = useRef(260);
   const isExpandedRef = useRef(false);
   const gestureTickedRef = useRef(false);
   const [expanded, setExpanded] = useState(false);
@@ -252,6 +253,16 @@ function PlayerSheet({
           return;
         }
 
+        fetchSyncedLyricsLrc(track.title, track.artistName, undefined, controller.signal)
+          .then(synced => {
+            if (controller.signal.aborted || !synced) return;
+            lyricLineYRef.current = {};
+            lastScrolledLyricRef.current = -1;
+            setLyrics(synced);
+            setLyricsLoading(false);
+          })
+          .catch(() => undefined);
+
         fetchUpNextQueue(targetVideoId, controller.signal)
           .then(({ queue: fetched, lyricsBrowseId }) => {
             if (controller.signal.aborted) return;
@@ -273,7 +284,14 @@ function PlayerSheet({
             if (lyricsBrowseId) {
               fetchSongLyrics(lyricsBrowseId, controller.signal)
                 .then(l => {
-                  if (!controller.signal.aborted && l) setLyrics(l);
+                  if (!controller.signal.aborted && l) {
+                    setLyrics(prev => {
+                      if (prev && prev.timed.length > 0 && l.timed.length === 0) return prev;
+                      lyricLineYRef.current = {};
+                      lastScrolledLyricRef.current = -1;
+                      return l;
+                    });
+                  }
                 })
                 .catch(() => undefined)
                 .finally(() => {
@@ -661,7 +679,7 @@ function PlayerSheet({
     if (targetY !== undefined) {
       lastScrolledLyricRef.current = activeLyricIdx;
       inlineLyricsScrollRef.current?.scrollTo({
-        y: Math.max(0, targetY - 96),
+        y: Math.max(0, targetY - inlineLyricsHeightRef.current * 0.36),
         animated: true,
       });
     }
@@ -883,6 +901,9 @@ function PlayerSheet({
         <View style={styles.artStage}>
           <Animated.View
             pointerEvents={lyricsInline ? 'auto' : 'none'}
+            onLayout={e => {
+              inlineLyricsHeightRef.current = e.nativeEvent.layout.height;
+            }}
             style={[
               styles.inlineLyricsWrap,
               {
@@ -1476,7 +1497,8 @@ const styles = StyleSheet.create({
   inlineLyricsWrap: {
     flex: 1,
     paddingHorizontal: 22,
-    paddingVertical: 12,
+    marginTop: 8,
+    overflow: 'hidden',
   },
   inlineLyricsCenter: {
     flex: 1,
