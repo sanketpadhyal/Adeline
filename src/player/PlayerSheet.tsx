@@ -514,7 +514,7 @@ function PlayerSheet({
     expand.stopAnimation();
     Animated.timing(expand, {
       toValue: 1,
-      duration: 340,
+      duration: 320,
       easing: M3_EASE,
       useNativeDriver: true,
     }).start();
@@ -528,7 +528,7 @@ function PlayerSheet({
     expand.stopAnimation();
     Animated.timing(expand, {
       toValue: 0,
-      duration: 300,
+      duration: 280,
       easing: M3_EASE,
       useNativeDriver: true,
     }).start(({ finished }) => {
@@ -711,19 +711,19 @@ function PlayerSheet({
   });
   const fullTranslateY = expand.interpolate({
     inputRange: [0, 1],
-    outputRange: [Math.min(height * 0.045, 38), 0],
+    outputRange: [height / 2 - miniBottom - MINI_HEIGHT / 2, 0],
+  });
+  const fullScaleY = expand.interpolate({
+    inputRange: [0, 1],
+    outputRange: [MINI_HEIGHT / Math.max(height, MINI_HEIGHT), 1],
   });
   const miniOpacity = expand.interpolate({
-    inputRange: [0, 0.42, 1],
-    outputRange: [1, 0.55, 0],
+    inputRange: [0, 0.16, 0.48, 1],
+    outputRange: [1, 1, 0.28, 0],
   });
   const fullOpacity = expand.interpolate({
-    inputRange: [0, 0.28, 0.72, 1],
-    outputRange: [0, 0.82, 1, 1],
-  });
-  const fullScale = expand.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.94, 1],
+    inputRange: [0, 0.12, 0.64, 1],
+    outputRange: [0, 0.12, 1, 1],
   });
 
   const enterTranslateY = enterAnim.interpolate({
@@ -888,7 +888,7 @@ function PlayerSheet({
               opacity: fullOpacity,
               paddingTop: insets.top + 10,
               paddingBottom: Math.max(insets.bottom, 16) + 8,
-              transform: [{ translateY: fullTranslateY }, { scale: fullScale }],
+              transform: [{ scaleY: fullScaleY }, { translateY: fullTranslateY }],
             },
           ]}
         >
