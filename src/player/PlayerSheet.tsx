@@ -511,8 +511,8 @@ function PlayerSheet({
     setExpanded(true);
     Animated.timing(expand, {
       toValue: 1,
-      duration: 260,
-      easing: M3_EASE,
+      duration: 420,
+      easing: Easing.bezier(0.2, 0, 0, 1),
       useNativeDriver: false,
     }).start();
   }
@@ -524,8 +524,8 @@ function PlayerSheet({
     }
     Animated.timing(expand, {
       toValue: 0,
-      duration: 220,
-      easing: M3_EASE,
+      duration: 340,
+      easing: Easing.bezier(0.2, 0, 0, 1),
       useNativeDriver: false,
     }).start(() => {
       isExpandedRef.current = false;
