@@ -729,12 +729,16 @@ function PlayerSheet({
               accessibilityLabel={downloaded ? 'Downloaded' : 'Download song'}
               onPress={() => setDownloaded(prev => !prev)}
               android_ripple={{ color: 'rgba(184,242,46,0.2)', borderless: false, foreground: true }}
-              style={[styles.tonalPillMid, { backgroundColor: palette.tonal }]}
+              style={[
+                styles.tonalPillMid,
+                { backgroundColor: downloaded ? palette.accent : palette.tonal },
+                downloaded && styles.tonalPillActive,
+              ]}
             >
               <MaterialIcons
                 name={downloaded ? 'download-done' : 'download'}
                 size={20}
-                color={downloaded ? palette.accent : '#FFFFFF'}
+                color={downloaded ? palette.onAccent : '#FFFFFF'}
               />
             </Pressable>
             <Pressable
@@ -745,6 +749,7 @@ function PlayerSheet({
               style={[
                 styles.tonalPillRight,
                 { backgroundColor: liked ? palette.accent : palette.tonal },
+                liked && styles.tonalPillActive,
               ]}
             >
               <Animated.View style={{ transform: [{ scale: likeScale }] }}>
@@ -1175,6 +1180,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+  },
+  tonalPillActive: {
+    borderTopLeftRadius: 20,
+    borderBottomLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderBottomRightRadius: 20,
+    borderRadius: 20,
   },
   progressTouch: {
     height: 36,
