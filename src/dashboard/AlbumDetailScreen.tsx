@@ -428,7 +428,7 @@ const styles = StyleSheet.create({
   headerTitle: { flex: 1, color: '#FFFFFF', fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
   headerButton: { width: 42, height: 42, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 15, 15, 0.34)' },
   headerLabel: { color: 'rgba(255,255,255,0.78)', fontSize: 12, fontWeight: '800', letterSpacing: 1.8 },
-  content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 140 },
+  content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 210 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   heroInfo: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 6 },
   cover: { width: 104, height: 104, borderRadius: 18, backgroundColor: '#202024', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', elevation: 8 },
