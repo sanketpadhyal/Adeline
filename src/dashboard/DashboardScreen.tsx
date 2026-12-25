@@ -21,6 +21,22 @@ import AlertPanel from '../panel/AlertPanel';
 import type { PanelName } from '../panel/config';
 import PlayerSheet, { type TrackItem } from '../player/PlayerSheet';
 
+function getMoodFeed(feed: NewbieFeedData | null, mood: MoodId | null) {
+  if (!feed || !mood || mood === 'newbie') return null;
+
+  const feeds: Partial<Record<MoodId, { title: string; songs: NewbieFeedData['quickPicks'] }>> = {
+    workout: { title: 'Workout picks', songs: feed.energyBoost },
+    feel_good: { title: 'Feel good picks', songs: [...feed.quickPicks, ...feed.globalHits] },
+    romance: { title: 'Romance picks', songs: feed.quickPicks },
+    energize: { title: 'High energy picks', songs: feed.energyBoost },
+    focus: { title: 'Focus picks', songs: feed.classics },
+    party: { title: 'Party picks', songs: feed.energyBoost },
+    chill: { title: 'Chill picks', songs: feed.classics },
+  };
+
+  return feeds[mood] ?? null;
+}
+
 export default function DashboardScreen({
   profilePhoto,
   ready = true,
@@ -113,6 +129,8 @@ export default function DashboardScreen({
     },
     [],
   );
+
+  const moodFeed = getMoodFeed(newbieFeed, selectedMood);
 
   const pinnedTranslateY = scrollY.interpolate({
     inputRange: [0, headerHeight],
@@ -320,6 +338,15 @@ export default function DashboardScreen({
                       refreshKey={refreshKey}
                       onSelectSong={handleSelectSong}
                     />
+                    {moodFeed && (
+                      <SongCarouselSection
+                        key={selectedMood}
+                        title={moodFeed.title}
+                        songs={moodFeed.songs}
+                        compact={compact}
+                        onSelectSong={handleSelectSong}
+                      />
+                    )}
                     <PopularAlbums compact={compact} refreshKey={refreshKey} />
                     {newbieFeed ? (
                       <>
