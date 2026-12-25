@@ -844,7 +844,6 @@ function PlayerSheet({
                   onPress={() => skip(1)}
                   onPressIn={() => animateMiniPress(miniNextScale, 0.82)}
                   onPressOut={() => animateMiniPress(miniNextScale, 1)}
-                  android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: true }}
                   style={styles.miniIconBtn}
                 >
                   <Ionicons name="play-skip-forward" size={22} color="#FFFFFF" />
@@ -857,7 +856,6 @@ function PlayerSheet({
                   onPress={togglePlay}
                   onPressIn={() => animateMiniPress(miniPlayScale, 0.82)}
                   onPressOut={() => animateMiniPress(miniPlayScale, 1)}
-                  android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: true }}
                   style={styles.miniIconBtn}
                 >
                   {isBusy ? (
