@@ -293,7 +293,7 @@ export default function SearchScreen({
       easing: Easing.bezier(0.05, 0.7, 0.1, 1),
       useNativeDriver: true,
     }).start();
-  }, [query.trim().length > 0, kind, loading, scrollY, contentAnim]);
+  }, [query.trim().length > 0, loading, scrollY, contentAnim]);
 
   const headerTranslateY = scrollY.interpolate({
     inputRange: [0, 64],
