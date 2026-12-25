@@ -197,6 +197,45 @@ const DEFAULT_SUGGESTIONS = [
   'Diljit Dosanjh',
 ];
 
+async function fetchYTMusicSuggestions(query: string, signal: AbortSignal): Promise<string[]> {
+  try {
+    const res = await fetch('https://music.youtube.com/youtubei/v1/music/get_search_suggestions?prettyPrint=false', {
+      method: 'POST',
+      signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
+      },
+      body: JSON.stringify({
+        context: {
+          client: {
+            clientName: 'WEB_REMIX',
+            clientVersion: '1.20250101.01.00',
+            hl: 'en',
+            gl: 'IN',
+          },
+        },
+        input: query,
+      }),
+    });
+    if (!res.ok) return [];
+    const json = await res.json();
+    const items = json?.contents?.[0]?.searchSuggestionsSectionRenderer?.contents;
+    if (!Array.isArray(items)) return [];
+    const out: string[] = [];
+    for (const entry of items) {
+      const runs = entry?.searchSuggestionRenderer?.suggestion?.runs;
+      if (Array.isArray(runs)) {
+        const text = runs.map((r: { text?: string }) => r?.text ?? '').join('').trim();
+        if (text) out.push(text);
+      }
+    }
+    return out.slice(0, 6);
+  } catch {
+    return [];
+  }
+}
+
 export default function SearchScreen({
   onSelectAlbum,
   onSelectSong,
@@ -216,6 +255,7 @@ export default function SearchScreen({
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [ytSuggestions, setYtSuggestions] = useState<string[]>([]);
   const [recent, setRecent] = useState<string[]>([]);
   const queryRef = useRef(query);
 
@@ -233,11 +273,15 @@ export default function SearchScreen({
     const normalized = query.trim();
     if (!normalized) {
       setData({ tracks: [], albums: [], artists: [] });
+      setYtSuggestions([]);
       setSearched(false);
       setLoading(false);
       return;
     }
     const controller = new AbortController();
+    void fetchYTMusicSuggestions(normalized, controller.signal).then(list => {
+      if (!controller.signal.aborted && list.length > 0) setYtSuggestions(list);
+    });
     const timer = setTimeout(() => {
       setLoading(true);
       void readSearchCache(normalized).then(cached => {
@@ -282,6 +326,7 @@ export default function SearchScreen({
   const liveSuggestions = useMemo(() => {
     const q = query.trim();
     if (!q) return [];
+    if (ytSuggestions.length > 0) return ytSuggestions;
     const seen = new Set<string>();
     const list: string[] = [];
     const add = (s: string) => {
@@ -297,7 +342,7 @@ export default function SearchScreen({
     add(`${q} songs`);
     add(`${q} album`);
     return list.slice(0, 5);
-  }, [query, data.artists, data.tracks]);
+  }, [query, ytSuggestions, data.artists, data.tracks]);
   const scrollY = useRef(new Animated.Value(0)).current;
   const enterAnim = useRef(new Animated.Value(0)).current;
   const contentAnim = useRef(new Animated.Value(1)).current;
