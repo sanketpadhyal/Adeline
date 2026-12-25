@@ -524,8 +524,7 @@ function PlayerSheet({
               android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
               style={styles.tonalPillLeft}
             >
-              <Ionicons name="share-social-outline" size={17} color="#FFFFFF" />
-              <Text style={styles.pillLabel}>Share</Text>
+              <Ionicons name="share-social-outline" size={19} color="#FFFFFF" />
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -536,12 +535,9 @@ function PlayerSheet({
             >
               <Ionicons
                 name={liked ? 'heart' : 'heart-outline'}
-                size={17}
+                size={20}
                 color={liked ? '#B8F22E' : '#FFFFFF'}
               />
-              <Text style={[styles.pillLabel, liked && styles.pillLabelLiked]}>
-                {liked ? 'Liked' : 'Like'}
-              </Text>
             </Pressable>
           </View>
         </View>
@@ -789,40 +785,28 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   tonalPillLeft: {
+    width: 44,
     height: 40,
-    paddingHorizontal: 14,
     borderTopLeftRadius: 20,
     borderBottomLeftRadius: 20,
     borderTopRightRadius: 8,
     borderBottomRightRadius: 8,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
     overflow: 'hidden',
   },
   tonalPillRight: {
+    width: 44,
     height: 40,
-    paddingHorizontal: 14,
     borderTopRightRadius: 20,
     borderBottomRightRadius: 20,
     borderTopLeftRadius: 8,
     borderBottomLeftRadius: 8,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
     overflow: 'hidden',
-  },
-  pillLabel: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  pillLabelLiked: {
-    color: '#B8F22E',
   },
   progressTouch: {
     height: 28,
