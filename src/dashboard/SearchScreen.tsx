@@ -215,6 +215,7 @@ export default function SearchScreen({
   const [data, setData] = useState<SearchData>({ tracks: [], albums: [], artists: [] });
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const queryRef = useRef(query);
 
@@ -274,7 +275,29 @@ export default function SearchScreen({
     return available.filter(section => section.enabled && section.items.length > 0);
   }, [data, kind]);
 
-  const selectRecent = (value: string) => setQuery(value);
+  const selectRecent = (value: string) => {
+    setQuery(value);
+    setSubmitted(true);
+  };
+  const liveSuggestions = useMemo(() => {
+    const q = query.trim();
+    if (!q) return [];
+    const seen = new Set<string>();
+    const list: string[] = [];
+    const add = (s: string) => {
+      const k = s.trim().toLowerCase();
+      if (k && !seen.has(k)) {
+        seen.add(k);
+        list.push(s.trim());
+      }
+    };
+    add(q);
+    for (const a of data.artists.slice(0, 2)) add(a.name);
+    for (const t of data.tracks.slice(0, 2)) add(t.title);
+    add(`${q} songs`);
+    add(`${q} album`);
+    return list.slice(0, 5);
+  }, [query, data.artists, data.tracks]);
   const scrollY = useRef(new Animated.Value(0)).current;
   const enterAnim = useRef(new Animated.Value(0)).current;
   const contentAnim = useRef(new Animated.Value(1)).current;
@@ -354,20 +377,36 @@ export default function SearchScreen({
         >
           {headerNode && <View style={styles.topHeaderSlot}>{headerNode}</View>}
           <View style={styles.searchBar}>
-          <MaterialIcons name="search" size={22} color="#141416" />
+          {submitted && query.trim().length > 0 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Back to suggestions" onPress={() => setSubmitted(false)} hitSlop={10}>
+              <Ionicons name="arrow-back" size={22} color="#141416" />
+            </Pressable>
+          ) : (
+            <MaterialIcons name="search" size={22} color="#141416" />
+          )}
           <TextInput
             value={query}
-            onChangeText={setQuery}
+            onChangeText={val => {
+              setQuery(val);
+              if (!val.trim()) setSubmitted(false);
+              else setSubmitted(false);
+            }}
             placeholder="Search songs, artists, albums"
             placeholderTextColor="#52525B"
             selectionColor="#141416"
             returnKeyType="search"
-            onSubmitEditing={() => setQuery(queryRef.current.trim())}
+            onSubmitEditing={() => {
+              const q = queryRef.current.trim();
+              if (q) {
+                setQuery(q);
+                setSubmitted(true);
+              }
+            }}
             style={styles.input}
             accessibilityLabel="Search music catalog"
           />
           {loading ? <M3LoadingIndicator size={20} color="#141416" /> : query.length > 0 ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={12}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => { setQuery(''); setSubmitted(false); }} hitSlop={12}>
               <Ionicons name="close-circle" size={22} color="#52525B" />
             </Pressable>
           ) : null}
@@ -404,6 +443,74 @@ export default function SearchScreen({
             </Pressable>
           ))}
         </Animated.ScrollView>
+      ) : !submitted ? (
+        <Animated.ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.results}
+          scrollEventThrottle={16}
+          onScroll={onListScroll}
+          style={{
+            opacity: contentAnim,
+            transform: [{ translateY: contentAnim.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }],
+          }}
+        >
+          <Text style={styles.sectionHeading}>Suggestions</Text>
+          {liveSuggestions.map(value => (
+            <Pressable
+              key={value}
+              onPress={() => selectRecent(value)}
+              android_ripple={{ color: 'rgba(255,255,255,0.14)', borderless: false, foreground: true }}
+              style={styles.suggestionRow}
+            >
+              <View style={styles.suggestionIconWrap}>
+                <MaterialIcons name="search" size={18} color="#E4E4E7" />
+              </View>
+              <Text numberOfLines={1} style={styles.recentText}>{value}</Text>
+              <Pressable onPress={() => setQuery(value)} hitSlop={10}>
+                <Ionicons name="arrow-up-outline" size={18} color="#A1A1AA" style={{ transform: [{ rotate: '-45deg' }] }} />
+              </Pressable>
+            </Pressable>
+          ))}
+          {(data.artists.length > 0 || data.tracks.length > 0) && (
+            <>
+              <Text style={styles.sectionHeading}>Recommended</Text>
+              {data.artists.slice(0, 1).map(artist => (
+                <Pressable
+                  key={`rec-${artist.id}`}
+                  onPress={() => onSelectArtist?.({ id: artist.id, name: artist.name, artworkUrl: artist.artworkUrl, externalUrl: artist.externalUrl })}
+                  android_ripple={{ color: 'rgba(255,255,255,0.12)', borderless: false, foreground: true }}
+                  style={styles.recommendedCard}
+                >
+                  {artist.artworkUrl ? (
+                    <Image source={{ uri: artist.artworkUrl }} recyclingKey={artist.id} contentFit="cover" cachePolicy="memory-disk" allowDownscaling transition={0} style={[styles.art, styles.artistArt]} />
+                  ) : (
+                    <View style={[styles.art, styles.artistArt, styles.artFallback]}>
+                      <MaterialIcons name="person" size={24} color="#A1A1AA" />
+                    </View>
+                  )}
+                  <View style={styles.resultMeta}>
+                    <Text numberOfLines={1} style={styles.resultTitle}>{artist.name}</Text>
+                    <Text numberOfLines={1} style={styles.resultSubtitle}>Artist</Text>
+                  </View>
+                </Pressable>
+              ))}
+              {data.tracks.slice(0, 3).map(track => (
+                <Pressable
+                  key={`rec-${track.id}`}
+                  onPress={() => onSelectSong?.({ id: track.id, name: track.title, artistName: track.artistName, artworkUrl: track.artworkUrl })}
+                  android_ripple={{ color: 'rgba(255,255,255,0.12)', borderless: false, foreground: true }}
+                  style={styles.recommendedCard}
+                >
+                  <Image source={{ uri: track.artworkUrl }} recyclingKey={track.id} contentFit="cover" cachePolicy="memory-disk" allowDownscaling transition={0} style={styles.art} />
+                  <View style={styles.resultMeta}>
+                    <Text numberOfLines={1} style={styles.resultTitle}>{track.title}</Text>
+                    <Text numberOfLines={1} style={styles.resultSubtitle}>{`Track · ${track.artistName}`}</Text>
+                  </View>
+                </Pressable>
+              ))}
+            </>
+          )}
+        </Animated.ScrollView>
       ) : (
         <Animated.ScrollView
           keyboardShouldPersistTaps="handled"
@@ -425,6 +532,47 @@ export default function SearchScreen({
               />
             ))}
           </ScrollView>
+          {kind === 'All' && (data.artists.length > 0 || data.tracks.length > 0) && (
+            <View style={styles.topResultsSection}>
+              <Text style={styles.sectionHeading}>Top results</Text>
+              <View style={styles.topResultsCard}>
+                {data.artists.slice(0, 1).map(artist => (
+                  <Pressable
+                    key={`top-${artist.id}`}
+                    onPress={() => onSelectArtist?.({ id: artist.id, name: artist.name, artworkUrl: artist.artworkUrl, externalUrl: artist.externalUrl })}
+                    android_ripple={{ color: 'rgba(255,255,255,0.12)', borderless: false, foreground: true }}
+                    style={styles.topResultHeroRow}
+                  >
+                    {artist.artworkUrl ? (
+                      <Image source={{ uri: artist.artworkUrl }} recyclingKey={artist.id} contentFit="cover" cachePolicy="memory-disk" allowDownscaling transition={0} style={styles.topHeroArt} />
+                    ) : (
+                      <View style={[styles.topHeroArt, styles.artFallback]}>
+                        <MaterialIcons name="person" size={28} color="#A1A1AA" />
+                      </View>
+                    )}
+                    <View style={styles.resultMeta}>
+                      <Text numberOfLines={1} style={styles.topHeroTitle}>{artist.name}</Text>
+                      <Text numberOfLines={1} style={styles.resultSubtitle}>Artist</Text>
+                    </View>
+                  </Pressable>
+                ))}
+                {data.tracks.slice(0, 3).map(track => (
+                  <Pressable
+                    key={`top-${track.id}`}
+                    onPress={() => onSelectSong?.({ id: track.id, name: track.title, artistName: track.artistName, artworkUrl: track.artworkUrl })}
+                    android_ripple={{ color: 'rgba(255,255,255,0.12)', borderless: false, foreground: true }}
+                    style={styles.topResultTrackRow}
+                  >
+                    <Image source={{ uri: track.artworkUrl }} recyclingKey={track.id} contentFit="cover" cachePolicy="memory-disk" allowDownscaling transition={0} style={styles.art} />
+                    <View style={styles.resultMeta}>
+                      <Text numberOfLines={1} style={styles.resultTitle}>{track.title}</Text>
+                      <Text numberOfLines={1} style={styles.resultSubtitle}>{track.artistName}</Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          )}
             {loading && data.tracks.length + data.albums.length + data.artists.length === 0 ? (
               <View style={styles.loading}><M3LoadingIndicator size={36} color="#FFFFFF" /><Text style={styles.loadingText}>Searching music</Text></View>
             ) : sections.length > 0 ? sections.map(section => (
@@ -525,6 +673,15 @@ const styles = StyleSheet.create({
   loadingText: { color: 'rgba(255,255,255,0.72)', fontSize: 14 },
   noResults: { color: 'rgba(255,255,255,0.72)', fontSize: 16, textAlign: 'center', paddingTop: 52 },
   attribution: { color: 'rgba(255,255,255,0.48)', fontSize: 11, textAlign: 'center', marginTop: 28 },
-  recentRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 52, paddingHorizontal: 12, borderRadius: 12, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.22)', marginBottom: 6 },
+  recentRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 52, paddingHorizontal: 12, borderRadius: 14, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.22)', marginBottom: 6 },
+  suggestionRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 52, paddingHorizontal: 12, borderRadius: 14, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.06)', marginBottom: 6 },
+  suggestionIconWrap: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
+  recommendedCard: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 16, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.06)', marginBottom: 8 },
+  topResultsSection: { marginBottom: 6 },
+  topResultsCard: { borderRadius: 20, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', paddingVertical: 8 },
+  topResultHeroRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 10, overflow: 'hidden' },
+  topHeroArt: { width: 58, height: 58, borderRadius: 14, backgroundColor: '#202024' },
+  topHeroTitle: { color: '#FFFFFF', fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
+  topResultTrackRow: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 8, overflow: 'hidden' },
   recentText: { color: '#FFFFFF', flex: 1, fontSize: 15 },
 });
