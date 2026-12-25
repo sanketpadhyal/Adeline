@@ -64,6 +64,7 @@ export default function DashboardScreen({
   const [showMoodSkeleton, setShowMoodSkeleton] = useState(false);
   const [moodRevealReady, setMoodRevealReady] = useState(false);
   const [activeAlbum, setActiveAlbum] = useState<FeedAlbum | null>(null);
+  const [playingAlbum, setPlayingAlbum] = useState<FeedAlbum | null>(null);
   const [autoplayAlbumId, setAutoplayAlbumId] = useState<string | null>(null);
   const [activeTrack, setActiveTrack] = useState<TrackItem | null>(null);
 
@@ -677,7 +678,10 @@ export default function DashboardScreen({
       <AlbumDetailScreen
         album={activeAlbum}
         activeTrackId={activeTrack?.id}
-        onPlayTrack={setActiveTrack}
+        onPlayTrack={track => {
+          if (activeAlbum) setPlayingAlbum(activeAlbum);
+          setActiveTrack(track);
+        }}
         onClose={() => {
           setActiveAlbum(null);
           setAutoplayAlbumId(null);
@@ -710,14 +714,16 @@ export default function DashboardScreen({
           bottomInsetOffset={(compact ? 54 : 58) + Math.max(insets.bottom, 10)}
           onChangeTrack={setActiveTrack}
           onOpenAlbum={() => {
-            setActiveAlbum({
-              id: activeTrack.id,
-              title: activeTrack.title,
-              artistName: activeTrack.artistName,
-              artworkUrl: activeTrack.artworkUrl,
-              kindLabel: 'Album',
-              externalUrl: '',
-            });
+            setActiveAlbum(
+              playingAlbum ?? {
+                id: activeTrack.id,
+                title: activeTrack.title,
+                artistName: activeTrack.artistName,
+                artworkUrl: activeTrack.artworkUrl,
+                kindLabel: 'Album',
+                externalUrl: '',
+              },
+            );
           }}
         />
       )}
