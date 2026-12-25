@@ -128,6 +128,44 @@ async function fetchResults(query: string, signal: AbortSignal): Promise<SearchD
   return { tracks, albums, artists };
 }
 
+function SearchResultsSkeleton() {
+  const pulse = useRef(new Animated.Value(0.45)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 0.9, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.45, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+
+  const row = (key: string) => (
+    <View key={key} style={styles.skelRow}>
+      <View style={styles.skelArt} />
+      <View style={styles.skelTextCol}>
+        <View style={styles.skelLineLong} />
+        <View style={styles.skelLineShort} />
+      </View>
+    </View>
+  );
+
+  return (
+    <Animated.View style={[styles.skelWrap, { opacity: pulse }]}>
+      <View style={styles.skelHeading} />
+      {row('a1')}
+      {row('a2')}
+      <View style={[styles.skelHeading, { marginTop: 18 }]} />
+      {row('b1')}
+      {row('b2')}
+      {row('b3')}
+      {row('b4')}
+    </Animated.View>
+  );
+}
+
 function groupRowRadius(idx: number, total: number) {
   if (total <= 1) return { borderRadius: 20 };
   if (idx === 0) return { borderTopLeftRadius: 20, borderTopRightRadius: 20, borderBottomLeftRadius: 6, borderBottomRightRadius: 6 };
@@ -595,6 +633,22 @@ export default function SearchScreen({
             <View style={styles.topResultsSection}>
               <Text style={styles.sectionHeading}>Top results</Text>
               <View style={styles.topResultsCard}>
+                {data.artists[0]?.artworkUrl ? (
+                  <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                    <Image
+                      source={{ uri: data.artists[0].artworkUrl }}
+                      contentFit="cover"
+                      blurRadius={42}
+                      cachePolicy="memory-disk"
+                      style={StyleSheet.absoluteFill}
+                    />
+                    <LinearGradient
+                      colors={['rgba(18, 18, 22, 0.56)', 'rgba(14, 14, 18, 0.82)', 'rgba(12, 12, 14, 0.92)']}
+                      locations={[0, 0.55, 1]}
+                      style={StyleSheet.absoluteFill}
+                    />
+                  </View>
+                ) : null}
                 {data.artists.slice(0, 1).map(artist => (
                   <Pressable
                     key={`top-${artist.id}`}
@@ -633,7 +687,7 @@ export default function SearchScreen({
             </View>
           )}
             {loading && data.tracks.length + data.albums.length + data.artists.length === 0 ? (
-              <View style={styles.loading}><M3LoadingIndicator size={36} color="#FFFFFF" /><Text style={styles.loadingText}>Searching music</Text></View>
+              <SearchResultsSkeleton />
             ) : sections.length > 0 ? sections.map(section => (
               <View key={section.title}>
                 <Text style={styles.sectionHeading}>{section.title}</Text>
@@ -738,6 +792,13 @@ const styles = StyleSheet.create({
   suggestionIconWrap: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
   recommendedCard: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)', marginBottom: 4 },
   topResultsSection: { marginBottom: 6 },
+  skelWrap: { paddingTop: 12, gap: 10 },
+  skelHeading: { width: 132, height: 22, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.1)', marginBottom: 4 },
+  skelRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 4 },
+  skelArt: { width: 52, height: 52, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.1)' },
+  skelTextCol: { flex: 1, gap: 8 },
+  skelLineLong: { width: '78%', height: 14, borderRadius: 7, backgroundColor: 'rgba(255,255,255,0.1)' },
+  skelLineShort: { width: '46%', height: 12, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.07)' },
   topResultsCard: { borderRadius: 24, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.09)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', paddingVertical: 8 },
   topResultHeroRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 10, overflow: 'hidden' },
   topHeroArt: { width: 58, height: 58, borderRadius: 14, backgroundColor: '#202024' },
