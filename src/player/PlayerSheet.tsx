@@ -65,6 +65,7 @@ function PlayerSheet({
   const player = useAudioPlayer(null, { updateInterval: 400 });
   const status = useAudioPlayerStatus(player);
   const expand = useRef(new Animated.Value(0)).current;
+  const enterAnim = useRef(new Animated.Value(0)).current;
   const isExpandedRef = useRef(false);
   const [expanded, setExpanded] = useState(false);
   const [buffering, setBuffering] = useState(true);
@@ -95,6 +96,15 @@ function PlayerSheet({
   useEffect(() => {
     queueRef.current = queue;
   }, [queue]);
+
+  useEffect(() => {
+    Animated.timing(enterAnim, {
+      toValue: 1,
+      duration: 340,
+      easing: Easing.bezier(0.05, 0.7, 0.1, 1),
+      useNativeDriver: true,
+    }).start();
+  }, [enterAnim]);
 
   useEffect(() => {
     setAudioModeAsync({
@@ -391,6 +401,15 @@ function PlayerSheet({
     outputRange: [0.94, 1],
   });
 
+  const enterTranslateY = enterAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [28, 0],
+  });
+  const enterScale = enterAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.96, 1],
+  });
+
   const artSize = Math.min(width - 44, height * 0.42);
   const progressRatio = duration > 0 ? Math.min(1, Math.max(0, elapsed / duration)) : 0;
   const isBusy = buffering || status.isBuffering;
@@ -407,6 +426,8 @@ function PlayerSheet({
           bottom: sheetBottom,
           borderRadius: sheetRadius,
           backgroundColor: sheetBg,
+          opacity: enterAnim,
+          transform: [{ translateY: enterTranslateY }, { scale: enterScale }],
         },
       ]}
     >
