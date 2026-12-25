@@ -160,6 +160,8 @@ function PlayerSheet({
   const prevTrackIdRef = useRef(track.id);
   const isInitialMountRef = useRef(true);
   const metaSyncedForTrackRef = useRef('');
+  const modalOpenRef = useRef(false);
+  modalOpenRef.current = optionsOpen || queueOpen || lyricsOpen || sleepModalOpen;
   const hydratedTrackRef = useRef('');
   const latestPlaybackRef = useRef({ track, positionSec: 0, wasPlaying: false });
   const lastPersistedAtRef = useRef(0);
@@ -609,7 +611,8 @@ function PlayerSheet({
 
   const panResponder = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 10 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
+      onMoveShouldSetPanResponder: (_, g) =>
+        !modalOpenRef.current && Math.abs(g.dy) > 10 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
       onPanResponderGrant: () => {
         gestureTickedRef.current = false;
       },
