@@ -741,7 +741,7 @@ export default function DashboardScreen({
       )}
 
       {activeTab === 'search' && (
-        <View style={StyleSheet.absoluteFill}>
+        <View style={[StyleSheet.absoluteFill, { zIndex: 1 }]}>
           <SearchScreen onSelectAlbum={setActiveAlbum} headerNode={headerNode} topInset={insets.top} />
         </View>
       )}
@@ -770,6 +770,8 @@ export default function DashboardScreen({
           left: 0,
           right: 0,
           bottom: 0,
+          zIndex: 50,
+          elevation: 50,
           opacity: navProgress,
           transform: [
             { translateY: navProgress.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) },
@@ -787,7 +789,7 @@ export default function DashboardScreen({
       {ready && activeTrack && (
         <Animated.View
           pointerEvents="box-none"
-          style={[StyleSheet.absoluteFill, { transform: [{ translateY: keyboardLift }] }]}
+          style={[StyleSheet.absoluteFill, { zIndex: 60, elevation: 60, transform: [{ translateY: keyboardLift }] }]}
         >
           <PlayerSheet
             track={activeTrack}

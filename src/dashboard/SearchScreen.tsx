@@ -386,7 +386,7 @@ export default function SearchScreen({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: 'transparent' },
-  clipArea: { flex: 1, overflow: 'hidden', zIndex: 10 },
+  clipArea: { flex: 1, overflow: 'hidden' },
   pinnedHeader: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, paddingBottom: 4 },
   topHeaderSlot: { height: 64, justifyContent: 'center' },
   searchBar: { height: 50, marginHorizontal: 18, marginTop: 10, marginBottom: 10, paddingHorizontal: 18, borderRadius: 25, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F4F4F5' },
