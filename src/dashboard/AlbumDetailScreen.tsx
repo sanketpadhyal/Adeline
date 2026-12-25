@@ -226,19 +226,23 @@ export default function AlbumDetailScreen({
               </Pressable>
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-              <Image
-                source={{ uri: active.artworkUrl }}
-                contentFit="cover"
-                cachePolicy="memory-disk"
-                transition={180}
-                style={[styles.cover, { width: coverSize, height: coverSize }]}
-              />
-              <Text numberOfLines={2} style={styles.title}>{active.title}</Text>
-              <Text numberOfLines={2} style={styles.artist}>{active.artistName}</Text>
-              <Text style={styles.metadata}>
-                {active.kindLabel} · Apple Music catalog{tracks.length > 0 ? ` · ${tracks.length} songs` : ''}
-              </Text>
-              {tracks.length > 0 && <Text style={styles.duration}>{formatAlbumLength(totalDuration)}</Text>}
+              <View style={styles.heroRow}>
+                <Image
+                  source={{ uri: active.artworkUrl }}
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
+                  transition={180}
+                  style={styles.cover}
+                />
+                <View style={styles.heroInfo}>
+                  <Text numberOfLines={2} style={styles.title}>{active.title}</Text>
+                  <Text numberOfLines={2} style={styles.artist}>{active.artistName}</Text>
+                  <Text numberOfLines={1} style={styles.metadata}>
+                    {active.kindLabel}
+                    {tracks.length > 0 ? ` · ${tracks.length} songs · ${formatAlbumLength(totalDuration)}` : ''}
+                  </Text>
+                </View>
+              </View>
               <View style={styles.actionRow}>
                 <Pressable
                   accessibilityRole="button"
@@ -309,13 +313,15 @@ const styles = StyleSheet.create({
   header: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 },
   headerButton: { width: 42, height: 42, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 15, 15, 0.34)' },
   headerLabel: { color: 'rgba(255,255,255,0.78)', fontSize: 12, fontWeight: '800', letterSpacing: 1.8 },
-  content: { paddingHorizontal: 22, paddingTop: 16, paddingBottom: 140 },
-  cover: { alignSelf: 'center', borderRadius: 8, backgroundColor: '#202024', elevation: 10 },
-  title: { color: '#FFFFFF', fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.9, marginTop: 24 },
-  artist: { color: '#E7E7E7', fontSize: 17, fontWeight: '700', marginTop: 7 },
-  metadata: { color: '#A4A4A8', fontSize: 13, marginTop: 10 },
-  duration: { color: '#A4A4A8', fontSize: 13, marginTop: 5 },
-  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 22, marginBottom: 24 },
+  content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 140 },
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  heroInfo: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 5 },
+  cover: { width: 112, height: 112, borderRadius: 14, backgroundColor: '#202024', elevation: 8 },
+  title: { color: '#FFFFFF', fontSize: 21, lineHeight: 26, fontWeight: '800', letterSpacing: -0.5 },
+  artist: { color: '#D4D4D8', fontSize: 14, lineHeight: 19, fontWeight: '600' },
+  metadata: { color: '#A1A1AA', fontSize: 12, marginTop: 2 },
+  duration: { color: '#A4A4A8', fontSize: 12 },
+  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, marginBottom: 20 },
   secondaryAction: { width: 44, height: 44, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
   secondaryActionActive: { backgroundColor: '#FFFFFF' },
   actionSpacer: { flex: 1 },
