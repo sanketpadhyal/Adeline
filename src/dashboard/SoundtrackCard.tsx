@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 import { detectUserCountry } from './geo';
 import { getPersistentCached, setPersistentCached } from '../cache/cacheKeeper';
 import type { FeedAlbum } from './newbieData';
@@ -110,6 +111,7 @@ function SoundtrackCard({
   onPress?: (album: FeedAlbum) => void;
 }) {
   const [slides, setSlides] = useState<SoundtrackSlide[]>([]);
+  const [loading, setLoading] = useState(true);
   const internalProgress = useRef(new Animated.Value(0)).current;
   const progress = externalProgress ?? internalProgress;
   const onSlidesLoadedRef = useRef(onSlidesLoaded);
@@ -118,7 +120,9 @@ function SoundtrackCard({
 
   useEffect(() => {
     const controller = new AbortController();
+    let mounted = true;
     const timeout = setTimeout(() => controller.abort(), 10000);
+    setLoading(true);
 
     async function load() {
       try {
@@ -215,11 +219,13 @@ function SoundtrackCard({
       } catch {
       } finally {
         clearTimeout(timeout);
+        if (mounted) setLoading(false);
       }
     }
 
     void load();
     return () => {
+      mounted = false;
       clearTimeout(timeout);
       controller.abort();
     };
@@ -359,7 +365,14 @@ function SoundtrackCard({
               My <Text style={styles.titleBold}>Soundtrack</Text>
             </Text>
             <View style={styles.subtitleSlot}>
-              {total === 0 ? (
+              {total === 0 && loading ? (
+                <View style={styles.loadingSubtitle}>
+                  <M3LoadingIndicator size={18} color="#FFFFFF" />
+                  <Text numberOfLines={1} style={[styles.subtitle, compact && styles.compactSubtitle]}>
+                    Finding your soundtrack
+                  </Text>
+                </View>
+              ) : total === 0 ? (
                 <Text numberOfLines={2} style={[styles.subtitle, compact && styles.compactSubtitle]}>
                   Picked fresh for you
                 </Text>
@@ -402,12 +415,16 @@ function SoundtrackCard({
               android_ripple={{ color: 'rgba(13, 13, 15, 0.18)', borderless: false, foreground: true }}
               style={[styles.playButton, compact && styles.compactPlayButton]}
             >
-              <Ionicons
-                name="play"
-                size={compact ? 22 : 25}
-                color="#0D0D0F"
-                style={styles.playGlyph}
-              />
+              {total === 0 && loading ? (
+                <M3LoadingIndicator size={compact ? 22 : 25} color="#0D0D0F" />
+              ) : (
+                <Ionicons
+                  name="play"
+                  size={compact ? 22 : 25}
+                  color="#0D0D0F"
+                  style={styles.playGlyph}
+                />
+              )}
             </Pressable>
           </View>
         </View>
@@ -523,6 +540,11 @@ const styles = StyleSheet.create({
   subtitleSlot: {
     position: 'relative',
     minHeight: 34,
+  },
+  loadingSubtitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   subtitle: {
     color: '#9A9AA4',

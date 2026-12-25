@@ -416,14 +416,16 @@ function PlayerSheet({
           resumePosRef.current = 0;
         }
         const hdArtworkUrl = toHdArtworkUrl(track.artworkUrl);
+        const lockScreenMetadata = {
+          title: track.title,
+          artist: track.artistName,
+          artworkUrl: hdArtworkUrl,
+          isLiked: liked,
+          durationMs: Math.round(resolved.durationSec * 1000),
+        };
         player.setActiveForLockScreen(
           true,
-          {
-            title: track.title,
-            artist: track.artistName,
-            artworkUrl: hdArtworkUrl,
-            isLiked: liked,
-          },
+          lockScreenMetadata,
           {
             showNextTrack: true,
             showPreviousTrack: false,
@@ -459,17 +461,20 @@ function PlayerSheet({
   }, [repeat, player]);
 
   useEffect(() => {
-    const syncKey = `${track.id}:${liked ? 1 : 0}:${status.duration > 0 ? 1 : 0}`;
-    if (status.isLoaded && status.duration > 0 && metaSyncedForTrackRef.current !== syncKey) {
+    const lockScreenDuration = status.duration > 0 ? status.duration : fallbackDuration;
+    const syncKey = `${track.id}:${liked ? 1 : 0}:${Math.round(lockScreenDuration * 1000)}`;
+    if (lockScreenDuration > 0 && metaSyncedForTrackRef.current !== syncKey) {
       metaSyncedForTrackRef.current = syncKey;
-      player.updateLockScreenMetadata({
+      const lockScreenMetadata = {
         title: track.title,
         artist: track.artistName,
         artworkUrl: toHdArtworkUrl(track.artworkUrl),
         isLiked: liked,
-      });
+        durationMs: Math.round(lockScreenDuration * 1000),
+      };
+      player.updateLockScreenMetadata(lockScreenMetadata);
     }
-  }, [status.isLoaded, status.duration, liked, track, player]);
+  }, [status.duration, fallbackDuration, liked, track, player]);
 
   useEffect(() => {
     if (status.didJustFinish && !repeat) {

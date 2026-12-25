@@ -63,11 +63,17 @@ patchFile('expo-module.config.json', (src) => {
 patchFile(
   'android/src/main/java/expo/modules/audio/AudioRecords.kt',
   (src) => {
-    let out = replaceOnce(
-      src,
-      `class Metadata(\n  @Field val title: String?,\n  @Field val artist: String?,\n  @Field val albumTitle: String?,\n  @Field val artworkUrl: URL?\n) : Record`,
-      `class Metadata(\n  @Field val title: String?,\n  @Field val artist: String?,\n  @Field val albumTitle: String?,\n  @Field val artworkUrl: URL?,\n  @Field val isLiked: Boolean? = null\n) : Record`
-    );
+    const metadataWithLike = `class Metadata(\n  @Field val title: String?,\n  @Field val artist: String?,\n  @Field val albumTitle: String?,\n  @Field val artworkUrl: URL?,\n  @Field val isLiked: Boolean? = null\n) : Record`;
+    const metadataWithDuration = `class Metadata(\n  @Field val title: String?,\n  @Field val artist: String?,\n  @Field val albumTitle: String?,\n  @Field val artworkUrl: URL?,\n  @Field val isLiked: Boolean? = null,\n  @Field val durationMs: Double? = null\n) : Record`;
+    let out = src.includes(metadataWithDuration)
+      ? src
+      : src.includes(metadataWithLike)
+        ? src.replace(metadataWithLike, metadataWithDuration)
+        : replaceOnce(
+            src,
+            `class Metadata(\n  @Field val title: String?,\n  @Field val artist: String?,\n  @Field val albumTitle: String?,\n  @Field val artworkUrl: URL?\n) : Record`,
+            metadataWithDuration,
+          );
     out = replaceOnce(
       out,
       `  @Field val showNextTrack: Boolean = false,\n  @Field val showPreviousTrack: Boolean = false,`,
@@ -117,11 +123,21 @@ patchFile(
       `  private var injectedMetadata: Metadata? = null`,
       `  private var injectedMetadata: Metadata? = null\n  private var lastNotifiedDurationMs: Long? = null`
     );
-    out = replaceOnce(
-      out,
-      `  override fun getMediaMetadata(): MediaMetadata {\n    val metadata = injectedMetadata\n    return super.getMediaMetadata()\n      .buildUpon()\n      .setTitle(metadata?.title)\n      .setArtist(metadata?.artist)\n      .setAlbumTitle(metadata?.albumTitle)\n      .setArtworkUri(metadata?.artworkUrl?.toString()?.toUri())\n      .setArtworkData(null, null)\n      .build()\n  }`,
-      `  override fun getMediaMetadata(): MediaMetadata {\n    val metadata = injectedMetadata\n    val validDuration = duration.takeIf { it > 0 && it != C.TIME_UNSET } ?: lastNotifiedDurationMs\n    if (duration > 0 && duration != C.TIME_UNSET) {\n      lastNotifiedDurationMs = duration\n    }\n    return super.getMediaMetadata()\n      .buildUpon()\n      .setTitle(metadata?.title)\n      .setArtist(metadata?.artist)\n      .setAlbumTitle(metadata?.albumTitle)\n      .setArtworkUri(metadata?.artworkUrl?.toString()?.toUri())\n      .setArtworkData(null, null)\n      .apply {\n        if (validDuration != null && validDuration > 0) {\n          setDurationMs(validDuration)\n        }\n      }\n      .build()\n  }`
-    );
+    const metadataWithoutDuration = `  override fun getMediaMetadata(): MediaMetadata {\n    val metadata = injectedMetadata\n    return super.getMediaMetadata()\n      .buildUpon()\n      .setTitle(metadata?.title)\n      .setArtist(metadata?.artist)\n      .setAlbumTitle(metadata?.albumTitle)\n      .setArtworkUri(metadata?.artworkUrl?.toString()?.toUri())\n      .setArtworkData(null, null)\n      .build()\n  }`;
+    const metadataWithNativeDuration = `  override fun getMediaMetadata(): MediaMetadata {\n    val metadata = injectedMetadata\n    val validDuration = duration.takeIf { it > 0 && it != C.TIME_UNSET } ?: lastNotifiedDurationMs\n    if (duration > 0 && duration != C.TIME_UNSET) {\n      lastNotifiedDurationMs = duration\n    }\n    return super.getMediaMetadata()\n      .buildUpon()\n      .setTitle(metadata?.title)\n      .setArtist(metadata?.artist)\n      .setAlbumTitle(metadata?.albumTitle)\n      .setArtworkUri(metadata?.artworkUrl?.toString()?.toUri())\n      .setArtworkData(null, null)\n      .apply {\n        if (validDuration != null && validDuration > 0) {\n          setDurationMs(validDuration)\n        }\n      }\n      .build()\n  }`;
+    const metadataWithFallbackDuration = `  override fun getMediaMetadata(): MediaMetadata {\n    val metadata = injectedMetadata\n    val validDuration = duration.takeIf { it > 0 && it != C.TIME_UNSET }\n      ?: metadata?.durationMs?.toLong()?.takeIf { it > 0 }\n      ?: lastNotifiedDurationMs\n    if (duration > 0 && duration != C.TIME_UNSET) {\n      lastNotifiedDurationMs = duration\n    }\n    return super.getMediaMetadata()\n      .buildUpon()\n      .setTitle(metadata?.title)\n      .setArtist(metadata?.artist)\n      .setAlbumTitle(metadata?.albumTitle)\n      .setArtworkUri(metadata?.artworkUrl?.toString()?.toUri())\n      .setArtworkData(null, null)\n      .apply {\n        if (validDuration != null && validDuration > 0) {\n          setDurationMs(validDuration)\n        }\n      }\n      .build()\n  }`;
+    const durationOverride = `  override fun getDuration(): Long {\n    val actualDuration = super.getDuration()\n    if (actualDuration > 0 && actualDuration != C.TIME_UNSET) {\n      return actualDuration\n    }\n    return injectedMetadata?.durationMs?.toLong()?.takeIf { it > 0 } ?: C.TIME_UNSET\n  }\n\n`;
+    if (out.includes(`${durationOverride}${metadataWithFallbackDuration}`)) {
+      out = out.replace(`${durationOverride}${metadataWithFallbackDuration}`, metadataWithFallbackDuration);
+    }
+    const metadataPrefix = out.includes(durationOverride) ? '' : durationOverride;
+    if (out.includes(metadataWithNativeDuration)) {
+      out = out.replace(metadataWithNativeDuration, `${metadataPrefix}${metadataWithFallbackDuration}`);
+    } else if (out.includes(metadataWithFallbackDuration)) {
+      if (metadataPrefix) out = out.replace(metadataWithFallbackDuration, `${metadataPrefix}${metadataWithFallbackDuration}`);
+    } else {
+      out = replaceOnce(out, metadataWithoutDuration, `${metadataPrefix}${metadataWithFallbackDuration}`);
+    }
     out = replaceOnce(
       out,
       `  private inner class MetadataForwardingListener(\n    private val listener: Player.Listener\n  ) : Player.Listener by listener {\n    override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {\n      listener.onMediaMetadataChanged(this@MetadataInjectingPlayer.mediaMetadata)\n    }\n\n    override fun onEvents(player: Player, events: Player.Events) {\n      listener.onEvents(this@MetadataInjectingPlayer, events)\n    }\n  }`,
