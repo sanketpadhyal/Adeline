@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Linking,
@@ -183,24 +184,32 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
 
   return (
     <View style={styles.screen}>
-      <View style={styles.searchBar}>
-        <MaterialIcons name="search" size={22} color="#141416" />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search songs, artists, albums"
-          placeholderTextColor="#52525B"
-          selectionColor="#141416"
-          returnKeyType="search"
-          onSubmitEditing={() => setQuery(queryRef.current.trim())}
-          style={styles.input}
-          accessibilityLabel="Search music catalog"
+      <View style={styles.pinnedHeader}>
+        <LinearGradient
+          pointerEvents="none"
+          colors={['#030303', 'rgba(3,3,3,0.88)', 'rgba(3,3,3,0)']}
+          locations={[0, 0.72, 1]}
+          style={StyleSheet.absoluteFill}
         />
-        {loading ? <M3LoadingIndicator size={20} color="#141416" /> : query.length > 0 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={12}>
-            <Ionicons name="close-circle" size={22} color="#52525B" />
-          </Pressable>
-        ) : null}
+        <View style={styles.searchBar}>
+          <MaterialIcons name="search" size={22} color="#141416" />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search songs, artists, albums"
+            placeholderTextColor="#52525B"
+            selectionColor="#141416"
+            returnKeyType="search"
+            onSubmitEditing={() => setQuery(queryRef.current.trim())}
+            style={styles.input}
+            accessibilityLabel="Search music catalog"
+          />
+          {loading ? <M3LoadingIndicator size={20} color="#141416" /> : query.length > 0 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={12}>
+              <Ionicons name="close-circle" size={22} color="#52525B" />
+            </Pressable>
+          ) : null}
+        </View>
       </View>
       {!query.trim() ? (
         <ScrollView contentContainerStyle={styles.emptyContent} keyboardShouldPersistTaps="handled">
@@ -271,6 +280,7 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: 'transparent' },
+  pinnedHeader: { position: 'relative', zIndex: 10, paddingBottom: 4 },
   searchBar: { height: 50, marginHorizontal: 18, marginTop: 18, marginBottom: 12, paddingHorizontal: 18, borderRadius: 25, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F4F4F5' },
   input: { flex: 1, minWidth: 0, color: '#141416', fontSize: 15.5, fontWeight: '500', paddingVertical: 0 },
   emptyContent: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 6, paddingBottom: 180 },
