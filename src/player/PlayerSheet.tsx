@@ -856,6 +856,22 @@ function PlayerSheet({
 
           <View style={styles.bottomBar}>
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Lyrics"
+              onPress={() => setLyricsInline(prev => !prev)}
+              android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+              style={[styles.lyricsPill, lyricsInline && styles.lyricsPillActive]}
+            >
+              <MaterialIcons
+                name="lyrics"
+                size={18}
+                color={lyricsInline ? '#141418' : '#E4E4E7'}
+              />
+              <Text style={[styles.lyricsPillLabel, lyricsInline && styles.lyricsPillLabelActive]}>
+                Lyrics
+              </Text>
+            </Pressable>
+            <Pressable
               onPress={() => setOptionsOpen(true)}
               android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
               style={styles.tonalCircle}
@@ -1145,8 +1161,30 @@ const styles = StyleSheet.create({
   bottomBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: 'space-between',
     marginTop: 6,
+  },
+  lyricsPill: {
+    height: 40,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    overflow: 'hidden',
+  },
+  lyricsPillActive: {
+    backgroundColor: '#FFFFFF',
+  },
+  lyricsPillLabel: {
+    color: '#E4E4E7',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  lyricsPillLabelActive: {
+    color: '#141418',
   },
   inlineLyricsWrap: {
     flex: 1,
