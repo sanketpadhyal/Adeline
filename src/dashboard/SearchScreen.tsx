@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  Easing,
   Linking,
   Pressable,
   ScrollView,
@@ -191,6 +192,29 @@ export default function SearchScreen({
 
   const selectRecent = (value: string) => setQuery(value);
   const scrollY = useRef(new Animated.Value(0)).current;
+  const enterAnim = useRef(new Animated.Value(0)).current;
+  const contentAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    Animated.timing(enterAnim, {
+      toValue: 1,
+      duration: 280,
+      easing: Easing.bezier(0.05, 0.7, 0.1, 1),
+      useNativeDriver: true,
+    }).start();
+  }, [enterAnim]);
+
+  useEffect(() => {
+    scrollY.setValue(0);
+    contentAnim.setValue(0);
+    Animated.timing(contentAnim, {
+      toValue: 1,
+      duration: 220,
+      easing: Easing.bezier(0.05, 0.7, 0.1, 1),
+      useNativeDriver: true,
+    }).start();
+  }, [query.trim().length > 0, kind, loading, scrollY, contentAnim]);
+
   const headerTranslateY = scrollY.interpolate({
     inputRange: [0, 64],
     outputRange: [0, -64],
@@ -201,10 +225,6 @@ export default function SearchScreen({
     outputRange: [0, 1],
     extrapolate: 'clamp',
   });
-
-  useEffect(() => {
-    scrollY.setValue(0);
-  }, [query.trim().length > 0, scrollY]);
 
   const onListScroll = Animated.event(
     [{ nativeEvent: { contentOffset: { y: scrollY } } }],
@@ -231,7 +251,16 @@ export default function SearchScreen({
           style={StyleSheet.absoluteFill}
         />
       </Animated.View>
-      <View style={[styles.clipArea, { marginTop: topInset }]}>
+      <Animated.View
+        style={[
+          styles.clipArea,
+          {
+            marginTop: topInset,
+            opacity: enterAnim,
+            transform: [{ translateY: enterAnim.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }],
+          },
+        ]}
+      >
         <Animated.View
           pointerEvents="box-none"
           style={[
@@ -266,12 +295,21 @@ export default function SearchScreen({
           keyboardShouldPersistTaps="handled"
           scrollEventThrottle={16}
           onScroll={onListScroll}
+          style={{
+            opacity: contentAnim,
+            transform: [{ translateY: contentAnim.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }],
+          }}
         >
           <Text style={styles.sectionHeading}>
             {recent.length > 0 ? 'Recent searches' : 'Trending searches'}
           </Text>
           {(recent.length > 0 ? recent : DEFAULT_SUGGESTIONS).map(value => (
-            <Pressable key={value} onPress={() => selectRecent(value)} style={styles.recentRow}>
+            <Pressable
+              key={value}
+              onPress={() => selectRecent(value)}
+              android_ripple={{ color: 'rgba(255,255,255,0.14)', borderless: false, foreground: true }}
+              style={styles.recentRow}
+            >
               <Ionicons
                 name={recent.length > 0 ? 'time-outline' : 'trending-up-outline'}
                 size={20}
@@ -288,10 +326,19 @@ export default function SearchScreen({
           contentContainerStyle={styles.results}
           scrollEventThrottle={16}
           onScroll={onListScroll}
+          style={{
+            opacity: contentAnim,
+            transform: [{ translateY: contentAnim.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }],
+          }}
         >
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersInline}>
             {SEARCH_KINDS.map(item => (
-              <Pressable key={item} onPress={() => setKind(item)} style={[styles.filter, kind === item && styles.filterActive]}>
+              <Pressable
+                key={item}
+                onPress={() => setKind(item)}
+                android_ripple={{ color: kind === item ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
+                style={[styles.filter, kind === item && styles.filterActive]}
+              >
                 <Text style={[styles.filterText, kind === item && styles.filterTextActive]}>{item}</Text>
               </Pressable>
             ))}
@@ -310,6 +357,7 @@ export default function SearchScreen({
                   return (
                     <Pressable
                       key={item.id}
+                      android_ripple={{ color: 'rgba(255,255,255,0.12)', borderless: false, foreground: true }}
                       onPress={() => {
                         if (isAlbum) onSelectAlbum(item);
                         else if (isArtist) void Linking.openURL(item.externalUrl).catch(() => undefined);
@@ -331,7 +379,7 @@ export default function SearchScreen({
             <Text style={styles.attribution}>Catalog details provided by Apple Music</Text>
           </Animated.ScrollView>
       )}
-      </View>
+      </Animated.View>
     </View>
   );
 }
@@ -349,13 +397,13 @@ const styles = StyleSheet.create({
   emptyMessage: { color: '#A1A1AA', fontSize: 14, textAlign: 'center', marginTop: 7, marginBottom: 28 },
   filters: { gap: 8, paddingHorizontal: 18, paddingBottom: 14 },
   filtersInline: { gap: 8, paddingTop: 2, paddingBottom: 12 },
-  filter: { height: 36, borderRadius: 18, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
+  filter: { height: 36, borderRadius: 18, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   filterActive: { backgroundColor: '#FFFFFF' },
   filterText: { color: '#E4E4E7', fontSize: 13.5, fontWeight: '600' },
   filterTextActive: { color: '#0D0D0F' },
   results: { paddingHorizontal: 18, paddingTop: 138, paddingBottom: 200 },
   sectionHeading: { color: '#FFFFFF', fontSize: 19, fontWeight: '700', letterSpacing: -0.3, marginTop: 14, marginBottom: 10 },
-  resultRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.06)' },
+  resultRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 12, overflow: 'hidden', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.06)' },
   pressed: { opacity: 0.72 },
   art: { width: 52, height: 52, borderRadius: 12, backgroundColor: '#202024' },
   artistArt: { borderRadius: 27 },
@@ -366,6 +414,6 @@ const styles = StyleSheet.create({
   loadingText: { color: 'rgba(255,255,255,0.72)', fontSize: 14 },
   noResults: { color: 'rgba(255,255,255,0.72)', fontSize: 16, textAlign: 'center', paddingTop: 52 },
   attribution: { color: 'rgba(255,255,255,0.48)', fontSize: 11, textAlign: 'center', marginTop: 28 },
-  recentRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 52, paddingHorizontal: 12, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.22)', marginBottom: 6 },
+  recentRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 52, paddingHorizontal: 12, borderRadius: 12, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.22)', marginBottom: 6 },
   recentText: { color: '#FFFFFF', flex: 1, fontSize: 15 },
 });
