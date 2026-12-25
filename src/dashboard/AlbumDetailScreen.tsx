@@ -4,7 +4,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Linking,
-  Modal,
   Pressable,
   ScrollView,
   Share,
@@ -153,16 +152,10 @@ export default function AlbumDetailScreen({
     });
   };
 
+  if (!album) return null;
+
   return (
-    <Modal
-      visible={album !== null}
-      animationType="slide"
-      presentationStyle="fullScreen"
-      statusBarTranslucent
-      onRequestClose={onClose}
-    >
-      {album && (
-        <View style={styles.screen}>
+    <View style={[StyleSheet.absoluteFill, styles.screen]}>
           <Image
             source={{ uri: album.artworkUrl }}
             contentFit="cover"
@@ -259,9 +252,7 @@ export default function AlbumDetailScreen({
               )}
             </ScrollView>
           </SafeAreaView>
-        </View>
-      )}
-    </Modal>
+    </View>
   );
 }
 
@@ -271,7 +262,7 @@ const styles = StyleSheet.create({
   header: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 },
   headerButton: { width: 42, height: 42, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 15, 15, 0.34)' },
   headerLabel: { color: 'rgba(255,255,255,0.78)', fontSize: 12, fontWeight: '800', letterSpacing: 1.8 },
-  content: { paddingHorizontal: 22, paddingTop: 16, paddingBottom: 46 },
+  content: { paddingHorizontal: 22, paddingTop: 16, paddingBottom: 140 },
   cover: { alignSelf: 'center', borderRadius: 8, backgroundColor: '#202024', elevation: 10 },
   title: { color: '#FFFFFF', fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.9, marginTop: 24 },
   artist: { color: '#E7E7E7', fontSize: 17, fontWeight: '700', marginTop: 7 },

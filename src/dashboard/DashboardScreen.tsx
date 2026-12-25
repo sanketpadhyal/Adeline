@@ -674,6 +674,16 @@ export default function DashboardScreen({
         </>
       )}
 
+      <AlbumDetailScreen
+        album={activeAlbum}
+        onClose={() => {
+          setActiveAlbum(null);
+          setAutoplayAlbumId(null);
+        }}
+        autoplayFirstTrack={Boolean(activeAlbum && autoplayAlbumId === activeAlbum.id)}
+        onAutoplayHandled={() => setAutoplayAlbumId(null)}
+      />
+
       <Animated.View
         pointerEvents="box-none"
         style={{
@@ -700,15 +710,6 @@ export default function DashboardScreen({
         />
       )}
       {panel && <AlertPanel name={panel} onClose={() => setPanel(null)} />}
-      <AlbumDetailScreen
-        album={activeAlbum}
-        onClose={() => {
-          setActiveAlbum(null);
-          setAutoplayAlbumId(null);
-        }}
-        autoplayFirstTrack={Boolean(activeAlbum && autoplayAlbumId === activeAlbum.id)}
-        onAutoplayHandled={() => setAutoplayAlbumId(null)}
-      />
     </View>
   );
 }
