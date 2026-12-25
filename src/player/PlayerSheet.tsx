@@ -127,6 +127,7 @@ function PlayerSheet({
   const activeClientIdRef = useRef<string | undefined>(undefined);
   const recoveryAttemptsRef = useRef(0);
   const prevTrackIdRef = useRef(track.id);
+  const isInitialMountRef = useRef(true);
   const metaSyncedForTrackRef = useRef('');
   const hydratedTrackRef = useRef('');
   const latestPlaybackRef = useRef({ track, positionSec: 0, wasPlaying: false });
@@ -273,7 +274,8 @@ function PlayerSheet({
         const savedPlayback = await loadPlaybackState();
         const savedTrack = savedPlayback?.track.id === track.id ? savedPlayback : null;
         const resumePosition = savedTrack?.positionSec ?? 0;
-        const shouldResumePlaying = savedTrack?.wasPlaying ?? true;
+        const shouldResumePlaying = isInitialMountRef.current && savedTrack ? false : true;
+        isInitialMountRef.current = false;
         resumePosRef.current = resumePosition;
         lastPosRef.current = resumePosition;
         latestPlaybackRef.current = { track, positionSec: resumePosition, wasPlaying: shouldResumePlaying };
@@ -1276,7 +1278,7 @@ const styles = StyleSheet.create({
   },
   miniProgressWrap: {
     position: 'absolute',
-    top: 1,
+    top: 0,
     left: 0,
     right: 0,
     zIndex: 2,
@@ -1287,7 +1289,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingLeft: 14,
     paddingRight: 10,
-    paddingTop: 6,
+    paddingTop: 10,
     gap: 12,
   },
   miniArtWrap: {

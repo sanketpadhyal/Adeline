@@ -24,7 +24,7 @@ function WavyProgressBar({
 const styles = StyleSheet.create({
   bar: {
     width: '100%',
-    height: 14,
+    height: 20,
   },
 });
 
