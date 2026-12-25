@@ -174,35 +174,35 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
   return (
     <View style={styles.screen}>
       <View style={styles.searchBar}>
-        <Ionicons name="search" size={23} color="#F29AA7" />
+        <Ionicons name="search" size={23} color="#A1A1AA" />
         <TextInput
           value={query}
           onChangeText={setQuery}
           placeholder="Search songs, artists, albums"
-          placeholderTextColor="#D28D98"
-          selectionColor="#FF6659"
+          placeholderTextColor="#71717A"
+          selectionColor="#FFFFFF"
           returnKeyType="search"
           onSubmitEditing={() => setQuery(queryRef.current.trim())}
           style={styles.input}
           accessibilityLabel="Search music catalog"
         />
-        {loading ? <M3LoadingIndicator size={20} color="#FF6659" /> : query.length > 0 ? (
+        {loading ? <M3LoadingIndicator size={20} color="#FFFFFF" /> : query.length > 0 ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={12}>
-            <Ionicons name="close-circle" size={22} color="#D28D98" />
+            <Ionicons name="close-circle" size={22} color="#71717A" />
           </Pressable>
         ) : null}
       </View>
       {!query.trim() ? (
         <ScrollView contentContainerStyle={styles.emptyContent} keyboardShouldPersistTaps="handled">
-          <View style={styles.emptyIcon}><Ionicons name="musical-notes" size={25} color="#FF6659" /></View>
+          <View style={styles.emptyIcon}><Ionicons name="musical-notes" size={25} color="#FFFFFF" /></View>
           <Text style={styles.emptyTitle}>Find your next favorite</Text>
           <Text style={styles.emptyMessage}>Search the music catalog by song, artist, or album.</Text>
           {recent.length > 0 && <Text style={styles.sectionHeading}>Recent searches</Text>}
           {recent.map(value => (
             <Pressable key={value} onPress={() => selectRecent(value)} style={styles.recentRow}>
-              <Ionicons name="time-outline" size={20} color="#C79AA1" />
+              <Ionicons name="time-outline" size={20} color="#A1A1AA" />
               <Text numberOfLines={1} style={styles.recentText}>{value}</Text>
-              <Ionicons name="arrow-up-outline" size={18} color="#C79AA1" />
+              <Ionicons name="arrow-up-outline" size={18} color="#A1A1AA" />
             </Pressable>
           ))}
         </ScrollView>
@@ -217,7 +217,7 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
           </ScrollView>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.results}>
             {loading && data.tracks.length + data.albums.length + data.artists.length === 0 ? (
-              <View style={styles.loading}><M3LoadingIndicator size={36} color="#FF6659" /><Text style={styles.loadingText}>Searching music</Text></View>
+              <View style={styles.loading}><M3LoadingIndicator size={36} color="#FFFFFF" /><Text style={styles.loadingText}>Searching music</Text></View>
             ) : sections.length > 0 ? sections.map(section => (
               <View key={section.title}>
                 <Text style={styles.sectionHeading}>{section.title}</Text>
@@ -242,7 +242,7 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
                         <Text numberOfLines={1} style={styles.resultTitle}>{title}</Text>
                         <Text numberOfLines={1} style={styles.resultSubtitle}>{subtitle}</Text>
                       </View>
-                      <Ionicons name={isAlbum ? 'chevron-forward' : 'ellipsis-vertical'} size={19} color="#D4A0A8" />
+                      <Ionicons name={isAlbum ? 'chevron-forward' : 'ellipsis-vertical'} size={19} color="#A1A1AA" />
                     </Pressable>
                   );
                 })}
@@ -257,31 +257,31 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#1A0005' },
-  searchBar: { height: 56, marginHorizontal: 18, marginTop: 12, marginBottom: 12, paddingHorizontal: 17, borderRadius: 30, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#440A16' },
-  input: { flex: 1, minWidth: 0, color: '#FFE4E8', fontSize: 17, paddingVertical: 0 },
+  screen: { flex: 1, backgroundColor: 'transparent' },
+  searchBar: { height: 56, marginHorizontal: 18, marginTop: 12, marginBottom: 12, paddingHorizontal: 17, borderRadius: 30, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.1)' },
+  input: { flex: 1, minWidth: 0, color: '#FFFFFF', fontSize: 17, paddingVertical: 0 },
   emptyContent: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingBottom: 100 },
-  emptyIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: '#380811', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 17 },
-  emptyTitle: { color: '#FFE5E8', fontSize: 21, fontWeight: '700', textAlign: 'center' },
-  emptyMessage: { color: '#C79AA1', fontSize: 14, textAlign: 'center', marginTop: 7, marginBottom: 28 },
+  emptyIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 17 },
+  emptyTitle: { color: '#FFFFFF', fontSize: 21, fontWeight: '700', textAlign: 'center' },
+  emptyMessage: { color: '#A1A1AA', fontSize: 14, textAlign: 'center', marginTop: 7, marginBottom: 28 },
   filters: { gap: 9, paddingHorizontal: 18, paddingBottom: 10 },
-  filter: { height: 38, borderRadius: 20, paddingHorizontal: 16, backgroundColor: '#440A16', alignItems: 'center', justifyContent: 'center' },
-  filterActive: { backgroundColor: '#FF6659' },
-  filterText: { color: '#F1C8CE', fontSize: 14, fontWeight: '600' },
-  filterTextActive: { color: '#250006' },
+  filter: { height: 38, borderRadius: 20, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
+  filterActive: { backgroundColor: '#FFFFFF' },
+  filterText: { color: '#E4E4E7', fontSize: 14, fontWeight: '600' },
+  filterTextActive: { color: '#0D0D0F' },
   results: { paddingHorizontal: 18, paddingBottom: 190 },
-  sectionHeading: { color: '#FF8178', fontSize: 23, fontWeight: '700', marginTop: 22, marginBottom: 9 },
+  sectionHeading: { color: '#FFFFFF', fontSize: 20, fontWeight: '700', marginTop: 22, marginBottom: 9 },
   resultRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.06)' },
   pressed: { opacity: 0.72 },
-  art: { width: 54, height: 54, borderRadius: 10, backgroundColor: '#350811' },
+  art: { width: 54, height: 54, borderRadius: 10, backgroundColor: '#202024' },
   artistArt: { borderRadius: 27 },
   resultMeta: { flex: 1, minWidth: 0 },
-  resultTitle: { color: '#FFE5E8', fontSize: 16, fontWeight: '700' },
-  resultSubtitle: { color: '#D79AA4', fontSize: 13, marginTop: 3 },
+  resultTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  resultSubtitle: { color: '#A1A1AA', fontSize: 13, marginTop: 3 },
   loading: { minHeight: 220, justifyContent: 'center', alignItems: 'center', gap: 13 },
-  loadingText: { color: '#D79AA4', fontSize: 14 },
-  noResults: { color: '#D79AA4', fontSize: 16, textAlign: 'center', paddingTop: 52 },
-  attribution: { color: '#92727A', fontSize: 11, textAlign: 'center', marginTop: 28 },
-  recentRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 52, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#31050D', marginBottom: 6 },
-  recentText: { color: '#F3D3D8', flex: 1, fontSize: 15 },
+  loadingText: { color: '#A1A1AA', fontSize: 14 },
+  noResults: { color: '#A1A1AA', fontSize: 16, textAlign: 'center', paddingTop: 52 },
+  attribution: { color: '#71717A', fontSize: 11, textAlign: 'center', marginTop: 28 },
+  recentRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 52, paddingHorizontal: 12, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.06)', marginBottom: 6 },
+  recentText: { color: '#E4E4E7', flex: 1, fontSize: 15 },
 });
