@@ -21,6 +21,7 @@ import type { FeedAlbum } from './newbieData';
 import type { TrackItem } from '../player/PlayerSheet';
 import { detectUserCountry } from './geo';
 import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
+import { fetchYouTubeBrowseTracks } from '../youtube/browse';
 
 function toHdArtworkUrl(url: string): string {
   if (!url) return url;
@@ -169,6 +170,22 @@ function formatAlbumLength(milliseconds: number) {
 }
 
 async function loadAlbumTracks(album: FeedAlbum, signal: AbortSignal): Promise<AlbumTrack[]> {
+  if (album.id.startsWith('UC') || album.id.startsWith('MPREb_')) {
+    const ytTracks = await fetchYouTubeBrowseTracks(album.id, album.artistName, album.artworkUrl, signal);
+    if (ytTracks.length > 0) {
+      return ytTracks.map(t => ({
+        id: Number(String(t.number) + '0000') + t.number,
+        number: t.number,
+        name: t.name,
+        artistName: t.artistName,
+        duration: t.duration || '—',
+        durationMs: t.durationMs,
+        externalUrl: `https://music.youtube.com/watch?v=${t.videoId}`,
+        videoId: t.videoId,
+        artworkUrl: t.artworkUrl,
+      } as AlbumTrack));
+    }
+  }
   const country = await detectUserCountry(signal);
   let collectionId = album.collectionId;
 
