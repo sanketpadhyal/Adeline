@@ -327,17 +327,21 @@ export default function DashboardScreen({
                   <View style={{ height: headerHeight }}>{headerNode}</View>
                   <View style={{ height: chipsHeight }} />
                   <Animated.View style={searchAnimStyle}>
-                    <SoundtrackCard
-                      compact={compact}
-                      progress={soundtrackProgress}
-                      refreshKey={refreshKey}
-                      onSlidesLoaded={setSoundtrackArtUrls}
-                    />
-                    <TrendingSongs
-                      compact={compact}
-                      refreshKey={refreshKey}
-                      onSelectSong={handleSelectSong}
-                    />
+                    {selectedMood === 'newbie' && (
+                      <>
+                        <SoundtrackCard
+                          compact={compact}
+                          progress={soundtrackProgress}
+                          refreshKey={refreshKey}
+                          onSlidesLoaded={setSoundtrackArtUrls}
+                        />
+                        <TrendingSongs
+                          compact={compact}
+                          refreshKey={refreshKey}
+                          onSelectSong={handleSelectSong}
+                        />
+                      </>
+                    )}
                     {moodFeed && (
                       <SongCarouselSection
                         key={selectedMood}
