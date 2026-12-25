@@ -4,6 +4,27 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const base = path.join(root, 'node_modules', 'expo-audio');
 
+const androidResDrawable = path.join(root, 'android', 'app', 'src', 'main', 'res', 'drawable');
+if (fs.existsSync(androidResDrawable)) {
+  const iconXml = `<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M17,50C28,20 39,20 50,50S72,80 83,50"
+        android:strokeWidth="10"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
+`;
+  const iconDest = path.join(androidResDrawable, 'ic_notification_logo.xml');
+  if (!fs.existsSync(iconDest) || fs.readFileSync(iconDest, 'utf8') !== iconXml) {
+    fs.writeFileSync(iconDest, iconXml);
+  }
+}
+
 if (!fs.existsSync(base)) {
   process.exit(0);
 }
@@ -130,8 +151,19 @@ patchFile(
 patchFile(
   'android/src/main/java/expo/modules/audio/service/AudioControlsService.kt',
   (src) => {
-    let out = replaceOnce(
-      src,
+    let out = src.includes('resolveSmallIcon()')
+      ? src
+      : src.replaceAll(
+          '.setSmallIcon(androidx.media3.session.R.drawable.media3_icon_circular_play)',
+          '.setSmallIcon(resolveSmallIcon())'
+        );
+    out = replaceOnce(
+      out,
+      `  private fun createNotificationChannelIfNeeded() {`,
+      `  private fun resolveSmallIcon(): Int {\n    val custom = resources.getIdentifier("ic_notification_logo", "drawable", packageName)\n    return if (custom != 0) custom else androidx.media3.session.R.drawable.media3_icon_circular_play\n  }\n\n  private fun createNotificationChannelIfNeeded() {`
+    );
+    out = replaceOnce(
+      out,
       `        ACTION_NEXT_TRACK -> nextTrack()\n        ACTION_PREVIOUS_TRACK -> previousTrack()`,
       `        ACTION_NEXT_TRACK -> nextTrack()\n        ACTION_PREVIOUS_TRACK -> previousTrack()\n        ACTION_TOGGLE_LIKE -> toggleLike()`
     );
