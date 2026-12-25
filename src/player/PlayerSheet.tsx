@@ -13,6 +13,7 @@ import {
   StyleSheet,
   Text,
   useWindowDimensions,
+  Vibration,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -72,6 +73,7 @@ function PlayerSheet({
   const expand = useRef(new Animated.Value(0)).current;
   const enterAnim = useRef(new Animated.Value(0)).current;
   const isExpandedRef = useRef(false);
+  const gestureTickedRef = useRef(false);
   const [expanded, setExpanded] = useState(false);
   const [buffering, setBuffering] = useState(true);
   const [liked, setLiked] = useState(false);
@@ -326,7 +328,11 @@ function PlayerSheet({
     player.play();
   }
 
-  function openSheet() {
+  function openSheet(fromGesture?: unknown) {
+    const viaGesture = fromGesture === true;
+    if (!isExpandedRef.current && (!viaGesture || !gestureTickedRef.current)) {
+      Vibration.vibrate(12);
+    }
     isExpandedRef.current = true;
     setExpanded(true);
     Animated.timing(expand, {
@@ -337,7 +343,11 @@ function PlayerSheet({
     }).start();
   }
 
-  function closeSheet() {
+  function closeSheet(fromGesture?: unknown) {
+    const viaGesture = fromGesture === true;
+    if (isExpandedRef.current && (!viaGesture || !gestureTickedRef.current)) {
+      Vibration.vibrate(10);
+    }
     Animated.timing(expand, {
       toValue: 0,
       duration: 300,
@@ -414,23 +424,39 @@ function PlayerSheet({
   const panResponder = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 10 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
+      onPanResponderGrant: () => {
+        gestureTickedRef.current = false;
+      },
       onPanResponderMove: (_, g) => {
         if (!isExpandedRef.current && g.dy < 0) {
           const p = Math.min(1, Math.max(0, -g.dy / (height * 0.5)));
           expand.setValue(p);
+          if (g.dy < -60 && !gestureTickedRef.current) {
+            gestureTickedRef.current = true;
+            Vibration.vibrate(12);
+          } else if (g.dy >= -60 && gestureTickedRef.current) {
+            gestureTickedRef.current = false;
+          }
         } else if (isExpandedRef.current && g.dy > 0) {
           const p = Math.min(1, Math.max(0, 1 - g.dy / (height * 0.5)));
           expand.setValue(p);
+          if (g.dy > 64 && !gestureTickedRef.current) {
+            gestureTickedRef.current = true;
+            Vibration.vibrate(10);
+          } else if (g.dy <= 64 && gestureTickedRef.current) {
+            gestureTickedRef.current = false;
+          }
         }
       },
       onPanResponderRelease: (_, g) => {
         if (!isExpandedRef.current) {
-          if (g.dy < -60 || g.vy < -0.5) openSheet();
-          else closeSheet();
+          if (g.dy < -60 || g.vy < -0.5) openSheet(true);
+          else closeSheet(true);
         } else {
-          if (g.dy > 64 || g.vy > 0.35) closeSheet();
-          else openSheet();
+          if (g.dy > 64 || g.vy > 0.35) closeSheet(true);
+          else openSheet(true);
         }
+        gestureTickedRef.current = false;
       },
     }),
   ).current;
