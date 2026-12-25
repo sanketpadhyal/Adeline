@@ -69,12 +69,14 @@ function PlayerSheet({
   onChangeTrack,
   onOpenAlbum,
   onPlayingChange,
+  onBufferingChange,
 }: {
   track: TrackItem;
   bottomInsetOffset: number;
   onChangeTrack: (next: TrackItem) => void;
   onOpenAlbum?: () => void;
   onPlayingChange?: (playing: boolean) => void;
+  onBufferingChange?: (busy: boolean) => void;
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -194,6 +196,10 @@ function PlayerSheet({
   useEffect(() => {
     onPlayingChange?.(playing);
   }, [playing, onPlayingChange]);
+
+  useEffect(() => {
+    onBufferingChange?.(buffering || status.isBuffering);
+  }, [buffering, status.isBuffering, onBufferingChange]);
 
   useEffect(() => {
     queueRef.current = queue;

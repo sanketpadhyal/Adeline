@@ -66,6 +66,7 @@ export default function DashboardScreen({
   const [activeAlbum, setActiveAlbum] = useState<FeedAlbum | null>(null);
   const [playingAlbum, setPlayingAlbum] = useState<FeedAlbum | null>(null);
   const [isTrackPlaying, setIsTrackPlaying] = useState(false);
+  const [isTrackBusy, setIsTrackBusy] = useState(false);
   const tabChipsAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -706,6 +707,7 @@ export default function DashboardScreen({
         album={activeAlbum}
         activeTrackId={activeTrack?.id}
         isPlaying={isTrackPlaying}
+        isLoading={isTrackBusy}
         onPlayTrack={track => {
           if (activeAlbum) setPlayingAlbum(activeAlbum);
           setActiveTrack(track);
@@ -742,6 +744,7 @@ export default function DashboardScreen({
           bottomInsetOffset={(compact ? 54 : 58) + Math.max(insets.bottom, 10)}
           onChangeTrack={setActiveTrack}
           onPlayingChange={setIsTrackPlaying}
+          onBufferingChange={setIsTrackBusy}
           onOpenAlbum={() => {
             setActiveAlbum(
               playingAlbum ?? {

@@ -212,6 +212,7 @@ export default function AlbumDetailScreen({
   onClose,
   activeTrackId,
   isPlaying = false,
+  isLoading = false,
   onPlayTrack,
   autoplayFirstTrack = false,
   onAutoplayHandled,
@@ -220,6 +221,7 @@ export default function AlbumDetailScreen({
   onClose: () => void;
   activeTrackId?: string;
   isPlaying?: boolean;
+  isLoading?: boolean;
   onPlayTrack?: (track: TrackItem) => void;
   autoplayFirstTrack?: boolean;
   onAutoplayHandled?: () => void;
@@ -504,13 +506,13 @@ export default function AlbumDetailScreen({
                   pressedRadius={18}
                   backgroundColor="#FFFFFF"
                   rippleColor="rgba(16,16,16,0.18)"
-                  accessibilityLabel={isAlbumPlaying ? 'Playing album' : 'Play album'}
+                  accessibilityLabel={isLoading ? 'Loading album' : isAlbumPlaying ? 'Playing album' : 'Play album'}
                   onPress={() => {
                     if (!isAlbumPlaying) setStartingTrack(true);
                     playTrack(tracks[0]);
                   }}
                 >
-                  {startingTrack && !isAlbumPlaying ? (
+                  {isLoading || (startingTrack && !isAlbumPlaying) ? (
                     <M3LoadingIndicator size={26} color="#101010" />
                   ) : (
                     <Ionicons name={isAlbumPlaying ? 'pause' : 'play'} size={28} color="#101010" />
