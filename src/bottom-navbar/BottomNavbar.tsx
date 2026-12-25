@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurView, type BlurTargetView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentRef, memo, type RefObject, useCallback, useEffect, useRef } from 'react';
+import { type ComponentRef, memo, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -51,6 +51,7 @@ const NavItem = memo(function NavItem({
 }) {
   const progress = useRef(new Animated.Value(active ? 1 : 0)).current;
   const iconScale = useRef(new Animated.Value(1)).current;
+  const [hovered, setHovered] = useState(false);
 
   useEffect(() => {
     Animated.timing(progress, {
@@ -93,12 +94,15 @@ const NavItem = memo(function NavItem({
         accessibilityState={{ selected: active }}
         accessibilityLabel={tab.label}
         onPress={onPress}
-        android_ripple={{
-          color: active ? 'rgba(10, 10, 10, 0.12)' : 'rgba(255, 255, 255, 0.14)',
-          borderless: false,
-          foreground: true,
-        }}
-        style={styles.itemPress}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        onFocus={() => setHovered(true)}
+        onBlur={() => setHovered(false)}
+        style={({ pressed }) => [
+          styles.itemPress,
+          !active && (hovered || pressed) && styles.itemHover,
+          active && pressed && styles.itemActivePressed,
+        ]}
       >
         <View
           style={[
@@ -386,6 +390,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  itemHover: {
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+  },
+  itemActivePressed: {
+    opacity: 0.88,
   },
   itemInner: {
     height: '100%',
