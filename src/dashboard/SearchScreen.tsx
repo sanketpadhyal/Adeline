@@ -105,6 +105,15 @@ async function fetchResults(query: string, signal: AbortSignal): Promise<SearchD
   return { tracks, albums, artists };
 }
 
+const DEFAULT_SUGGESTIONS = [
+  'Arijit Singh',
+  'Karan Aujla',
+  'Anirudh Ravichander',
+  'Pritam',
+  'Shreya Ghoshal',
+  'Diljit Dosanjh',
+];
+
 export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album: FeedAlbum) => void }) {
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<SearchKind>('All');
@@ -195,10 +204,16 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
       </View>
       {!query.trim() ? (
         <ScrollView contentContainerStyle={styles.emptyContent} keyboardShouldPersistTaps="handled">
-          {recent.length > 0 && <Text style={styles.sectionHeading}>Recent searches</Text>}
-          {recent.map(value => (
+          <Text style={styles.sectionHeading}>
+            {recent.length > 0 ? 'Recent searches' : 'Trending searches'}
+          </Text>
+          {(recent.length > 0 ? recent : DEFAULT_SUGGESTIONS).map(value => (
             <Pressable key={value} onPress={() => selectRecent(value)} style={styles.recentRow}>
-              <Ionicons name="time-outline" size={20} color="#A1A1AA" />
+              <Ionicons
+                name={recent.length > 0 ? 'time-outline' : 'trending-up-outline'}
+                size={20}
+                color="#A1A1AA"
+              />
               <Text numberOfLines={1} style={styles.recentText}>{value}</Text>
               <Ionicons name="arrow-up-outline" size={18} color="#A1A1AA" />
             </Pressable>
