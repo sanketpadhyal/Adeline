@@ -245,18 +245,21 @@ export default function AlbumDetailScreen({
           if (g.dy > 0) dragY.setValue(g.dy);
         },
         onPanResponderRelease: (_, g) => {
-          if (g.dy > 110 || g.vy > 0.85) {
-            onClose();
+          if (g.dy > 140 || g.vy > 0.6) {
             Animated.timing(dragY, {
-              toValue: 0,
-              duration: 220,
+              toValue: height,
+              duration: 180,
+              easing: Easing.out(Easing.quad),
               useNativeDriver: true,
-            }).start();
+            }).start(() => {
+              dragY.setValue(0);
+              onClose();
+            });
           } else {
             Animated.spring(dragY, {
               toValue: 0,
-              damping: 20,
-              stiffness: 260,
+              damping: 22,
+              stiffness: 300,
               useNativeDriver: true,
             }).start();
           }
