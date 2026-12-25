@@ -511,11 +511,12 @@ function PlayerSheet({
     }
     isExpandedRef.current = true;
     setExpanded(true);
+    expand.stopAnimation();
     Animated.timing(expand, {
       toValue: 1,
-      duration: 300,
-      easing: Easing.bezier(0.2, 0, 0, 1),
-      useNativeDriver: false,
+      duration: 340,
+      easing: M3_EASE,
+      useNativeDriver: true,
     }).start();
   }
 
@@ -524,12 +525,14 @@ function PlayerSheet({
     if (isExpandedRef.current && (!viaGesture || !gestureTickedRef.current)) {
       Vibration.vibrate(10);
     }
+    expand.stopAnimation();
     Animated.timing(expand, {
       toValue: 0,
-      duration: 250,
-      easing: Easing.bezier(0.2, 0, 0, 1),
-      useNativeDriver: false,
-    }).start(() => {
+      duration: 300,
+      easing: M3_EASE,
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (!finished) return;
       isExpandedRef.current = false;
       setExpanded(false);
     });
@@ -702,39 +705,21 @@ function PlayerSheet({
   ).current;
 
   const miniBottom = bottomInsetOffset;
-  const miniSide = 0;
-
-  const sheetTop = expand.interpolate({
-    inputRange: [0, 1],
-    outputRange: [height - miniBottom - MINI_HEIGHT, 0],
+  const miniTranslateY = expand.interpolate({
+    inputRange: [0, 0.45, 1],
+    outputRange: [0, 12, 24],
   });
-  const sheetLeft = expand.interpolate({
+  const fullTranslateY = expand.interpolate({
     inputRange: [0, 1],
-    outputRange: [miniSide, 0],
-  });
-  const sheetRight = expand.interpolate({
-    inputRange: [0, 1],
-    outputRange: [miniSide, 0],
-  });
-  const sheetBottom = expand.interpolate({
-    inputRange: [0, 1],
-    outputRange: [miniBottom, 0],
-  });
-  const sheetRadius = expand.interpolate({
-    inputRange: [0, 0.7, 1],
-    outputRange: [0, 12, 0],
-  });
-  const sheetBg = expand.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['#030303', '#0B0B0E'],
+    outputRange: [Math.min(height * 0.045, 38), 0],
   });
   const miniOpacity = expand.interpolate({
-    inputRange: [0, 0.25, 1],
-    outputRange: [1, 0, 0],
+    inputRange: [0, 0.42, 1],
+    outputRange: [1, 0.55, 0],
   });
   const fullOpacity = expand.interpolate({
-    inputRange: [0, 0.22, 0.85, 1],
-    outputRange: [0, 0, 1, 1],
+    inputRange: [0, 0.28, 0.72, 1],
+    outputRange: [0, 0.82, 1, 1],
   });
   const fullScale = expand.interpolate({
     inputRange: [0, 1],
@@ -818,23 +803,21 @@ function PlayerSheet({
       ]}
     >
       <Animated.View
-        renderToHardwareTextureAndroid
-        {...panResponder.panHandlers}
-        style={[
-          styles.sheet,
-          {
-            top: sheetTop,
-            left: sheetLeft,
-            right: sheetRight,
-            bottom: sheetBottom,
-            borderRadius: sheetRadius,
-            backgroundColor: sheetBg,
-          },
-        ]}
+        pointerEvents="box-none"
+        style={[StyleSheet.absoluteFill, styles.sheet]}
       >
         <Animated.View
           pointerEvents={expanded ? 'none' : 'auto'}
-          style={[styles.miniLayer, { opacity: miniOpacity }]}
+          {...panResponder.panHandlers}
+          style={[
+            styles.miniLayer,
+            {
+              bottom: miniBottom,
+              height: MINI_HEIGHT,
+              opacity: miniOpacity,
+              transform: [{ translateY: miniTranslateY }],
+            },
+          ]}
         >
           <View pointerEvents="none" style={styles.miniProgressWrap}>
             <WavyProgressBar progress={progressRatio} playing={playing} />
@@ -897,13 +880,15 @@ function PlayerSheet({
 
         <Animated.View
           pointerEvents={expanded ? 'auto' : 'none'}
+          {...panResponder.panHandlers}
           style={[
+            StyleSheet.absoluteFill,
             styles.fullLayer,
             {
               opacity: fullOpacity,
               paddingTop: insets.top + 10,
               paddingBottom: Math.max(insets.bottom, 16) + 8,
-              transform: [{ scale: fullScale }],
+              transform: [{ translateY: fullTranslateY }, { scale: fullScale }],
             },
           ]}
         >
@@ -1386,13 +1371,17 @@ function PlayerSheet({
 
 const styles = StyleSheet.create({
   sheet: {
-    position: 'absolute',
-    overflow: 'hidden',
     zIndex: 40,
     elevation: 28,
   },
   miniLayer: {
-    ...StyleSheet.absoluteFill,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    overflow: 'hidden',
+    borderRadius: 18,
+    backgroundColor: '#101114',
+    elevation: 12,
   },
   miniProgressWrap: {
     position: 'absolute',
