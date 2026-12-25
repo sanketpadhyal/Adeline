@@ -270,22 +270,6 @@ export const QueueModal = memo(function QueueModal({
           );
         })}
       </ScrollView>
-      <View style={styles.queueFloatingRow}>
-        <View style={styles.queueFloatingGroup}>
-          <Pressable onPress={() => { onClose(); onOpenSleep(); }} style={styles.queueFloatBtn}>
-            <MaterialIcons name="bedtime" size={20} color={sleepActive ? '#FFFFFF' : '#B4B4BE'} />
-          </Pressable>
-          <Pressable onPress={onToggleShuffle} style={styles.queueFloatBtn}>
-            <MaterialIcons name="shuffle" size={20} color={shuffle ? '#FFFFFF' : '#B4B4BE'} />
-          </Pressable>
-          <Pressable onPress={onToggleRepeat} style={styles.queueFloatBtn}>
-            <MaterialIcons name={repeat ? 'repeat-one' : 'repeat'} size={20} color={repeat ? '#FFFFFF' : '#B4B4BE'} />
-          </Pressable>
-        </View>
-        <Pressable onPress={onClose} style={styles.queueCloseBtn}>
-          <Ionicons name="chevron-down" size={22} color="#141418" />
-        </Pressable>
-      </View>
     </UniversalPanel>
   );
 });
