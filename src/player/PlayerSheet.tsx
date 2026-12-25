@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
 import { memo, useEffect, useRef, useState } from 'react';
@@ -70,6 +71,7 @@ function PlayerSheet({
   const [expanded, setExpanded] = useState(false);
   const [buffering, setBuffering] = useState(true);
   const [liked, setLiked] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [fallbackDuration, setFallbackDuration] = useState(0);
@@ -116,6 +118,7 @@ function PlayerSheet({
   useEffect(() => {
     const reqId = ++requestIdRef.current;
     setLiked(false);
+    setDownloaded(false);
     setFallbackDuration(0);
     if (prevTrackIdRef.current !== track.id) {
       prevTrackIdRef.current = track.id;
@@ -517,6 +520,23 @@ function PlayerSheet({
             <Ionicons name="chevron-down" size={22} color="#FFFFFF" />
           </Pressable>
 
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={downloaded ? 'Downloaded' : 'Download song'}
+            onPress={() => setDownloaded(prev => !prev)}
+            android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+            style={[styles.downloadPill, downloaded && styles.downloadPillActive]}
+          >
+            <MaterialIcons
+              name={downloaded ? 'download-done' : 'download'}
+              size={18}
+              color={downloaded ? '#0A0A0A' : '#FFFFFF'}
+            />
+            <Text style={[styles.downloadLabel, downloaded && styles.downloadLabelActive]}>
+              {downloaded ? 'Downloaded' : 'Download'}
+            </Text>
+          </Pressable>
+
           <View style={styles.titleActions}>
             <Pressable
               accessibilityRole="button"
@@ -739,6 +759,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+  },
+  downloadPill: {
+    height: 40,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    overflow: 'hidden',
+  },
+  downloadPillActive: {
+    backgroundColor: '#FFFFFF',
+  },
+  downloadLabel: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: -0.1,
+  },
+  downloadLabelActive: {
+    color: '#0A0A0A',
   },
   artContainer: {
     flex: 1,
