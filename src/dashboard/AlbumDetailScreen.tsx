@@ -7,6 +7,7 @@ import {
   Animated,
   Easing,
   Linking,
+  PanResponder,
   Pressable,
   ScrollView,
   Share,
@@ -234,7 +235,43 @@ export default function AlbumDetailScreen({
   const [startingTrack, setStartingTrack] = useState(false);
   const didAutoplayRef = useRef<string | null>(null);
   const slideAnim = useRef(new Animated.Value(0)).current;
+  const dragY = useRef(new Animated.Value(0)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
+  const headerPan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx),
+        onPanResponderMove: (_, g) => {
+          if (g.dy > 0) dragY.setValue(g.dy);
+        },
+        onPanResponderRelease: (_, g) => {
+          if (g.dy > 110 || g.vy > 0.85) {
+            onClose();
+            Animated.timing(dragY, {
+              toValue: 0,
+              duration: 220,
+              useNativeDriver: true,
+            }).start();
+          } else {
+            Animated.spring(dragY, {
+              toValue: 0,
+              damping: 20,
+              stiffness: 260,
+              useNativeDriver: true,
+            }).start();
+          }
+        },
+        onPanResponderTerminate: () => {
+          Animated.spring(dragY, {
+            toValue: 0,
+            damping: 20,
+            stiffness: 260,
+            useNativeDriver: true,
+          }).start();
+        },
+      }),
+    [dragY, onClose],
+  );
   const cdSpin = useRef(new Animated.Value(0)).current;
   const isAlbumPlaying = useMemo(
     () => Boolean(isPlaying && activeTrackId && tracks.some(t => String(t.id) === activeTrackId)),
@@ -382,10 +419,13 @@ export default function AlbumDetailScreen({
         {
           transform: [
             {
-              translateY: slideAnim.interpolate({
-                inputRange: [0, 1],
-                outputRange: [height, 0],
-              }),
+              translateY: Animated.add(
+                slideAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [height, 0],
+                }),
+                dragY,
+              ),
             },
           ],
         },
@@ -404,10 +444,10 @@ export default function AlbumDetailScreen({
             style={StyleSheet.absoluteFill}
           />
           <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-            <View style={styles.headerWrap}>
+            <View {...headerPan.panHandlers} style={styles.headerWrap}>
               <View style={styles.header}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Back to music" onPress={onClose} hitSlop={12} style={styles.headerButton}>
-                  <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+                <Pressable accessibilityRole="button" accessibilityLabel="Close album" onPress={onClose} hitSlop={12} style={styles.headerButton}>
+                  <Ionicons name="chevron-down" size={26} color="#FFFFFF" />
                 </Pressable>
                 <Animated.View
                   style={[
