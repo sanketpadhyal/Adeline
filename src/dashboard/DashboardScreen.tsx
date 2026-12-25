@@ -460,7 +460,7 @@ export default function DashboardScreen({
           accessibilityRole="button"
           accessibilityLabel="Check for app updates"
           onPress={() => setPanel('updateUnavailable')}
-          android_ripple={{ color: 'rgba(10, 10, 10, 0.16)', borderless: false, foreground: true }}
+          android_ripple={{ color: 'rgba(255, 255, 255, 0.16)', borderless: false, foreground: true }}
           style={({ pressed }) => [
             styles.updatePill,
             compact && styles.compactUpdatePill,
@@ -470,7 +470,7 @@ export default function DashboardScreen({
           <Image
             source={require('../../assets/update-icon.png')}
             contentFit="contain"
-            tintColor="#0A0A0A"
+            tintColor="#F2F2F2"
             style={compact ? styles.compactUpdateIcon : styles.updateIcon}
           />
           <Text style={[styles.updateLabel, compact && styles.compactUpdateLabel]}>Update</Text>
@@ -995,10 +995,10 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, gap: 4 },
   compactHeaderActions: { gap: 2 },
   updateButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  updatePill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 12, borderRadius: 11, backgroundColor: '#FFFFFF', overflow: 'hidden' },
+  updatePill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 12, borderRadius: 11, backgroundColor: '#1C1C1C', overflow: 'hidden' },
   updatePillPressed: { borderRadius: 8, opacity: 0.9 },
   compactUpdatePill: { height: 28, paddingHorizontal: 10, borderRadius: 10, gap: 4 },
-  updateLabel: { color: '#0A0A0A', fontSize: 12, fontWeight: '700' },
+  updateLabel: { color: '#F2F2F2', fontSize: 12, fontWeight: '700' },
   compactUpdateLabel: { fontSize: 11 },
   compactActionButton: { width: 32, height: 32, borderRadius: 16 },
   historyIcon: { width: 24, height: 24 },
