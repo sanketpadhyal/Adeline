@@ -345,6 +345,15 @@ function SoundtrackCard({
             style={StyleSheet.absoluteFill}
           />
 
+          <View pointerEvents="none" style={{ position: 'absolute', top: 18, left: 20 }}>
+            <Image
+              source={require('../../assets/adeline-wave-dark.svg')}
+              tintColor="#FFFFFF"
+              contentFit="contain"
+              style={{ width: compact ? 26 : 30, height: compact ? 26 : 30 }}
+            />
+          </View>
+
           <View style={styles.content}>
             <Text numberOfLines={1} style={[styles.title, compact && styles.compactTitle]}>
               My <Text style={styles.titleBold}>Soundtrack</Text>
