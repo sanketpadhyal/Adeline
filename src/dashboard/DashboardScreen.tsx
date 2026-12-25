@@ -1,7 +1,7 @@
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
@@ -63,6 +63,7 @@ export default function DashboardScreen({
   const [refreshKey, setRefreshKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const soundtrackProgress = useRef(new Animated.Value(0)).current;
+  const moodProgress = useRef(new Animated.Value(1)).current;
   const headerProgress = useRef(new Animated.Value(0)).current;
   const searchProgress = useRef(new Animated.Value(0)).current;
   const navProgress = useRef(new Animated.Value(0)).current;
@@ -130,7 +131,42 @@ export default function DashboardScreen({
     [],
   );
 
-  const moodFeed = getMoodFeed(newbieFeed, selectedMood);
+  const handleMoodSelect = useCallback((mood: MoodId | null) => {
+    if (mood === selectedMood) return;
+    moodProgress.stopAnimation();
+    Animated.timing(moodProgress, {
+      toValue: 0,
+      duration: 70,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (!finished) return;
+      setSelectedMood(mood);
+      Animated.timing(moodProgress, {
+        toValue: 1,
+        duration: 170,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+    });
+  }, [moodProgress, selectedMood]);
+
+  const moodFeed = useMemo(
+    () => getMoodFeed(newbieFeed, selectedMood),
+    [newbieFeed, selectedMood],
+  );
+
+  const moodContentStyle = {
+    opacity: moodProgress,
+    transform: [
+      {
+        translateY: moodProgress.interpolate({
+          inputRange: [0, 1],
+          outputRange: [5, 0],
+        }),
+      },
+    ],
+  };
 
   const pinnedTranslateY = scrollY.interpolate({
     inputRange: [0, headerHeight],
@@ -327,80 +363,79 @@ export default function DashboardScreen({
                   <View style={{ height: headerHeight }}>{headerNode}</View>
                   <View style={{ height: chipsHeight }} />
                   <Animated.View style={searchAnimStyle}>
-                    {selectedMood === 'newbie' && (
-                      <>
-                        <SoundtrackCard
-                          compact={compact}
-                          progress={soundtrackProgress}
-                          refreshKey={refreshKey}
-                          onSlidesLoaded={setSoundtrackArtUrls}
-                        />
-                        <TrendingSongs
-                          compact={compact}
-                          refreshKey={refreshKey}
-                          onSelectSong={handleSelectSong}
-                        />
-                      </>
-                    )}
-                    {moodFeed && (
-                      <SongCarouselSection
-                        key={selectedMood}
-                        title={moodFeed.title}
-                        songs={moodFeed.songs}
-                        compact={compact}
-                        onSelectSong={handleSelectSong}
-                      />
-                    )}
-                    <PopularAlbums compact={compact} refreshKey={refreshKey} />
-                    {newbieFeed ? (
-                      <>
-                        <SongCarouselSection
-                          title="Quick picks"
-                          songs={newbieFeed.quickPicks}
-                          compact={compact}
-                          onSelectSong={handleSelectSong}
-                        />
-                        <ArtistCarouselSection
-                          title="Featured artists"
-                          artists={newbieFeed.topArtists}
-                          compact={compact}
-                        />
-                        <SongCarouselSection
-                          title="Global top hits"
-                          songs={newbieFeed.globalHits}
-                          compact={compact}
-                          onSelectSong={handleSelectSong}
-                        />
-                        <AlbumCarouselSection
-                          title="Late night"
-                          boldSuffix="chill"
-                          albums={newbieFeed.lateNight}
-                          compact={compact}
-                        />
-                        <SongCarouselSection
-                          title="Energy & party"
-                          songs={newbieFeed.energyBoost}
-                          compact={compact}
-                          onSelectSong={handleSelectSong}
-                        />
-                        <AlbumCarouselSection
-                          title="Fresh"
-                          boldSuffix="releases"
-                          albums={newbieFeed.freshAlbums}
-                          compact={compact}
-                        />
-                        <SongCarouselSection
-                          title="All-time favorites"
-                          songs={newbieFeed.classics}
-                          compact={compact}
-                          onSelectSong={handleSelectSong}
-                        />
-                      </>
-                    ) : (
-                      <View style={styles.feedLoader}>
-                        <M3LoadingIndicator size={42} color="#FFFFFF" />
-                      </View>
-                    )}
+                    <Animated.View style={moodContentStyle}>
+                      {newbieFeed ? (
+                        selectedMood === 'newbie' ? (
+                          <>
+                            <SoundtrackCard
+                              compact={compact}
+                              progress={soundtrackProgress}
+                              refreshKey={refreshKey}
+                              onSlidesLoaded={setSoundtrackArtUrls}
+                            />
+                            <TrendingSongs
+                              compact={compact}
+                              refreshKey={refreshKey}
+                              onSelectSong={handleSelectSong}
+                            />
+                            <PopularAlbums compact={compact} refreshKey={refreshKey} />
+                            <SongCarouselSection
+                              title="Quick picks"
+                              songs={newbieFeed.quickPicks}
+                              compact={compact}
+                              onSelectSong={handleSelectSong}
+                            />
+                            <ArtistCarouselSection
+                              title="Featured artists"
+                              artists={newbieFeed.topArtists}
+                              compact={compact}
+                            />
+                            <SongCarouselSection
+                              title="Global top hits"
+                              songs={newbieFeed.globalHits}
+                              compact={compact}
+                              onSelectSong={handleSelectSong}
+                            />
+                            <AlbumCarouselSection
+                              title="Late night"
+                              boldSuffix="chill"
+                              albums={newbieFeed.lateNight}
+                              compact={compact}
+                            />
+                            <SongCarouselSection
+                              title="Energy & party"
+                              songs={newbieFeed.energyBoost}
+                              compact={compact}
+                              onSelectSong={handleSelectSong}
+                            />
+                            <AlbumCarouselSection
+                              title="Fresh"
+                              boldSuffix="releases"
+                              albums={newbieFeed.freshAlbums}
+                              compact={compact}
+                            />
+                            <SongCarouselSection
+                              title="All-time favorites"
+                              songs={newbieFeed.classics}
+                              compact={compact}
+                              onSelectSong={handleSelectSong}
+                            />
+                          </>
+                        ) : moodFeed ? (
+                          <SongCarouselSection
+                            key={selectedMood}
+                            title={moodFeed.title}
+                            songs={moodFeed.songs}
+                            compact={compact}
+                            onSelectSong={handleSelectSong}
+                          />
+                        ) : null
+                      ) : (
+                        <View style={styles.feedLoader}>
+                          <M3LoadingIndicator size={42} color="#FFFFFF" />
+                        </View>
+                      )}
+                    </Animated.View>
                   </Animated.View>
                 </Animated.ScrollView>
               </View>
@@ -479,7 +514,7 @@ export default function DashboardScreen({
                 compact={compact}
                 isNewbie={isNewbie}
                 selected={selectedMood}
-                onSelect={setSelectedMood}
+                onSelect={handleMoodSelect}
               />
             </Animated.View>
           </Animated.View>
