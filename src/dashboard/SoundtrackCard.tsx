@@ -6,6 +6,7 @@ import {
   Animated,
   Easing,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -257,152 +258,70 @@ function SoundtrackCard({
 
   return (
     <View style={[styles.wrap, compact && styles.compactWrap]}>
-      <View style={[styles.stackOuter, compact && styles.compactStackOuter]}>
-        <View
-          pointerEvents="none"
-          style={[styles.backCard, styles.backCardFar, compact && styles.compactBackCardFar]}
-        >
-          {slides.map((slide, idx) => (
-            <Animated.View
-              key={`far-${slide.id}`}
-              style={[StyleSheet.absoluteFill, { opacity: slotOpacity(progress, idx, 2, total) }]}
-            >
-              <Image
-                source={{ uri: slide.artworkUrl.replace('400x400bb', '100x100bb') }}
-                contentFit="cover"
-                cachePolicy="memory-disk"
-                allowDownscaling
-                transition={0}
-                style={StyleSheet.absoluteFill}
-              />
-            </Animated.View>
-          ))}
-          <View style={styles.backScrimFar} />
-        </View>
-
-        <View
-          pointerEvents="none"
-          style={[styles.backCard, styles.backCardMid, compact && styles.compactBackCardMid]}
-        >
-          {slides.map((slide, idx) => (
-            <Animated.View
-              key={`mid-${slide.id}`}
-              style={[StyleSheet.absoluteFill, { opacity: slotOpacity(progress, idx, 1, total) }]}
-            >
-              <Image
-                source={{ uri: slide.artworkUrl.replace('400x400bb', '100x100bb') }}
-                contentFit="cover"
-                cachePolicy="memory-disk"
-                allowDownscaling
-                transition={0}
-                style={StyleSheet.absoluteFill}
-              />
-            </Animated.View>
-          ))}
-          <View style={styles.backScrimMid} />
-        </View>
-
-        <View style={[styles.card, compact && styles.compactCard]}>
-          <View style={styles.artWrap} pointerEvents="none">
-            {slides.map((slide, idx) => (
-              <Animated.View
-                key={`front-${slide.id}`}
-                style={[
-                  StyleSheet.absoluteFill,
-                  {
-                    opacity: slideOpacity(progress, idx, total),
-                    transform: [{ scale: slideScale(progress, idx, total) }],
-                  },
-                ]}
-              >
-                <Image
-                  source={{ uri: slide.artworkUrl }}
-                  contentFit="contain"
-                  contentPosition="right"
-                  cachePolicy="memory-disk"
-                  allowDownscaling
-                  transition={0}
-                  style={styles.artwork}
-                />
-              </Animated.View>
-            ))}
-          </View>
-
-          <LinearGradient
-            pointerEvents="none"
-            colors={['#141416', '#141416', 'rgba(20, 20, 22, 0.85)', 'rgba(20, 20, 22, 0.16)', 'rgba(20, 20, 22, 0)']}
-            locations={[0, 0.36, 0.52, 0.72, 1]}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 1, y: 0.5 }}
-            style={StyleSheet.absoluteFill}
-          />
-
-          <LinearGradient
-            pointerEvents="none"
-            colors={['rgba(20, 20, 22, 0)', 'rgba(20, 20, 22, 0.42)']}
-            start={{ x: 0.5, y: 0.58 }}
-            end={{ x: 0.5, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-
-          <View style={styles.content}>
-            <Text numberOfLines={1} style={[styles.title, compact && styles.compactTitle]}>
-              My <Text style={styles.titleBold}>Soundtrack</Text>
-            </Text>
-            <View style={styles.subtitleSlot}>
-              {total === 0 ? (
-                <Text numberOfLines={2} style={[styles.subtitle, compact && styles.compactSubtitle]}>
-                  Picked fresh for you
-                </Text>
-              ) : (
-                slides.map((slide, idx) => (
-                  <Animated.Text
-                    key={`text-${slide.id}`}
-                    numberOfLines={2}
-                    style={[
-                      styles.subtitle,
-                      styles.subtitleOverlay,
-                      compact && styles.compactSubtitle,
-                      {
-                        opacity: slideOpacity(progress, idx, total),
-                        transform: [{ translateY: slideTextY(progress, idx, total) }],
-                      },
-                    ]}
-                  >
-                    {'Starting with '}
-                    <Text style={styles.artistNames}>{slide.artists}</Text>
-                  </Animated.Text>
-                ))
-              )}
-            </View>
-          </View>
-
-          <View
-            style={[
-              styles.playWrap,
-              compact && styles.compactPlayWrap,
-            ]}
-          >
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        decelerationRate="fast"
+        contentContainerStyle={{ paddingRight: 4, gap: 10 }}
+      >
+        {slides.map((slide, idx) => {
+          const isHero = idx === 0;
+          return (
             <Pressable
+              key={slide.id}
               accessibilityRole="button"
-              accessibilityLabel="Play My Soundtrack"
-              onPress={() => {
-                const slide = slides[currentStep.current];
-                if (slide) onPress?.(slide.album);
+              accessibilityLabel={`Play ${slide.album.title}`}
+              onPress={() => onPress?.(slide.album)}
+              style={{
+                width: isHero ? (compact ? 250 : 272) : (compact ? 116 : 128),
+                height: compact ? 156 : 172,
+                borderRadius: isHero ? 26 : 22,
+                overflow: 'hidden',
+                backgroundColor: '#18181B',
               }}
-              android_ripple={{ color: 'rgba(13, 13, 15, 0.18)', borderless: false, foreground: true }}
-              style={[styles.playButton, compact && styles.compactPlayButton]}
             >
-              <Ionicons
-                name="play"
-                size={compact ? 22 : 25}
-                color="#0D0D0F"
-                style={styles.playGlyph}
+              <Image
+                source={{ uri: slide.artworkUrl }}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                transition={180}
+                style={StyleSheet.absoluteFill}
               />
+              <LinearGradient
+                pointerEvents="none"
+                colors={
+                  isHero
+                    ? ['rgba(0,0,0,0.06)', 'rgba(0,0,0,0.45)', 'rgba(0,0,0,0.88)']
+                    : ['rgba(0,0,0,0.04)', 'rgba(0,0,0,0.78)']
+                }
+                locations={isHero ? [0, 0.45, 1] : [0.25, 1]}
+                style={StyleSheet.absoluteFill}
+              />
+              {isHero ? (
+                <View style={{ flex: 1, justifyContent: 'flex-end', padding: 14, flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+                  <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                    <Text numberOfLines={1} style={[styles.title, compact && styles.compactTitle, { fontSize: compact ? 19 : 21 }]}>
+                      My <Text style={styles.titleBold}>Soundtrack</Text>
+                    </Text>
+                    <Text numberOfLines={1} style={[styles.subtitle, compact && styles.compactSubtitle]}>
+                      {slide.artists}
+                    </Text>
+                  </View>
+                  <View style={[styles.playButton, compact && styles.compactPlayButton, { width: 42, height: 42, borderRadius: 21 }]}>
+                    <Ionicons name="play" size={20} color="#0D0D0F" style={styles.playGlyph} />
+                  </View>
+                </View>
+              ) : (
+                <View style={{ flex: 1, justifyContent: 'flex-end', padding: 10 }}>
+                  <Text numberOfLines={2} style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700', lineHeight: 16 }}>
+                    {slide.album.title}
+                  </Text>
+                </View>
+              )}
             </Pressable>
-          </View>
-        </View>
-      </View>
+          );
+        })}
+      </ScrollView>
     </View>
   );
 }
