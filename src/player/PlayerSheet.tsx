@@ -3,7 +3,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { memo, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, memo, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -76,6 +76,11 @@ function PlayerSheet({
   const likeScale = useRef(new Animated.Value(1)).current;
   const likeAnim = useRef(new Animated.Value(0)).current;
   const downloadAnim = useRef(new Animated.Value(0)).current;
+  const lyricsBtnAnim = useRef(new Animated.Value(0)).current;
+  const lyricsModeAnim = useRef(new Animated.Value(0)).current;
+  const inlineLyricsScrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
+  const lyricLineYRef = useRef<Record<number, number>>({});
+  const lastScrolledLyricRef = useRef(-1);
   const isExpandedRef = useRef(false);
   const gestureTickedRef = useRef(false);
   const [expanded, setExpanded] = useState(false);
@@ -153,6 +158,21 @@ function PlayerSheet({
   }, [downloaded, downloadAnim]);
 
   useEffect(() => {
+    Animated.timing(lyricsBtnAnim, {
+      toValue: lyricsInline ? 1 : 0,
+      duration: 180,
+      easing: Easing.bezier(0.2, 0, 0, 1),
+      useNativeDriver: false,
+    }).start();
+    Animated.timing(lyricsModeAnim, {
+      toValue: lyricsInline ? 1 : 0,
+      duration: 320,
+      easing: M3_EASE,
+      useNativeDriver: true,
+    }).start();
+  }, [lyricsInline, lyricsBtnAnim, lyricsModeAnim]);
+
+  useEffect(() => {
     let active = true;
     getArtworkPalette(toHdArtworkUrl(track.artworkUrl))
       .then(p => {
@@ -190,6 +210,8 @@ function PlayerSheet({
     setLyrics(null);
     setLyricsLoading(true);
     setLyricsInline(false);
+    lyricLineYRef.current = {};
+    lastScrolledLyricRef.current = -1;
     setFallbackDuration(0);
     if (prevTrackIdRef.current !== track.id) {
       prevTrackIdRef.current = track.id;
@@ -616,6 +638,57 @@ function PlayerSheet({
   const progressRatio = duration > 0 ? Math.min(1, Math.max(0, elapsed / duration)) : 0;
   const isBusy = buffering || status.isBuffering;
 
+  let activeLyricIdx = 0;
+  if (lyrics && lyrics.lines.length > 0) {
+    if (lyrics.timed.length > 0) {
+      const ms = elapsed * 1000;
+      for (let j = 0; j < lyrics.timed.length; j++) {
+        if (lyrics.timed[j].timeMs <= ms) activeLyricIdx = j;
+        else break;
+      }
+    } else if (duration > 0) {
+      activeLyricIdx = Math.min(
+        lyrics.lines.length - 1,
+        Math.max(0, Math.floor((elapsed / duration) * lyrics.lines.length)),
+      );
+    }
+  }
+
+  useEffect(() => {
+    if (!lyricsInline || !lyrics?.lines.length) return;
+    if (lastScrolledLyricRef.current === activeLyricIdx) return;
+    const targetY = lyricLineYRef.current[activeLyricIdx];
+    if (targetY !== undefined) {
+      lastScrolledLyricRef.current = activeLyricIdx;
+      inlineLyricsScrollRef.current?.scrollTo({
+        y: Math.max(0, targetY - 96),
+        animated: true,
+      });
+    }
+  }, [activeLyricIdx, lyricsInline, lyrics]);
+
+  const thumbTargetScale = 44 / Math.max(artSize, 44);
+  const artShiftX = lyricsModeAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, -(artSize / 2 - 22)],
+  });
+  const artShiftY = lyricsModeAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, artSize * 0.54 + 28],
+  });
+  const artScale = lyricsModeAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, thumbTargetScale],
+  });
+  const artOpacity = lyricsModeAnim.interpolate({
+    inputRange: [0, 0.78, 1],
+    outputRange: [1, 0.85, 0],
+  });
+  const lyricsShiftY = lyricsModeAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [18, 0],
+  });
+
   return (
     <Animated.View
       pointerEvents="box-none"
@@ -807,35 +880,44 @@ function PlayerSheet({
           </View>
         </View>
 
-        {lyricsInline ? (
-          <View style={styles.inlineLyricsWrap}>
+        <View style={styles.artStage}>
+          <Animated.View
+            pointerEvents={lyricsInline ? 'auto' : 'none'}
+            style={[
+              styles.inlineLyricsWrap,
+              {
+                opacity: lyricsModeAnim,
+                transform: [{ translateY: lyricsShiftY }],
+              },
+            ]}
+          >
             {lyricsLoading && !lyrics ? (
               <View style={styles.inlineLyricsCenter}>
-                <M3LoadingIndicator size={34} color="#A1A1AA" />
+                <M3LoadingIndicator size={34} color={palette.accent} />
               </View>
             ) : lyrics && lyrics.lines.length > 0 ? (
               <ScrollView
+                ref={inlineLyricsScrollRef}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.inlineLyricsContent}
               >
                 {lyrics.lines.map((line, i) => {
                   const timedItem = lyrics.timed[i];
-                  const ms = elapsed * 1000;
-                  let activeIdx = 0;
-                  if (lyrics.timed.length > 0) {
-                    for (let j = 0; j < lyrics.timed.length; j++) {
-                      if (lyrics.timed[j].timeMs <= ms) activeIdx = j;
-                      else break;
-                    }
-                  }
-                  const isActive = lyrics.timed.length > 0 ? i === activeIdx : i === 0;
+                  const isActive = i === activeLyricIdx;
                   return (
                     <Pressable
                       key={`${i}-${line.slice(0, 12)}`}
+                      onLayout={e => {
+                        lyricLineYRef.current[i] = e.nativeEvent.layout.y;
+                      }}
                       onPress={() => {
                         if (timedItem) {
                           lastPosRef.current = timedItem.timeMs / 1000;
                           player.seekTo(timedItem.timeMs / 1000).catch(() => undefined);
+                        } else if (duration > 0) {
+                          const est = (i / Math.max(1, lyrics.lines.length)) * duration;
+                          lastPosRef.current = est;
+                          player.seekTo(est).catch(() => undefined);
                         }
                       }}
                     >
@@ -851,9 +933,22 @@ function PlayerSheet({
                 <Text style={styles.inlineLyricsEmpty}>Lyrics not available</Text>
               </View>
             )}
-          </View>
-        ) : (
-          <View style={styles.artContainer}>
+          </Animated.View>
+
+          <Animated.View
+            pointerEvents={lyricsInline ? 'none' : 'auto'}
+            style={[
+              styles.artContainer,
+              {
+                opacity: artOpacity,
+                transform: [
+                  { translateX: artShiftX },
+                  { translateY: artShiftY },
+                  { scale: artScale },
+                ],
+              },
+            ]}
+          >
             <View style={[styles.fullArtWrap, { width: artSize, height: artSize }]}>
               <Image
                 source={{ uri: toHdArtworkUrl(track.artworkUrl) }}
@@ -863,12 +958,12 @@ function PlayerSheet({
                 style={styles.image}
               />
             </View>
-          </View>
-        )}
+          </Animated.View>
+        </View>
 
         <View style={styles.infoBlock}>
           {lyricsInline ? (
-            <View style={styles.inlineMetaRow}>
+            <Animated.View style={[styles.inlineMetaRow, { opacity: lyricsModeAnim }]}>
               <Image
                 source={{ uri: toHdArtworkUrl(track.artworkUrl) }}
                 contentFit="cover"
@@ -879,14 +974,20 @@ function PlayerSheet({
                 <Text numberOfLines={1} style={styles.inlineMetaArtist}>{track.artistName}</Text>
               </View>
               <View style={styles.inlineMetaActions}>
-                <Pressable onPress={() => setLyricsOpen(true)} style={styles.tonalPillLeft}>
+                <Pressable
+                  onPress={() => setLyricsOpen(true)}
+                  style={[styles.tonalPillLeft, { backgroundColor: palette.tonal }]}
+                >
                   <MaterialIcons name="fullscreen" size={20} color="#FFFFFF" />
                 </Pressable>
-                <Pressable onPress={() => setOptionsOpen(true)} style={styles.tonalPillRight}>
+                <Pressable
+                  onPress={() => setOptionsOpen(true)}
+                  style={[styles.tonalPillRight, { backgroundColor: palette.tonal }]}
+                >
                   <MaterialIcons name="more-horiz" size={20} color="#FFFFFF" />
                 </Pressable>
               </View>
-            </View>
+            </Animated.View>
           ) : (
             <View style={styles.titleRow}>
               <View style={styles.titleMeta}>
@@ -967,29 +1068,45 @@ function PlayerSheet({
 
           <View style={styles.bottomBar}>
             <View style={styles.bottomLeftRow}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Lyrics"
-                onPress={() => setLyricsInline(prev => !prev)}
-                android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+              <Animated.View
                 style={[
-                  styles.lyricsPill,
-                  { backgroundColor: lyricsInline ? palette.accent : palette.tonal },
+                  styles.lyricsPillAnim,
+                  {
+                    borderRadius: lyricsBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 14] }),
+                    backgroundColor: lyricsBtnAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [palette.tonal, palette.accent],
+                    }),
+                  },
                 ]}
               >
-                <MaterialIcons
-                  name="lyrics"
-                  size={18}
-                  color={lyricsInline ? palette.onAccent : '#E4E4E7'}
-                />
-                <Text style={[styles.lyricsPillLabel, lyricsInline && { color: palette.onAccent }]}>
-                  Lyrics
-                </Text>
-              </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Lyrics"
+                  onPress={() => {
+                    Vibration.vibrate(10);
+                    setLyricsInline(prev => !prev);
+                  }}
+                  android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+                  style={styles.lyricsPillInner}
+                >
+                  <MaterialIcons
+                    name="lyrics"
+                    size={18}
+                    color={lyricsInline ? palette.onAccent : '#E4E4E7'}
+                  />
+                  <Text style={[styles.lyricsPillLabel, lyricsInline && { color: palette.onAccent }]}>
+                    Lyrics
+                  </Text>
+                </Pressable>
+              </Animated.View>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Queue"
-                onPress={() => setQueueOpen(true)}
+                onPress={() => {
+                  Vibration.vibrate(10);
+                  setQueueOpen(true);
+                }}
                 android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
                 style={[
                   styles.lyricsPill,
@@ -1148,8 +1265,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  artContainer: {
+  artStage: {
     flex: 1,
+    position: 'relative',
+    justifyContent: 'center',
+  },
+  artContainer: {
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 16,
@@ -1327,6 +1449,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 7,
     overflow: 'hidden',
+  },
+  lyricsPillAnim: {
+    height: 40,
+    overflow: 'hidden',
+  },
+  lyricsPillInner: {
+    height: '100%',
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
   },
   lyricsPillActive: {
     backgroundColor: '#FFFFFF',
