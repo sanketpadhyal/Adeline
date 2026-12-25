@@ -1,4 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { getProfilePhoto, observeSession } from './src/auth/firebase/google';
 import { MD3DarkTheme, PaperProvider } from 'react-native-paper';
@@ -7,8 +8,9 @@ import DashboardScreen from './src/dashboard/DashboardScreen';
 import NotificationsSetup, { needsNotificationPermission } from './src/setup-pages/notifications';
 import BackgroundPlaySetup, { needsBackgroundPlayPermission } from './src/setup-pages/backgroundPlay';
 import AlertPanel from './src/panel/AlertPanel';
-import LaunchAnimation from './src/LaunchAnimation';
 import TopToastHost from './src/ui/TopToast';
+
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 const theme = {
   ...MD3DarkTheme,
@@ -28,6 +30,14 @@ export default function App() {
   const [syncFailed, setSyncFailed] = useState(false);
 
   useEffect(() => observeSession(setSignedIn, () => setSyncFailed(true)), []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void SplashScreen.hideAsync();
+      setLaunchDone(true);
+    }, 420);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (!signedIn) {
@@ -75,7 +85,6 @@ export default function App() {
       )}
       {signedIn && syncFailed && <AlertPanel name="profileSyncFailed" onClose={() => setSyncFailed(false)} />}
       <TopToastHost />
-      <LaunchAnimation onFinish={() => setLaunchDone(true)} />
       <StatusBar style={launchDone ? 'light' : 'dark'} />
     </PaperProvider>
   );

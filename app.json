@@ -39,7 +39,8 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#B8F22E",
-          "image": "./assets/splash-blank.png"
+          "image": "./assets/adeline-splash.png",
+          "imageWidth": 180
         }
       ],
       "expo-image",
