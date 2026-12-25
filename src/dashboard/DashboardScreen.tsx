@@ -230,6 +230,20 @@ export default function DashboardScreen({
     if (url) void Linking.openURL(url).catch(() => undefined);
   }, []);
 
+  const handleSelectArtist = useCallback(
+    (artist: { id: string; name: string; artworkUrl: string; externalUrl?: string }) => {
+      setActiveAlbum({
+        id: artist.id,
+        title: artist.name,
+        artistName: artist.name,
+        artworkUrl: artist.artworkUrl,
+        kindLabel: 'Album',
+        externalUrl: artist.externalUrl ?? '',
+      });
+    },
+    [],
+  );
+
   useEffect(() => {
     const feedReady = selectedMood === 'newbie' ? newbieFeed !== null : moodFeed !== null;
     if (!showMoodSkeleton || !moodRevealReady || !feedReady) return;
@@ -521,6 +535,7 @@ export default function DashboardScreen({
                               title="Featured artists"
                               artists={newbieFeed.topArtists}
                               compact={compact}
+                              onSelectArtist={handleSelectArtist}
                             />
                             <SongCarouselSection
                               title="Global top hits"
@@ -574,7 +589,7 @@ export default function DashboardScreen({
                               title="Artists for you"
                               artists={moodFeed.artists}
                               compact={compact}
-                              onSelectArtist={artist => openCatalogItem(artist.externalUrl)}
+                              onSelectArtist={handleSelectArtist}
                             />
                             <SongCarouselSection
                               title={`More ${activeMoodName?.toLowerCase()} music`}
