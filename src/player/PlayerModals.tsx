@@ -132,7 +132,7 @@ export const FullLyricsModal = memo(function FullLyricsModal({
               onPress={onShare}
               style={styles.circleBtn}
             >
-              <Ionicons name="share-social-outline" size={20} color="#FFFFFF" />
+              <Ionicons name="share-outline" size={20} color="#FFFFFF" />
             </Pressable>
           </View>
         </View>
@@ -182,7 +182,7 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
 
       <ScrollView showsVerticalScrollIndicator={false} style={styles.sheetScroll}>
         <Pressable style={styles.menuRow} onPress={() => { onClose(); onShare(); }}>
-          <Ionicons name="share-social-outline" size={22} color="#E4E4E7" />
+          <Ionicons name="share-outline" size={22} color="#E4E4E7" />
           <Text style={styles.menuLabel}>Share</Text>
         </Pressable>
 

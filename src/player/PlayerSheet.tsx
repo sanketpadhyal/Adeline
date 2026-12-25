@@ -937,7 +937,7 @@ function PlayerSheet({
                 android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
                 style={[styles.tonalPillLeft, { backgroundColor: palette.tonal }]}
               >
-                <Ionicons name="share-social-outline" size={19} color="#FFFFFF" />
+                <Ionicons name="share-outline" size={19} color="#FFFFFF" />
               </Pressable>
               <Animated.View
                 style={[
