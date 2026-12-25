@@ -66,6 +66,18 @@ export default function DashboardScreen({
   const [activeAlbum, setActiveAlbum] = useState<FeedAlbum | null>(null);
   const [playingAlbum, setPlayingAlbum] = useState<FeedAlbum | null>(null);
   const [isTrackPlaying, setIsTrackPlaying] = useState(false);
+  const tabChipsAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (activeTab !== 'home') return;
+    tabChipsAnim.setValue(0);
+    Animated.timing(tabChipsAnim, {
+      toValue: 1,
+      duration: 240,
+      easing: Easing.bezier(0.05, 0.7, 0.1, 1),
+      useNativeDriver: true,
+    }).start();
+  }, [activeTab, tabChipsAnim]);
   const [autoplayAlbumId, setAutoplayAlbumId] = useState<string | null>(null);
   const [activeTrack, setActiveTrack] = useState<TrackItem | null>(null);
 
@@ -665,12 +677,26 @@ export default function DashboardScreen({
             ]}
           >
             <Animated.View style={searchAnimStyle}>
-              <MoodChips
-                compact={compact}
-                isNewbie={isNewbie}
-                selected={selectedMood}
-                onSelect={handleMoodSelect}
-              />
+              <Animated.View
+                style={{
+                  opacity: tabChipsAnim,
+                  transform: [
+                    {
+                      translateY: tabChipsAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [18, 0],
+                      }),
+                    },
+                  ],
+                }}
+              >
+                <MoodChips
+                  compact={compact}
+                  isNewbie={isNewbie}
+                  selected={selectedMood}
+                  onSelect={handleMoodSelect}
+                />
+              </Animated.View>
             </Animated.View>
           </Animated.View>
         </>
