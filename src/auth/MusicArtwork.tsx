@@ -23,8 +23,8 @@ const positions = [
 ] as const;
 
 export default function MusicArtwork({ size, compact }: { size: number; compact: boolean }) {
-  const [covers, setCovers] = useState<Song[]>(() => getCached<Song[]>('auth-covers') ?? []);
-  const [loading, setLoading] = useState(() => !getCached<Song[]>('auth-covers'));
+  const [covers, setCovers] = useState<Song[]>(() => getCached<Song[]>('auth-covers-v2') ?? []);
+  const [loading, setLoading] = useState(() => !getCached<Song[]>('auth-covers-v2'));
   const [index, setIndex] = useState(0);
   const [slide] = useState(() => new Animated.Value(0));
 
@@ -35,7 +35,7 @@ export default function MusicArtwork({ size, compact }: { size: number; compact:
       request?.abort();
       const controller = new AbortController();
       request = controller;
-      if (!getCached<Song[]>('auth-covers')) setLoading(true);
+      if (!getCached<Song[]>('auth-covers-v2')) setLoading(true);
 
       const timeout = setTimeout(() => {
         controller.abort();
@@ -44,14 +44,38 @@ export default function MusicArtwork({ size, compact }: { size: number; compact:
 
       try {
         const country = await detectUserCountry(controller.signal);
+
+        let response = await fetch(chartUrlFor(country), { signal: controller.signal });
+        if (!response.ok && country !== fallbackCountry) {
+          response = await fetch(chartUrlFor(fallbackCountry), { signal: controller.signal });
+        }
+        if (response.ok) {
+          const data: { feed?: { results?: Song[] } } = await response.json();
+          const songs = (data.feed?.results ?? []).filter(
+            ({ name, artworkUrl100 }) => typeof name === 'string' && typeof artworkUrl100 === 'string',
+          );
+          if (songs.length > 0) {
+            const chart = songs.map((song) => ({
+              ...song,
+              artworkUrl100: song.artworkUrl100.replace('100x100bb', '320x320bb'),
+            }));
+            await Image.prefetch([...new Set(chart.map((song) => song.artworkUrl100))], 'memory-disk').catch(() => undefined);
+            if (!controller.signal.aborted) {
+              setCached('auth-covers-v2', chart);
+              setCovers(chart);
+            }
+            return;
+          }
+        }
+
         const explore = await fetchInnertubeBrowse('FEmusic_explore', controller.signal, country).catch(() => []);
-        const ytAlbums = explore.find(s => s.title.toLowerCase().includes('album'))?.albums ?? [];
         const ytSongs = explore.find(s => s.title.toLowerCase().includes('trending'))?.songs ?? [];
+        const ytAlbums = explore.find(s => s.title.toLowerCase().includes('album'))?.albums ?? [];
         const combined: Song[] = [];
         const seen = new Set<string>();
         for (const item of [
-          ...ytAlbums.map(a => ({ name: a.title, artworkUrl100: a.artworkUrl.replace(/=w\d+-h\d+[^&]*/, '=w360-h360-l90-rj') })),
           ...ytSongs.map(s => ({ name: s.name, artworkUrl100: s.artworkUrl.replace(/=w\d+-h\d+[^&]*/, '=w360-h360-l90-rj') })),
+          ...ytAlbums.map(a => ({ name: a.title, artworkUrl100: a.artworkUrl.replace(/=w\d+-h\d+[^&]*/, '=w360-h360-l90-rj') })),
         ]) {
           if (!item.artworkUrl100 || seen.has(item.artworkUrl100)) continue;
           seen.add(item.artworkUrl100);
@@ -62,32 +86,9 @@ export default function MusicArtwork({ size, compact }: { size: number; compact:
         if (combined.length > 0) {
           await Image.prefetch(combined.map(c => c.artworkUrl100), 'memory-disk').catch(() => undefined);
           if (!controller.signal.aborted) {
-            setCached('auth-covers', combined);
+            setCached('auth-covers-v2', combined);
             setCovers(combined);
           }
-          return;
-        }
-
-        let response = await fetch(chartUrlFor(country), { signal: controller.signal });
-        if (!response.ok && country !== fallbackCountry) {
-          response = await fetch(chartUrlFor(fallbackCountry), { signal: controller.signal });
-        }
-        if (!response.ok) return;
-
-        const data: { feed?: { results?: Song[] } } = await response.json();
-        const songs = (data.feed?.results ?? []).filter(
-          ({ name, artworkUrl100 }) => typeof name === 'string' && typeof artworkUrl100 === 'string',
-        );
-        if (songs.length === 0) return;
-
-        const chart = songs.map((song) => ({
-          ...song,
-          artworkUrl100: song.artworkUrl100.replace('100x100bb', '320x320bb'),
-        }));
-        await Image.prefetch([...new Set(chart.map((song) => song.artworkUrl100))], 'memory-disk');
-        if (!controller.signal.aborted) {
-          setCached('auth-covers', chart);
-          setCovers(chart);
         }
       } catch {
         return;
