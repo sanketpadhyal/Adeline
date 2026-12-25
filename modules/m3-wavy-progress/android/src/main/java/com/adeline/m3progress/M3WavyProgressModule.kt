@@ -46,10 +46,18 @@ class M3WavyProgressView(context: Context, appContext: AppContext) : ExpoView(co
   }
 
   init {
-    clipChildren = true
-    clipToPadding = true
-    indicator.clipToOutline = true
+    clipChildren = false
+    clipToPadding = false
+    indicator.clipToOutline = false
     addView(indicator)
+  }
+
+  override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+    val w = r - l
+    val h = b - t
+    val ih = indicator.measuredHeight.takeIf { it > 0 } ?: h
+    val top = ((h - ih) / 2).coerceAtLeast(0)
+    indicator.layout(0, top, w, top + ih)
   }
 
   fun setProgressValue(value: Double) {
