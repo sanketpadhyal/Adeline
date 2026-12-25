@@ -160,16 +160,14 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
   track: ExtraTrackItem;
   liked: boolean;
   downloaded: boolean;
-  sleepMinutes: number | null;
+  sleepMinutes?: number | null;
   onToggleLike: () => void;
   onToggleDownload: () => void;
   onShare: () => void;
   onOpenLyrics: () => void;
   onOpenQueue: () => void;
-  onSetSleepTimer: (minutes: number | null) => void;
+  onSetSleepTimer?: (minutes: number | null) => void;
 }) {
-  const [showSleepPicker, setShowSleepPicker] = useState(false);
-
   return (
     <UniversalPanel visible={visible} onClose={onClose}>
       <View style={styles.sheetTrackHeader}>
@@ -207,45 +205,6 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
           <Ionicons name="list" size={22} color="#E4E4E7" />
           <Text style={styles.menuLabel}>Go to Queue</Text>
         </Pressable>
-
-        <Pressable style={styles.menuRow} onPress={() => setShowSleepPicker(prev => !prev)}>
-          <Ionicons name="moon-outline" size={22} color={sleepMinutes ? '#B8F22E' : '#E4E4E7'} />
-          <Text style={styles.menuLabel}>
-            {sleepMinutes ? `Sleep timer (${sleepMinutes} min)` : 'Sleep timer'}
-          </Text>
-        </Pressable>
-
-        {showSleepPicker && (
-          <View style={styles.sleepChipsRow}>
-            {[15, 30, 45, 60].map(mins => (
-              <Pressable
-                key={mins}
-                onPress={() => {
-                  onSetSleepTimer(mins);
-                  setShowSleepPicker(false);
-                  onClose();
-                }}
-                style={[styles.sleepChip, sleepMinutes === mins && styles.sleepChipActive]}
-              >
-                <Text style={[styles.sleepChipText, sleepMinutes === mins && styles.sleepChipTextActive]}>
-                  {mins}m
-                </Text>
-              </Pressable>
-            ))}
-            {sleepMinutes !== null && (
-              <Pressable
-                onPress={() => {
-                  onSetSleepTimer(null);
-                  setShowSleepPicker(false);
-                  onClose();
-                }}
-                style={styles.sleepChip}
-              >
-                <Text style={styles.sleepChipText}>Off</Text>
-              </Pressable>
-            )}
-          </View>
-        )}
       </ScrollView>
     </UniversalPanel>
   );
