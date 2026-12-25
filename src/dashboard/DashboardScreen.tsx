@@ -709,6 +709,16 @@ export default function DashboardScreen({
           track={activeTrack}
           bottomInsetOffset={(compact ? 54 : 58) + Math.max(insets.bottom, 10)}
           onChangeTrack={setActiveTrack}
+          onOpenAlbum={() => {
+            setActiveAlbum({
+              id: activeTrack.id,
+              title: activeTrack.title,
+              artistName: activeTrack.artistName,
+              artworkUrl: activeTrack.artworkUrl,
+              kindLabel: 'Album',
+              externalUrl: '',
+            });
+          }}
         />
       )}
       {panel && <AlertPanel name={panel} onClose={() => setPanel(null)} />}

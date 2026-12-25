@@ -67,10 +67,12 @@ function PlayerSheet({
   track,
   bottomInsetOffset,
   onChangeTrack,
+  onOpenAlbum,
 }: {
   track: TrackItem;
   bottomInsetOffset: number;
   onChangeTrack: (next: TrackItem) => void;
+  onOpenAlbum?: () => void;
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -1267,6 +1269,22 @@ function PlayerSheet({
                     Queue
                   </Text>
                 </Pressable>
+                {onOpenAlbum && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Album"
+                    onPress={() => {
+                      Vibration.vibrate(10);
+                      closeSheet();
+                      onOpenAlbum();
+                    }}
+                    android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+                    style={[styles.lyricsPill, { backgroundColor: palette.tonal }]}
+                  >
+                    <MaterialIcons name="album" size={18} color="#E4E4E7" />
+                    <Text style={styles.lyricsPillLabel}>Album</Text>
+                  </Pressable>
+                )}
               </View>
               <Pressable
                 onPress={() => setOptionsOpen(true)}
