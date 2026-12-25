@@ -180,7 +180,7 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
           value={query}
           onChangeText={setQuery}
           placeholder="Search songs, artists, albums"
-          placeholderTextColor="#71717A"
+          placeholderTextColor="rgba(255,255,255,0.68)"
           selectionColor="#FFFFFF"
           returnKeyType="search"
           onSubmitEditing={() => setQuery(queryRef.current.trim())}
@@ -256,7 +256,7 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: 'transparent' },
-  searchBar: { height: 54, marginHorizontal: 18, marginTop: 10, marginBottom: 8, paddingHorizontal: 18, borderRadius: 27, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  searchBar: { height: 54, marginHorizontal: 18, marginTop: 10, marginBottom: 8, paddingHorizontal: 18, borderRadius: 27, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(0,0,0,0.28)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   input: { flex: 1, minWidth: 0, color: '#FFFFFF', fontSize: 16, paddingVertical: 0 },
   emptyContent: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 6, paddingBottom: 180 },
   emptyIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 17 },
@@ -275,11 +275,11 @@ const styles = StyleSheet.create({
   artistArt: { borderRadius: 27 },
   resultMeta: { flex: 1, minWidth: 0 },
   resultTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  resultSubtitle: { color: '#A1A1AA', fontSize: 13, marginTop: 3 },
+  resultSubtitle: { color: 'rgba(255,255,255,0.7)', fontSize: 13, marginTop: 3 },
   loading: { minHeight: 220, justifyContent: 'center', alignItems: 'center', gap: 13 },
-  loadingText: { color: '#A1A1AA', fontSize: 14 },
-  noResults: { color: '#A1A1AA', fontSize: 16, textAlign: 'center', paddingTop: 52 },
-  attribution: { color: '#71717A', fontSize: 11, textAlign: 'center', marginTop: 28 },
-  recentRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 52, paddingHorizontal: 12, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.06)', marginBottom: 6 },
-  recentText: { color: '#E4E4E7', flex: 1, fontSize: 15 },
+  loadingText: { color: 'rgba(255,255,255,0.72)', fontSize: 14 },
+  noResults: { color: 'rgba(255,255,255,0.72)', fontSize: 16, textAlign: 'center', paddingTop: 52 },
+  attribution: { color: 'rgba(255,255,255,0.48)', fontSize: 11, textAlign: 'center', marginTop: 28 },
+  recentRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 52, paddingHorizontal: 12, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.22)', marginBottom: 6 },
+  recentText: { color: '#FFFFFF', flex: 1, fontSize: 15 },
 });
