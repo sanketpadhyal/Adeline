@@ -26,6 +26,22 @@ export type YTSearchSummary = {
   artists: YTSearchArtist[];
 };
 
+export type YTSearchSuggestions = {
+  queries: string[];
+  recommendedTracks: YTSearchTrack[];
+  recommendedAlbums: FeedAlbum[];
+  recommendedArtists: YTSearchArtist[];
+};
+
+export type YTSearchFilter = 'song' | 'video' | 'album' | 'artist';
+
+const SEARCH_FILTER_PARAMS: Record<YTSearchFilter, string> = {
+  song: 'EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D',
+  video: 'EgWKAQIQAWoKEAkQChAFEAMQBA%3D%3D',
+  album: 'EgWKAQIYAWoKEAkQChAFEAMQBA%3D%3D',
+  artist: 'EgWKAQIgAWoKEAkQChAFEAMQBA%3D%3D',
+};
+
 const WEB_REMIX_HEADERS = {
   'Content-Type': 'application/json',
   'User-Agent':
@@ -78,6 +94,7 @@ function parseResponsiveItem(item: Record<string, any>) {
 export async function searchYouTubeMusicSummary(
   query: string,
   signal?: AbortSignal,
+  filter?: YTSearchFilter,
 ): Promise<YTSearchSummary> {
   const empty: YTSearchSummary = {
     topArtist: null,
@@ -103,13 +120,15 @@ export async function searchYouTubeMusicSummary(
         },
       },
       query: trimmed,
+      ...(filter ? { params: SEARCH_FILTER_PARAMS[filter] } : {}),
     }),
   });
-  if (!res.ok) return empty;
+  if (!res.ok) throw new Error(`YouTube Music search failed with HTTP ${res.status}`);
 
   const json = await res.json();
   const sections: any[] =
-    json?.contents?.tabbedSearchResultsRenderer?.tabs?.[0]?.tabRenderer?.content?.sectionListRenderer?.contents ?? [];
+    json?.contents?.tabbedSearchResultsRenderer?.tabs?.[0]?.tabRenderer?.content?.sectionListRenderer?.contents ??
+    json?.contents?.sectionListRenderer?.contents ?? [];
 
   let topArtist: YTSearchArtist | null = null;
   const topTracks: YTSearchTrack[] = [];
@@ -246,4 +265,98 @@ export async function searchYouTubeMusicSummary(
     albums,
     artists,
   };
+}
+
+export async function getYouTubeMusicSearchSuggestions(
+  query: string,
+  signal?: AbortSignal,
+): Promise<YTSearchSuggestions> {
+  const empty: YTSearchSuggestions = {
+    queries: [],
+    recommendedTracks: [],
+    recommendedAlbums: [],
+    recommendedArtists: [],
+  };
+  const trimmed = query.trim();
+  if (!trimmed) return empty;
+
+  try {
+    const res = await fetch('https://music.youtube.com/youtubei/v1/music/get_search_suggestions?prettyPrint=false', {
+      method: 'POST',
+      signal,
+      headers: WEB_REMIX_HEADERS,
+      body: JSON.stringify({
+        context: {
+          client: {
+            clientName: 'WEB_REMIX',
+            clientVersion: '1.20250101.01.00',
+            hl: 'en',
+            gl: 'IN',
+          },
+        },
+        input: trimmed,
+      }),
+    });
+    if (!res.ok) return empty;
+    const json = await res.json();
+    const contents: any[] = json?.contents ?? [];
+    const queryRows: any[] = contents[0]?.searchSuggestionsSectionRenderer?.contents ?? [];
+    const queries = queryRows.flatMap(entry => {
+      const runs = entry?.searchSuggestionRenderer?.suggestion?.runs;
+      return Array.isArray(runs)
+        ? [runs.map((run: { text?: string }) => run?.text ?? '').join('').trim()].filter(Boolean)
+        : [];
+    }).slice(0, 5);
+
+    const itemRows: any[] = contents[1]?.searchSuggestionsSectionRenderer?.contents ?? [];
+    const recommendedTracks: YTSearchTrack[] = [];
+    const recommendedAlbums: FeedAlbum[] = [];
+    const recommendedArtists: YTSearchArtist[] = [];
+    const seen = new Set<string>();
+    for (const entry of itemRows) {
+      const renderer = entry?.musicResponsiveListItemRenderer;
+      if (!renderer) continue;
+      const item = parseResponsiveItem(renderer);
+      if (!item.title) continue;
+      if (item.pageType === 'MUSIC_PAGE_TYPE_ARTIST' || (item.browseId.startsWith('UC') && !item.videoId)) {
+        const id = item.browseId || `artist-${item.title}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        recommendedArtists.push({
+          id,
+          name: item.title,
+          subtitle: item.subtitle || 'Artist',
+          artworkUrl: item.artworkUrl,
+          externalUrl: item.browseId ? `https://music.youtube.com/channel/${item.browseId}` : '',
+        });
+      } else if (item.pageType === 'MUSIC_PAGE_TYPE_ALBUM' || (item.browseId.startsWith('MPREb_') && !item.videoId)) {
+        const id = item.browseId || `album-${item.title}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        recommendedAlbums.push({
+          id,
+          title: item.title,
+          artistName: item.artistName,
+          artworkUrl: item.artworkUrl,
+          kindLabel: /\bsingle\b/i.test(item.subtitle) ? 'Single' : 'Album',
+          externalUrl: item.browseId ? `https://music.youtube.com/browse/${item.browseId}` : '',
+        });
+      } else if (item.videoId && !seen.has(item.videoId)) {
+        seen.add(item.videoId);
+        recommendedTracks.push({
+          id: item.videoId,
+          videoId: item.videoId,
+          title: item.title,
+          artistName: item.artistName,
+          subtitle: item.subtitle,
+          artworkUrl: item.artworkUrl,
+          externalUrl: `https://music.youtube.com/watch?v=${item.videoId}`,
+        });
+      }
+    }
+    return { queries, recommendedTracks, recommendedAlbums, recommendedArtists };
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return empty;
+  }
 }
