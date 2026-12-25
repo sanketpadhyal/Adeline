@@ -472,6 +472,16 @@ export default function SearchScreen({
             headerNode ? { transform: [{ translateY: headerTranslateY }] } : null,
           ]}
         >
+          <Animated.View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { opacity: headerScrimOpacity }]}
+          >
+            <LinearGradient
+              colors={['#030303', '#030303', 'rgba(3,3,3,0.92)', 'rgba(3,3,3,0)']}
+              locations={[0, 0.55, 0.84, 1]}
+              style={StyleSheet.absoluteFill}
+            />
+          </Animated.View>
           {headerNode && <View style={styles.topHeaderSlot}>{headerNode}</View>}
           <View style={styles.searchBar}>
           {submitted && query.trim().length > 0 ? (
