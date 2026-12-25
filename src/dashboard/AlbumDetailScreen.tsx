@@ -123,7 +123,7 @@ export default function AlbumDetailScreen({
     slideAnim.setValue(0);
     Animated.timing(slideAnim, {
       toValue: 1,
-      duration: 360,
+      duration: 220,
       easing: Easing.bezier(0.05, 0.7, 0.1, 1),
       useNativeDriver: true,
     }).start();
@@ -173,16 +173,17 @@ export default function AlbumDetailScreen({
 
   return (
     <Animated.View
+      renderToHardwareTextureAndroid
       style={[
         StyleSheet.absoluteFill,
         styles.screen,
         {
-          opacity: slideAnim.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 1, 1] }),
+          opacity: slideAnim.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 1, 1] }),
           transform: [
             {
               translateY: slideAnim.interpolate({
                 inputRange: [0, 1],
-                outputRange: [Math.min(height * 0.45, 320), 0],
+                outputRange: [Math.min(height * 0.14, 110), 0],
               }),
             },
           ],
