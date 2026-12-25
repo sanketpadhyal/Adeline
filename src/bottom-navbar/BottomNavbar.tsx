@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurView, type BlurTargetView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentRef, memo, type RefObject, useEffect, useRef } from 'react';
+import { type ComponentRef, memo, type RefObject, useCallback, useEffect, useRef } from 'react';
 import {
   Animated,
   Easing,
@@ -10,6 +10,7 @@ import {
   StyleSheet,
   Text,
   useWindowDimensions,
+  Vibration,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,66 +34,67 @@ const TABS: TabConfig[] = [
 ];
 
 const SMOOTH_EASE = Easing.bezier(0.22, 1, 0.36, 1);
+const BASE_PILL_W = 100;
 
 const NavItem = memo(function NavItem({
   tab,
   active,
   compact,
   onPress,
+  onMeasure,
 }: {
   tab: TabConfig;
   active: boolean;
   compact: boolean;
   onPress: () => void;
+  onMeasure: (id: NavTab, x: number, width: number) => void;
 }) {
   const progress = useRef(new Animated.Value(active ? 1 : 0)).current;
+  const iconScale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     Animated.timing(progress, {
       toValue: active ? 1 : 0,
-      duration: 200,
+      duration: 220,
       easing: SMOOTH_EASE,
       useNativeDriver: true,
     }).start();
-  }, [active, progress]);
+    if (active) {
+      iconScale.setValue(0.82);
+      Animated.spring(iconScale, {
+        toValue: 1,
+        speed: 28,
+        bounciness: 10,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [active, progress, iconScale]);
 
   const iconSize = compact ? 24 : 26;
   const ionSize = compact ? 20 : 21;
 
-  const pillScale = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.86, 1],
-  });
-
   const labelOpacity = progress.interpolate({
-    inputRange: [0, 0.25, 1],
+    inputRange: [0, 0.3, 1],
     outputRange: [0, 0, 1],
   });
 
   const labelShiftX = progress.interpolate({
     inputRange: [0, 1],
-    outputRange: [-6, 0],
+    outputRange: [-8, 0],
   });
 
   return (
-    <View style={styles.item}>
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.activePillFill,
-          {
-            opacity: progress,
-            transform: [{ scale: pillScale }],
-          },
-        ]}
-      />
+    <View
+      onLayout={e => onMeasure(tab.id, e.nativeEvent.layout.x, e.nativeEvent.layout.width)}
+      style={styles.item}
+    >
       <Pressable
         accessibilityRole="tab"
         accessibilityState={{ selected: active }}
         accessibilityLabel={tab.label}
         onPress={onPress}
         android_ripple={{
-          color: active ? 'rgba(10, 10, 10, 0.14)' : 'rgba(255, 255, 255, 0.16)',
+          color: active ? 'rgba(10, 10, 10, 0.12)' : 'rgba(255, 255, 255, 0.14)',
           borderless: false,
           foreground: true,
         }}
@@ -104,7 +106,7 @@ const NavItem = memo(function NavItem({
             { paddingHorizontal: active ? (compact ? 13 : 16) : 10 },
           ]}
         >
-          <View>
+          <Animated.View style={{ transform: [{ scale: iconScale }] }}>
             {tab.id === 'home' ? (
               <Image
                 source={
@@ -134,7 +136,7 @@ const NavItem = memo(function NavItem({
                 color={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
               />
             )}
-          </View>
+          </Animated.View>
 
           {active && (
             <Animated.View
@@ -177,6 +179,63 @@ export default memo(function BottomNavbar({
   const { width } = useWindowDimensions();
   const compact = width < 360;
   const lastHomeTapRef = useRef(0);
+  const layoutsRef = useRef<Partial<Record<NavTab, { x: number; width: number }>>>({});
+  const pillCenterX = useRef(new Animated.Value(0)).current;
+  const pillScaleX = useRef(new Animated.Value(1)).current;
+  const pillOpacity = useRef(new Animated.Value(0)).current;
+  const pillReadyRef = useRef(false);
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+
+  const animatePillTo = useCallback(
+    (tabId: NavTab, immediate: boolean) => {
+      const box = layoutsRef.current[tabId];
+      if (!box || box.width <= 0) return;
+      const targetCenter = box.x + box.width / 2 - BASE_PILL_W / 2;
+      const targetScale = box.width / BASE_PILL_W;
+      if (immediate) {
+        pillCenterX.setValue(targetCenter);
+        pillScaleX.setValue(targetScale);
+        pillOpacity.setValue(1);
+        pillReadyRef.current = true;
+        return;
+      }
+      Animated.parallel([
+        Animated.spring(pillCenterX, {
+          toValue: targetCenter,
+          stiffness: 340,
+          damping: 26,
+          mass: 0.75,
+          useNativeDriver: true,
+        }),
+        Animated.spring(pillScaleX, {
+          toValue: targetScale,
+          stiffness: 340,
+          damping: 26,
+          mass: 0.75,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    },
+    [pillCenterX, pillScaleX, pillOpacity],
+  );
+
+  const handleMeasure = useCallback(
+    (id: NavTab, x: number, w: number) => {
+      layoutsRef.current[id] = { x, width: w };
+      if (id === activeTabRef.current) {
+        animatePillTo(id, !pillReadyRef.current);
+      }
+    },
+    [animatePillTo],
+  );
+
+  useEffect(() => {
+    if (pillReadyRef.current) {
+      animatePillTo(activeTab, false);
+    }
+  }, [activeTab, animatePillTo]);
+
   const bottomPadding = Math.max(insets.bottom, 10);
   const featherHeight = 84;
   const barHeight = (compact ? 54 : 58) + bottomPadding;
@@ -225,12 +284,24 @@ export default memo(function BottomNavbar({
         ]}
       >
         <View style={[styles.bar, compact && styles.compactBar]}>
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.slidingPill,
+              {
+                top: compact ? 2 : 4,
+                opacity: pillOpacity,
+                transform: [{ translateX: pillCenterX }, { scaleX: pillScaleX }],
+              },
+            ]}
+          />
           {TABS.map(tab => (
             <NavItem
               key={tab.id}
               tab={tab}
               active={tab.id === activeTab}
               compact={compact}
+              onMeasure={handleMeasure}
               onPress={() => {
                 if (tab.id === 'home' && activeTab === 'home') {
                   const now = Date.now();
@@ -242,7 +313,10 @@ export default memo(function BottomNavbar({
                   }
                   return;
                 }
-                if (tab.id !== activeTab) onSelect(tab.id);
+                if (tab.id !== activeTab) {
+                  Vibration.vibrate(8);
+                  onSelect(tab.id);
+                }
               }}
             />
           ))}
@@ -278,6 +352,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 4,
     paddingVertical: 4,
+    position: 'relative',
+  },
+  slidingPill: {
+    position: 'absolute',
+    left: 0,
+    width: BASE_PILL_W,
+    height: 44,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
   },
   compactBar: {
     paddingHorizontal: 2,
