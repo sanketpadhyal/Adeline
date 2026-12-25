@@ -815,6 +815,7 @@ function PlayerSheet({
       ]}
     >
       <Animated.View
+        renderToHardwareTextureAndroid
         {...panResponder.panHandlers}
         style={[
           styles.sheet,
