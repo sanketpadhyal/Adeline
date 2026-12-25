@@ -93,6 +93,7 @@ function PlayerSheet({
   const [fallbackDuration, setFallbackDuration] = useState(0);
   const [queue, setQueue] = useState<TrackItem[]>([track]);
   const [trackBarWidth, setTrackBarWidth] = useState(width - 44);
+  const [artStageHeight, setArtStageHeight] = useState(height * 0.45);
   const [scrubRatio, setScrubRatio] = useState<number | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [lyrics, setLyrics] = useState<LyricsData | null>(null);
@@ -688,19 +689,19 @@ function PlayerSheet({
   const thumbTargetScale = 44 / Math.max(artSize, 44);
   const artShiftX = lyricsModeAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, -(artSize / 2 - 22)],
+    outputRange: [0, -(width / 2 - 44)],
   });
   const artShiftY = lyricsModeAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, artSize * 0.54 + 28],
+    outputRange: [0, artStageHeight / 2 + 22],
   });
   const artScale = lyricsModeAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [1, thumbTargetScale],
   });
   const artOpacity = lyricsModeAnim.interpolate({
-    inputRange: [0, 0.78, 1],
-    outputRange: [1, 0.85, 0],
+    inputRange: [0, 0.85, 1],
+    outputRange: [1, 0.9, 0],
   });
   const lyricsShiftY = lyricsModeAnim.interpolate({
     inputRange: [0, 1],
@@ -898,7 +899,10 @@ function PlayerSheet({
           </View>
         </View>
 
-        <View style={styles.artStage}>
+        <View
+          style={styles.artStage}
+          onLayout={e => setArtStageHeight(e.nativeEvent.layout.height)}
+        >
           <Animated.View
             pointerEvents={lyricsInline ? 'auto' : 'none'}
             onLayout={e => {
