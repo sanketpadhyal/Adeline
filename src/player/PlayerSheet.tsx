@@ -3,7 +3,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentRef, memo, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   AppState,
@@ -82,6 +82,18 @@ function PlayerSheet({
   const downloadAnim = useRef(new Animated.Value(0)).current;
   const lyricsBtnAnim = useRef(new Animated.Value(0)).current;
   const lyricsModeAnim = useRef(new Animated.Value(0)).current;
+  const prevPressAnim = useRef(new Animated.Value(0)).current;
+  const playPressAnim = useRef(new Animated.Value(0)).current;
+  const nextPressAnim = useRef(new Animated.Value(0)).current;
+  const animateControlPress = useCallback((anim: Animated.Value, toValue: number) => {
+    Animated.spring(anim, {
+      toValue,
+      damping: 18,
+      stiffness: 260,
+      mass: 0.7,
+      useNativeDriver: false,
+    }).start();
+  }, []);
   const inlineLyricsScrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const lyricLineYRef = useRef<Record<number, number>>({});
   const lastScrolledLyricRef = useRef(-1);
@@ -1096,49 +1108,82 @@ function PlayerSheet({
             </View>
 
             <View style={styles.controlsRow}>
-              <IconButton
-                mode="contained-tonal"
-                accessibilityLabel="Previous"
-                onPress={() => skip(-1)}
-                icon={({ color }) => <Ionicons name="play-skip-back" size={24} color={color} />}
-                iconColor="#FFFFFF"
-                containerColor={palette.tonal}
-                rippleColor="rgba(255,255,255,0.18)"
-                size={24}
-                style={styles.skipBtn}
-              />
-
-              <Button
-                mode="contained"
-                accessibilityLabel={playing ? 'Pause' : 'Play'}
-                onPress={togglePlay}
-                icon={({ color }) =>
-                  isBusy ? (
-                    <M3LoadingIndicator size={24} color={color} />
-                  ) : (
-                    <Ionicons name={playing ? 'pause' : 'play'} size={24} color={color} />
-                  )
-                }
-                buttonColor={palette.accent}
-                textColor={palette.onAccent}
-                rippleColor="rgba(10,10,10,0.18)"
-                labelStyle={styles.heroPlayLabel}
-                style={styles.heroPlayBtn}
+              <Animated.View
+                style={[
+                  styles.skipBtn,
+                  {
+                    backgroundColor: palette.tonal,
+                    flexGrow: prevPressAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.42] }),
+                    borderRadius: prevPressAnim.interpolate({ inputRange: [0, 1], outputRange: [30, 18] }),
+                  },
+                ]}
               >
-                {isBusy ? 'Loading' : playing ? 'Pause' : 'Play'}
-              </Button>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Previous"
+                  onPress={() => skip(-1)}
+                  onPressIn={() => animateControlPress(prevPressAnim, 1)}
+                  onPressOut={() => animateControlPress(prevPressAnim, 0)}
+                  android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
+                  style={styles.controlBtnPress}
+                >
+                  <Ionicons name="play-skip-back" size={24} color="#FFFFFF" />
+                </Pressable>
+              </Animated.View>
 
-              <IconButton
-                mode="contained-tonal"
-                accessibilityLabel="Next"
-                onPress={() => skip(1)}
-                icon={({ color }) => <Ionicons name="play-skip-forward" size={24} color={color} />}
-                iconColor="#FFFFFF"
-                containerColor={palette.tonal}
-                rippleColor="rgba(255,255,255,0.18)"
-                size={24}
-                style={styles.skipBtn}
-              />
+              <Animated.View
+                style={[
+                  styles.heroPlayBtn,
+                  {
+                    backgroundColor: palette.accent,
+                    borderRadius: playPressAnim.interpolate({ inputRange: [0, 1], outputRange: [31, 20] }),
+                  },
+                ]}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={isBusy ? 'Loading' : playing ? 'Pause' : 'Play'}
+                  onPress={togglePlay}
+                  onPressIn={() => animateControlPress(playPressAnim, 1)}
+                  onPressOut={() => animateControlPress(playPressAnim, 0)}
+                  android_ripple={{ color: 'rgba(10,10,10,0.18)', borderless: false, foreground: true }}
+                  style={styles.heroPlayContent}
+                >
+                  {isBusy ? (
+                    <M3LoadingIndicator size={28} color={palette.onAccent} />
+                  ) : (
+                    <>
+                      <Ionicons name={playing ? 'pause' : 'play'} size={24} color={palette.onAccent} />
+                      <Text style={[styles.heroPlayLabel, { color: palette.onAccent }]}>
+                        {playing ? 'Pause' : 'Play'}
+                      </Text>
+                    </>
+                  )}
+                </Pressable>
+              </Animated.View>
+
+              <Animated.View
+                style={[
+                  styles.skipBtn,
+                  {
+                    backgroundColor: palette.tonal,
+                    flexGrow: nextPressAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.42] }),
+                    borderRadius: nextPressAnim.interpolate({ inputRange: [0, 1], outputRange: [30, 18] }),
+                  },
+                ]}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Next"
+                  onPress={() => skip(1)}
+                  onPressIn={() => animateControlPress(nextPressAnim, 1)}
+                  onPressOut={() => animateControlPress(nextPressAnim, 0)}
+                  android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false, foreground: true }}
+                  style={styles.controlBtnPress}
+                >
+                  <Ionicons name="play-skip-forward" size={24} color="#FFFFFF" />
+                </Pressable>
+              </Animated.View>
             </View>
 
             <View style={styles.bottomBar}>
@@ -1483,20 +1528,32 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: 10,
     marginTop: 4,
   },
   skipBtn: {
-    width: 60,
-    height: 60,
+    minWidth: 60,
+    height: 62,
     borderRadius: 30,
-    margin: 0,
+    overflow: 'hidden',
+  },
+  controlBtnPress: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   heroPlayBtn: {
     flex: 1,
     height: 62,
     borderRadius: 31,
     overflow: 'hidden',
+  },
+  heroPlayContent: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
   heroPlayLabel: {
     fontSize: 17,
