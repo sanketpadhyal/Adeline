@@ -713,10 +713,8 @@ function PlayerSheet({
             }}
             style={styles.progressTouch}
           >
-            <View style={styles.progressTrack}>
-              <View style={[styles.progressFill, { width: `${progressRatio * 100}%` }]} />
-            </View>
-            <View style={[styles.progressThumb, { left: `${progressRatio * 100}%` }]} />
+            <WavyProgressBar progress={progressRatio} playing={playing} />
+            <View pointerEvents="none" style={[styles.progressThumb, { left: `${progressRatio * 100}%` }]} />
           </Pressable>
 
           <View style={styles.timeRow}>
