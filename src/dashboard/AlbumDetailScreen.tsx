@@ -349,12 +349,14 @@ export default function AlbumDetailScreen({
                   <View pointerEvents="none" style={styles.cdRing} />
                   <View pointerEvents="none" style={styles.cdHole} />
                 </Animated.View>
+                <Text style={styles.albumEyebrow}>{active.kindLabel.toUpperCase()}</Text>
                 <Text numberOfLines={2} style={styles.title}>{active.title}</Text>
                 <Text numberOfLines={1} style={styles.artist}>{active.artistName}</Text>
-                <Text numberOfLines={1} style={styles.metadata}>
-                  {active.kindLabel}
-                  {tracks.length > 0 ? ` · ${tracks.length} songs · ${formatAlbumLength(totalDuration)}` : ''}
-                </Text>
+                {tracks.length > 0 && (
+                  <Text numberOfLines={1} style={styles.metadata}>
+                    {`${tracks.length} songs  •  ${formatAlbumLength(totalDuration)}`}
+                  </Text>
+                )}
               </View>
               <View style={styles.actionRow}>
                 <Pressable
@@ -440,7 +442,7 @@ const styles = StyleSheet.create({
   headerButton: { width: 42, height: 42, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 15, 15, 0.34)' },
   headerLabel: { color: 'rgba(255,255,255,0.78)', fontSize: 12, fontWeight: '800', letterSpacing: 1.8 },
   content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 210 },
-  radioHero: { paddingTop: 4, paddingBottom: 4, gap: 6 },
+  radioHero: { paddingTop: 4, paddingBottom: 6, alignItems: 'center', gap: 5 },
   radioArtworkWrap: {
     alignSelf: 'center',
     width: 196,
@@ -473,9 +475,39 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.25)',
   },
-  title: { color: '#FFFFFF', fontSize: 28, lineHeight: 33, fontWeight: '800', letterSpacing: -0.7 },
-  artist: { color: '#E4E4E7', fontSize: 14, lineHeight: 19, fontWeight: '600' },
-  metadata: { color: '#A1A1AA', fontSize: 13, fontWeight: '500' },
+  albumEyebrow: {
+    color: 'rgba(255,255,255,0.62)',
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 2.2,
+    textAlign: 'center',
+    marginBottom: 1,
+  },
+  title: {
+    color: '#FFFFFF',
+    fontSize: 26,
+    lineHeight: 31,
+    fontWeight: '800',
+    letterSpacing: -0.6,
+    textAlign: 'center',
+    paddingHorizontal: 12,
+  },
+  artist: {
+    color: 'rgba(255,255,255,0.84)',
+    fontSize: 14.5,
+    lineHeight: 19,
+    fontWeight: '500',
+    textAlign: 'center',
+    marginTop: 1,
+  },
+  metadata: {
+    color: 'rgba(255,255,255,0.56)',
+    fontSize: 12,
+    fontWeight: '500',
+    letterSpacing: 0.2,
+    textAlign: 'center',
+    marginTop: 2,
+  },
   duration: { color: '#A4A4A8', fontSize: 12 },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, marginBottom: 20 },
   secondaryAction: { width: 44, height: 44, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
