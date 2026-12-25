@@ -91,6 +91,7 @@ function PlayerSheet({
   const lyricsModeAnim = useRef(new Animated.Value(0)).current;
   const prevPressAnim = useRef(new Animated.Value(0)).current;
   const playPressAnim = useRef(new Animated.Value(0)).current;
+  const playShapeAnim = useRef(new Animated.Value(0)).current;
   const nextPressAnim = useRef(new Animated.Value(0)).current;
   const miniNextScale = useRef(new Animated.Value(1)).current;
   const miniPlayScale = useRef(new Animated.Value(1)).current;
@@ -195,7 +196,14 @@ function PlayerSheet({
 
   useEffect(() => {
     onPlayingChange?.(playing);
-  }, [playing, onPlayingChange]);
+    Animated.spring(playShapeAnim, {
+      toValue: playing ? 1 : 0,
+      damping: 16,
+      stiffness: 240,
+      mass: 0.7,
+      useNativeDriver: false,
+    }).start();
+  }, [playing, onPlayingChange, playShapeAnim]);
 
   useEffect(() => {
     onBufferingChange?.(buffering || status.isBuffering);
@@ -1175,7 +1183,10 @@ function PlayerSheet({
                   styles.heroPlayBtn,
                   {
                     backgroundColor: palette.accent,
-                    borderRadius: playPressAnim.interpolate({ inputRange: [0, 1], outputRange: [31, 20] }),
+                    borderRadius: Animated.add(
+                      playShapeAnim.interpolate({ inputRange: [0, 1], outputRange: [31, 16] }),
+                      playPressAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }),
+                    ),
                   },
                 ]}
               >
