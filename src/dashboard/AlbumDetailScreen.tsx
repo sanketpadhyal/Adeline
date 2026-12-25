@@ -272,7 +272,7 @@ export default function AlbumDetailScreen({
                 {tracks.length > 0 && <Text style={styles.trackCount}>{tracks.length}</Text>}
               </View>
               {loading ? (
-                <View style={styles.loadingState}><M3LoadingIndicator size={36} color="#B8F22E" /><Text style={styles.message}>Loading album tracks</Text></View>
+                <View style={styles.loadingState}><M3LoadingIndicator size={36} color="#FFFFFF" /><Text style={styles.message}>Loading album tracks</Text></View>
               ) : tracks.length > 0 ? tracks.map(track => (
                 <Pressable
                   key={track.id}
@@ -317,9 +317,9 @@ const styles = StyleSheet.create({
   duration: { color: '#A4A4A8', fontSize: 13, marginTop: 5 },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 22, marginBottom: 24 },
   secondaryAction: { width: 44, height: 44, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
-  secondaryActionActive: { backgroundColor: '#B8F22E' },
+  secondaryActionActive: { backgroundColor: '#FFFFFF' },
   actionSpacer: { flex: 1 },
-  playButton: { width: 58, height: 58, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: '#B8F22E' },
+  playButton: { width: 58, height: 58, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   trackHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   trackHeading: { color: '#FFFFFF', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
   trackCount: { color: '#A4A4A8', fontSize: 13 },
