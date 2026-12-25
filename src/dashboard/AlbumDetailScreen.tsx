@@ -107,6 +107,7 @@ export default function AlbumDetailScreen({
   onAutoplayHandled?: () => void;
 }) {
   const { width, height } = useWindowDimensions();
+  const [displayedAlbum, setDisplayedAlbum] = useState<FeedAlbum | null>(album);
   const [tracks, setTracks] = useState<AlbumTrack[]>([]);
   const [loading, setLoading] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -116,17 +117,28 @@ export default function AlbumDetailScreen({
   const totalDuration = useMemo(() => tracks.reduce((sum, track) => sum + track.durationMs, 0), [tracks]);
 
   useEffect(() => {
-    if (!album) {
+    if (album) {
+      setDisplayedAlbum(album);
+      slideAnim.stopAnimation();
       slideAnim.setValue(0);
+      Animated.timing(slideAnim, {
+        toValue: 1,
+        duration: 260,
+        easing: Easing.bezier(0.05, 0.7, 0.1, 1),
+        useNativeDriver: true,
+      }).start();
       return;
     }
-    slideAnim.setValue(0);
+    if (!displayedAlbum) return;
+    slideAnim.stopAnimation();
     Animated.timing(slideAnim, {
-      toValue: 1,
+      toValue: 0,
       duration: 220,
-      easing: Easing.bezier(0.05, 0.7, 0.1, 1),
+      easing: Easing.bezier(0.3, 0, 0.8, 0.15),
       useNativeDriver: true,
-    }).start();
+    }).start(({ finished }) => {
+      if (finished) setDisplayedAlbum(null);
+    });
   }, [album, slideAnim]);
 
   useEffect(() => {
@@ -169,21 +181,22 @@ export default function AlbumDetailScreen({
     });
   };
 
-  if (!album) return null;
+  const active = album ?? displayedAlbum;
+  if (!active) return null;
 
   return (
     <Animated.View
       renderToHardwareTextureAndroid
+      pointerEvents={album ? 'auto' : 'none'}
       style={[
         StyleSheet.absoluteFill,
         styles.screen,
         {
-          opacity: slideAnim.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 1, 1] }),
           transform: [
             {
               translateY: slideAnim.interpolate({
                 inputRange: [0, 1],
-                outputRange: [Math.min(height * 0.14, 110), 0],
+                outputRange: [height, 0],
               }),
             },
           ],
@@ -191,7 +204,7 @@ export default function AlbumDetailScreen({
       ]}
     >
           <Image
-            source={{ uri: album.artworkUrl }}
+            source={{ uri: active.artworkUrl }}
             contentFit="cover"
             cachePolicy="memory-disk"
             blurRadius={70}
@@ -214,16 +227,16 @@ export default function AlbumDetailScreen({
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
               <Image
-                source={{ uri: album.artworkUrl }}
+                source={{ uri: active.artworkUrl }}
                 contentFit="cover"
                 cachePolicy="memory-disk"
                 transition={180}
                 style={[styles.cover, { width: coverSize, height: coverSize }]}
               />
-              <Text numberOfLines={2} style={styles.title}>{album.title}</Text>
-              <Text numberOfLines={2} style={styles.artist}>{album.artistName}</Text>
+              <Text numberOfLines={2} style={styles.title}>{active.title}</Text>
+              <Text numberOfLines={2} style={styles.artist}>{active.artistName}</Text>
               <Text style={styles.metadata}>
-                {album.kindLabel} · Apple Music catalog{tracks.length > 0 ? ` · ${tracks.length} songs` : ''}
+                {active.kindLabel} · Apple Music catalog{tracks.length > 0 ? ` · ${tracks.length} songs` : ''}
               </Text>
               {tracks.length > 0 && <Text style={styles.duration}>{formatAlbumLength(totalDuration)}</Text>}
               <View style={styles.actionRow}>
@@ -281,7 +294,7 @@ export default function AlbumDetailScreen({
               )) : (
                 <View style={styles.messageState}>
                   <Text style={styles.message}>Track details aren’t available for this album yet.</Text>
-                  {album.externalUrl && <Pressable onPress={() => playTrack()} style={styles.catalogButton}><Text style={styles.catalogButtonText}>Open album in Apple Music</Text><Ionicons name="open-outline" size={17} color="#141414" /></Pressable>}
+                  {active.externalUrl && <Pressable onPress={() => playTrack()} style={styles.catalogButton}><Text style={styles.catalogButtonText}>Open album in Apple Music</Text><Ionicons name="open-outline" size={17} color="#141414" /></Pressable>}
                 </View>
               )}
             </ScrollView>
