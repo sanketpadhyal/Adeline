@@ -16,8 +16,44 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { FeedAlbum } from './newbieData';
+import type { TrackItem } from '../player/PlayerSheet';
 import { detectUserCountry } from './geo';
 import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
+
+function EqualizerBars() {
+  const b1 = useRef(new Animated.Value(0.35)).current;
+  const b2 = useRef(new Animated.Value(0.95)).current;
+  const b3 = useRef(new Animated.Value(0.55)).current;
+
+  useEffect(() => {
+    const loop = (anim: Animated.Value, low: number, high: number, dur: number) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(anim, { toValue: high, duration: dur, useNativeDriver: true }),
+          Animated.timing(anim, { toValue: low, duration: dur, useNativeDriver: true }),
+        ]),
+      );
+    const l1 = loop(b1, 0.25, 1, 380);
+    const l2 = loop(b2, 0.3, 0.95, 290);
+    const l3 = loop(b3, 0.2, 0.9, 340);
+    l1.start();
+    l2.start();
+    l3.start();
+    return () => {
+      l1.stop();
+      l2.stop();
+      l3.stop();
+    };
+  }, [b1, b2, b3]);
+
+  return (
+    <View style={styles.eqWrap}>
+      <Animated.View style={[styles.eqBar, { transform: [{ scaleY: b1 }] }]} />
+      <Animated.View style={[styles.eqBar, { transform: [{ scaleY: b2 }] }]} />
+      <Animated.View style={[styles.eqBar, { transform: [{ scaleY: b3 }] }]} />
+    </View>
+  );
+}
 
 type AlbumTrack = {
   id: number;
@@ -98,11 +134,15 @@ async function loadAlbumTracks(album: FeedAlbum, signal: AbortSignal): Promise<A
 export default function AlbumDetailScreen({
   album,
   onClose,
+  activeTrackId,
+  onPlayTrack,
   autoplayFirstTrack = false,
   onAutoplayHandled,
 }: {
   album: FeedAlbum | null;
   onClose: () => void;
+  activeTrackId?: string;
+  onPlayTrack?: (track: TrackItem) => void;
   autoplayFirstTrack?: boolean;
   onAutoplayHandled?: () => void;
 }) {
@@ -180,8 +220,31 @@ export default function AlbumDetailScreen({
     onAutoplayHandled?.();
   }, [album, autoplayFirstTrack, loading, onAutoplayHandled, tracks]);
 
-  const playTrack = (track?: AlbumTrack) => {
-    const url = track?.externalUrl ?? album?.externalUrl;
+  const buildQueue = (sourceTracks: AlbumTrack[], startTrack: AlbumTrack, currentAlbum: FeedAlbum): TrackItem[] => {
+    const mapped = sourceTracks.map(item => ({
+      id: String(item.id),
+      title: item.name,
+      artistName: item.artistName,
+      artworkUrl: currentAlbum.artworkUrl,
+    }));
+    const startIdx = sourceTracks.findIndex(item => item.id === startTrack.id);
+    if (startIdx <= 0) return mapped;
+    return [...mapped.slice(startIdx), ...mapped.slice(0, startIdx)];
+  };
+
+  const playTrack = (track?: AlbumTrack, sourceList?: AlbumTrack[]) => {
+    const currentAlbum = album ?? displayedAlbum;
+    if (!currentAlbum) return;
+    if (track && onPlayTrack) {
+      onPlayTrack({
+        id: String(track.id),
+        title: track.name,
+        artistName: track.artistName,
+        artworkUrl: currentAlbum.artworkUrl,
+      });
+      return;
+    }
+    const url = track?.externalUrl ?? currentAlbum.externalUrl;
     if (url) void Linking.openURL(url).catch(() => undefined);
   };
 
@@ -298,7 +361,8 @@ export default function AlbumDetailScreen({
                   accessibilityLabel="Shuffle album"
                   onPress={() => {
                     if (tracks.length === 0) return playTrack();
-                    playTrack(tracks[Math.floor(Math.random() * tracks.length)]);
+                    const shuffled = [...tracks].sort(() => Math.random() - 0.5);
+                    playTrack(shuffled[0], shuffled);
                   }}
                   style={styles.secondaryAction}
                 >
@@ -314,17 +378,22 @@ export default function AlbumDetailScreen({
               </View>
               {loading ? (
                 <View style={styles.loadingState}><M3LoadingIndicator size={36} color="#FFFFFF" /><Text style={styles.message}>Loading album tracks</Text></View>
-              ) : tracks.length > 0 ? tracks.map(track => (
+              ) : tracks.length > 0 ? tracks.map(track => {
+                const isCurrent = activeTrackId === String(track.id);
+                return (
                 <Pressable
                   key={track.id}
-                  accessibilityRole={track.externalUrl ? 'link' : undefined}
-                  disabled={!track.externalUrl}
+                  accessibilityRole="button"
                   onPress={() => playTrack(track)}
-                  style={({ pressed }) => [styles.trackRow, pressed && styles.pressed]}
+                  style={({ pressed }) => [styles.trackRow, isCurrent && styles.trackRowActive, pressed && styles.pressed]}
                 >
-                  <Text style={styles.trackNumber}>{track.number}</Text>
+                  {isCurrent ? (
+                    <EqualizerBars />
+                  ) : (
+                    <Text style={styles.trackNumber}>{track.number}</Text>
+                  )}
                   <View style={styles.trackInfo}>
-                    <Text numberOfLines={1} style={styles.trackName}>{track.name}</Text>
+                    <Text numberOfLines={1} style={[styles.trackName, isCurrent && styles.trackNameActive]}>{track.name}</Text>
                     <Text numberOfLines={1} style={styles.trackArtist}>{track.artistName}</Text>
                   </View>
                   <Text style={styles.trackDuration}>{track.duration}</Text>
@@ -332,7 +401,8 @@ export default function AlbumDetailScreen({
                     <Ionicons name="ellipsis-vertical" size={18} color="#A4A4A8" />
                   </Pressable>
                 </Pressable>
-              )) : (
+                );
+              }) : (
                 <View style={styles.messageState}>
                   <Text style={styles.message}>Track details aren’t available for this album yet.</Text>
                   {active.externalUrl && <Pressable onPress={() => playTrack()} style={styles.catalogButton}><Text style={styles.catalogButtonText}>Open album in Apple Music</Text><Ionicons name="open-outline" size={17} color="#141414" /></Pressable>}
@@ -372,10 +442,14 @@ const styles = StyleSheet.create({
   trackHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   trackHeading: { color: '#FFFFFF', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
   trackCount: { color: '#A4A4A8', fontSize: 13 },
-  trackRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 8 },
+  trackRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 8, borderRadius: 10, paddingHorizontal: 4 },
+  trackRowActive: { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
+  eqWrap: { width: 22, height: 18, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 2.5 },
+  eqBar: { width: 3, height: 16, borderRadius: 2, backgroundColor: '#FFFFFF' },
   trackNumber: { width: 22, color: '#A4A4A8', fontSize: 14, textAlign: 'center' },
   trackInfo: { flex: 1, minWidth: 0, gap: 4 },
   trackName: { color: '#F5F5F5', fontSize: 16, fontWeight: '600' },
+  trackNameActive: { color: '#FFFFFF', fontWeight: '700' },
   trackArtist: { color: '#A4A4A8', fontSize: 13 },
   trackDuration: { color: '#A4A4A8', fontSize: 12, marginRight: 4 },
   loadingState: { minHeight: 180, justifyContent: 'center', alignItems: 'center', gap: 12 },

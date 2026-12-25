@@ -676,6 +676,8 @@ export default function DashboardScreen({
 
       <AlbumDetailScreen
         album={activeAlbum}
+        activeTrackId={activeTrack?.id}
+        onPlayTrack={setActiveTrack}
         onClose={() => {
           setActiveAlbum(null);
           setAutoplayAlbumId(null);
