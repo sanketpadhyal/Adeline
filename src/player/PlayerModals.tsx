@@ -186,11 +186,6 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
           <Text style={styles.menuLabel}>Share</Text>
         </Pressable>
 
-        <Pressable style={styles.menuRow} onPress={() => { onClose(); onOpenLyrics(); }}>
-          <MaterialIcons name="lyrics" size={22} color="#E4E4E7" />
-          <Text style={styles.menuLabel}>Lyrics</Text>
-        </Pressable>
-
         <Pressable style={styles.menuRow} onPress={() => { onToggleLike(); onClose(); }}>
           <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? '#B8F22E' : '#E4E4E7'} />
           <Text style={styles.menuLabel}>{liked ? 'Remove from Liked songs' : 'Add to Liked songs'}</Text>
