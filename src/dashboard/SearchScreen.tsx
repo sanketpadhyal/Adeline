@@ -125,6 +125,13 @@ async function fetchResults(query: string, signal: AbortSignal): Promise<SearchD
   return { tracks, albums, artists };
 }
 
+function groupRowRadius(idx: number, total: number) {
+  if (total <= 1) return { borderRadius: 20 };
+  if (idx === 0) return { borderTopLeftRadius: 20, borderTopRightRadius: 20, borderBottomLeftRadius: 6, borderBottomRightRadius: 6 };
+  if (idx === total - 1) return { borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomLeftRadius: 20, borderBottomRightRadius: 20 };
+  return { borderRadius: 6 };
+}
+
 function FilterChip({
   label,
   active,
@@ -471,12 +478,12 @@ export default function SearchScreen({
           <Text style={styles.sectionHeading}>
             {recent.length > 0 ? 'Recent searches' : 'Trending searches'}
           </Text>
-          {(recent.length > 0 ? recent : DEFAULT_SUGGESTIONS).map(value => (
+          {(recent.length > 0 ? recent : DEFAULT_SUGGESTIONS).map((value, idx, arr) => (
             <Pressable
               key={value}
               onPress={() => selectRecent(value)}
               android_ripple={{ color: 'rgba(255,255,255,0.14)', borderless: false, foreground: true }}
-              style={styles.recentRow}
+              style={[styles.recentRow, groupRowRadius(idx, arr.length)]}
             >
               <Ionicons
                 name={recent.length > 0 ? 'time-outline' : 'trending-up-outline'}
@@ -500,12 +507,12 @@ export default function SearchScreen({
           }}
         >
           <Text style={styles.sectionHeading}>Suggestions</Text>
-          {liveSuggestions.map(value => (
+          {liveSuggestions.map((value, idx, arr) => (
             <Pressable
               key={value}
               onPress={() => selectRecent(value)}
               android_ripple={{ color: 'rgba(255,255,255,0.14)', borderless: false, foreground: true }}
-              style={styles.suggestionRow}
+              style={[styles.suggestionRow, groupRowRadius(idx, arr.length)]}
             >
               <View style={styles.suggestionIconWrap}>
                 <MaterialIcons name="search" size={18} color="#E4E4E7" />
@@ -718,12 +725,12 @@ const styles = StyleSheet.create({
   loadingText: { color: 'rgba(255,255,255,0.72)', fontSize: 14 },
   noResults: { color: 'rgba(255,255,255,0.72)', fontSize: 16, textAlign: 'center', paddingTop: 52 },
   attribution: { color: 'rgba(255,255,255,0.48)', fontSize: 11, textAlign: 'center', marginTop: 28 },
-  recentRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 52, paddingHorizontal: 12, borderRadius: 14, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.22)', marginBottom: 6 },
-  suggestionRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 52, paddingHorizontal: 12, borderRadius: 14, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.06)', marginBottom: 6 },
-  suggestionIconWrap: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
-  recommendedCard: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 16, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.06)', marginBottom: 8 },
+  recentRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 52, paddingHorizontal: 14, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.26)', marginBottom: 3 },
+  suggestionRow: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 52, paddingHorizontal: 14, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)', marginBottom: 3 },
+  suggestionIconWrap: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
+  recommendedCard: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)', marginBottom: 4 },
   topResultsSection: { marginBottom: 6 },
-  topResultsCard: { borderRadius: 20, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', paddingVertical: 8 },
+  topResultsCard: { borderRadius: 24, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.09)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', paddingVertical: 8 },
   topResultHeroRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 10, overflow: 'hidden' },
   topHeroArt: { width: 58, height: 58, borderRadius: 14, backgroundColor: '#202024' },
   topHeroTitle: { color: '#FFFFFF', fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
