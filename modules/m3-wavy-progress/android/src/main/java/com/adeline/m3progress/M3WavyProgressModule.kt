@@ -44,13 +44,16 @@ class M3WavyProgressView(context: Context, appContext: AppContext) : ExpoView(co
   }
 
   init {
+    clipChildren = true
+    clipToPadding = true
+    indicator.clipToOutline = true
     addView(indicator)
   }
 
   fun setProgressValue(value: Double) {
     val clamped = value.coerceIn(0.0, 1.0)
     val target = (clamped * 1000).toInt()
-    indicator.setProgressCompat(target, true)
+    indicator.setProgressCompat(target, false)
   }
 
   fun setPlayingValue(playing: Boolean) {
