@@ -2,12 +2,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurView, type BlurTargetView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentRef, type RefObject, useEffect, useRef } from 'react';
+import { type ComponentRef, memo, type RefObject, useEffect, useRef } from 'react';
 import {
   Animated,
   Easing,
   Pressable,
   StyleSheet,
+  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -33,7 +34,7 @@ const TABS: TabConfig[] = [
 
 const SMOOTH_EASE = Easing.bezier(0.22, 1, 0.36, 1);
 
-function NavItem({
+const NavItem = memo(function NavItem({
   tab,
   active,
   compact,
@@ -49,37 +50,22 @@ function NavItem({
   useEffect(() => {
     Animated.timing(progress, {
       toValue: active ? 1 : 0,
-      duration: 300,
+      duration: 200,
       easing: SMOOTH_EASE,
-      useNativeDriver: false,
+      useNativeDriver: true,
     }).start();
   }, [active, progress]);
 
   const iconSize = compact ? 24 : 26;
   const ionSize = compact ? 20 : 21;
 
-  const pillBg = progress.interpolate({
+  const pillScale = progress.interpolate({
     inputRange: [0, 1],
-    outputRange: ['rgba(255, 255, 255, 0)', 'rgba(255, 255, 255, 1)'],
-  });
-
-  const padH = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [10, compact ? 13 : 16],
-  });
-
-  const labelMaxW = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, tab.labelWidth],
-  });
-
-  const labelMarginL = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, compact ? 6 : 8],
+    outputRange: [0.86, 1],
   });
 
   const labelOpacity = progress.interpolate({
-    inputRange: [0, 0.35, 1],
+    inputRange: [0, 0.25, 1],
     outputRange: [0, 0, 1],
   });
 
@@ -89,12 +75,17 @@ function NavItem({
   });
 
   return (
-    <Animated.View
-      style={[
-        styles.item,
-        { backgroundColor: pillBg },
-      ]}
-    >
+    <View style={styles.item}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.activePillFill,
+          {
+            opacity: progress,
+            transform: [{ scale: pillScale }],
+          },
+        ]}
+      />
       <Pressable
         accessibilityRole="tab"
         accessibilityState={{ selected: active }}
@@ -107,70 +98,71 @@ function NavItem({
         }}
         style={styles.itemPress}
       >
-        <Animated.View
+        <View
           style={[
             styles.itemInner,
-            { paddingHorizontal: padH },
+            { paddingHorizontal: active ? (compact ? 13 : 16) : 10 },
           ]}
         >
-        <View>
-          {tab.id === 'home' ? (
-            <Image
-              source={
-                active
-                  ? require('../../assets/nav-home-filled.png')
-                  : require('../../assets/nav-home-outline.png')
-              }
-              contentFit="contain"
-              tintColor={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
-              style={{ width: iconSize, height: iconSize }}
-            />
-          ) : tab.id === 'explore' ? (
-            <Image
-              source={
-                active
-                  ? require('../../assets/nav-explore-filled.png')
-                  : require('../../assets/nav-explore-outline.png')
-              }
-              contentFit="contain"
-              tintColor={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
-              style={{ width: iconSize, height: iconSize }}
-            />
-          ) : (
-            <Ionicons
-              name={active ? tab.activeIcon : tab.inactiveIcon}
-              size={ionSize}
-              color={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
-            />
+          <View>
+            {tab.id === 'home' ? (
+              <Image
+                source={
+                  active
+                    ? require('../../assets/nav-home-filled.png')
+                    : require('../../assets/nav-home-outline.png')
+                }
+                contentFit="contain"
+                tintColor={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
+                style={{ width: iconSize, height: iconSize }}
+              />
+            ) : tab.id === 'explore' ? (
+              <Image
+                source={
+                  active
+                    ? require('../../assets/nav-explore-filled.png')
+                    : require('../../assets/nav-explore-outline.png')
+                }
+                contentFit="contain"
+                tintColor={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
+                style={{ width: iconSize, height: iconSize }}
+              />
+            ) : (
+              <Ionicons
+                name={active ? tab.activeIcon : tab.inactiveIcon}
+                size={ionSize}
+                color={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
+              />
+            )}
+          </View>
+
+          {active && (
+            <Animated.View
+              style={[
+                styles.labelWrap,
+                {
+                  marginLeft: compact ? 6 : 8,
+                  opacity: labelOpacity,
+                  transform: [{ translateX: labelShiftX }],
+                },
+              ]}
+            >
+              <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.1}
+                style={[styles.label, compact && styles.compactLabel]}
+              >
+                {tab.label}
+              </Text>
+            </Animated.View>
           )}
         </View>
-
-        <Animated.View
-          style={[
-            styles.labelWrap,
-            {
-              maxWidth: labelMaxW,
-              marginLeft: labelMarginL,
-              opacity: labelOpacity,
-              transform: [{ translateX: labelShiftX }],
-            },
-          ]}
-        >
-          <Animated.Text
-            numberOfLines={1}
-            maxFontSizeMultiplier={1.1}
-            style={[styles.label, compact && styles.compactLabel]}
-          >
-            {tab.label}
-          </Animated.Text>
-        </Animated.View>
-        </Animated.View>
       </Pressable>
-    </Animated.View>
+    </View>
   );
-}
+});
 
-export default function BottomNavbar({
+export default memo(function BottomNavbar({
   activeTab,
   onSelect,
   onHomeDoubleTap,
@@ -196,9 +188,10 @@ export default function BottomNavbar({
       <BlurView
         blurTarget={blurTarget}
         blurMethod="dimezisBlurView"
-        intensity={28}
-        blurReductionFactor={4}
+        intensity={22}
+        blurReductionFactor={8}
         tint="systemChromeMaterialDark"
+        renderToHardwareTextureAndroid
         style={[styles.outer, { height: barHeight }]}
       />
       <LinearGradient
@@ -257,7 +250,7 @@ export default function BottomNavbar({
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   wrapper: {
@@ -298,6 +291,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 999,
     overflow: 'hidden',
+    position: 'relative',
+  },
+  activePillFill: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
   },
   itemPress: {
     height: '100%',
