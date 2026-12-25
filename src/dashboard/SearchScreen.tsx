@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -174,7 +175,7 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
   return (
     <View style={styles.screen}>
       <View style={styles.searchBar}>
-        <Ionicons name="search" size={23} color="#A1A1AA" />
+        <MaterialIcons name="search" size={23} color="#E4E4E7" />
         <TextInput
           value={query}
           onChangeText={setQuery}
@@ -194,9 +195,6 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
       </View>
       {!query.trim() ? (
         <ScrollView contentContainerStyle={styles.emptyContent} keyboardShouldPersistTaps="handled">
-          <View style={styles.emptyIcon}><Ionicons name="musical-notes" size={25} color="#FFFFFF" /></View>
-          <Text style={styles.emptyTitle}>Find your next favorite</Text>
-          <Text style={styles.emptyMessage}>Search the music catalog by song, artist, or album.</Text>
           {recent.length > 0 && <Text style={styles.sectionHeading}>Recent searches</Text>}
           {recent.map(value => (
             <Pressable key={value} onPress={() => selectRecent(value)} style={styles.recentRow}>
@@ -258,9 +256,9 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: 'transparent' },
-  searchBar: { height: 56, marginHorizontal: 18, marginTop: 12, marginBottom: 12, paddingHorizontal: 17, borderRadius: 30, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.1)' },
-  input: { flex: 1, minWidth: 0, color: '#FFFFFF', fontSize: 17, paddingVertical: 0 },
-  emptyContent: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingBottom: 100 },
+  searchBar: { height: 54, marginHorizontal: 18, marginTop: 10, marginBottom: 8, paddingHorizontal: 18, borderRadius: 27, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  input: { flex: 1, minWidth: 0, color: '#FFFFFF', fontSize: 16, paddingVertical: 0 },
+  emptyContent: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 6, paddingBottom: 180 },
   emptyIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 17 },
   emptyTitle: { color: '#FFFFFF', fontSize: 21, fontWeight: '700', textAlign: 'center' },
   emptyMessage: { color: '#A1A1AA', fontSize: 14, textAlign: 'center', marginTop: 7, marginBottom: 28 },
