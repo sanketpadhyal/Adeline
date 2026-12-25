@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
   Linking,
   Pressable,
   ScrollView,
@@ -181,10 +182,35 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
   }, [data, kind]);
 
   const selectRecent = (value: string) => setQuery(value);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const headerScrimOpacity = scrollY.interpolate({
+    inputRange: [8, 48],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  });
+
+  useEffect(() => {
+    scrollY.setValue(0);
+  }, [query.trim().length > 0, scrollY]);
+
+  const onListScroll = Animated.event(
+    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+    { useNativeDriver: true },
+  );
 
   return (
     <View style={styles.screen}>
       <View style={styles.pinnedHeader}>
+        <Animated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { opacity: headerScrimOpacity }]}
+        >
+          <LinearGradient
+            colors={['#030303', 'rgba(3,3,3,0.9)', 'rgba(3,3,3,0)']}
+            locations={[0, 0.72, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+        </Animated.View>
         <View style={styles.searchBar}>
           <MaterialIcons name="search" size={22} color="#141416" />
           <TextInput
@@ -206,7 +232,12 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
         </View>
       </View>
       {!query.trim() ? (
-        <ScrollView contentContainerStyle={styles.emptyContent} keyboardShouldPersistTaps="handled">
+        <Animated.ScrollView
+          contentContainerStyle={styles.emptyContent}
+          keyboardShouldPersistTaps="handled"
+          scrollEventThrottle={16}
+          onScroll={onListScroll}
+        >
           <Text style={styles.sectionHeading}>
             {recent.length > 0 ? 'Recent searches' : 'Trending searches'}
           </Text>
@@ -221,9 +252,14 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
               <Ionicons name="arrow-up-outline" size={18} color="#A1A1AA" />
             </Pressable>
           ))}
-        </ScrollView>
+        </Animated.ScrollView>
       ) : (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.results}>
+        <Animated.ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.results}
+          scrollEventThrottle={16}
+          onScroll={onListScroll}
+        >
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersInline}>
             {SEARCH_KINDS.map(item => (
               <Pressable key={item} onPress={() => setKind(item)} style={[styles.filter, kind === item && styles.filterActive]}>
@@ -264,7 +300,7 @@ export default function SearchScreen({ onSelectAlbum }: { onSelectAlbum: (album:
               </View>
             )) : searched ? <Text style={styles.noResults}>No matches found. Try another search.</Text> : null}
             <Text style={styles.attribution}>Catalog details provided by Apple Music</Text>
-          </ScrollView>
+          </Animated.ScrollView>
       )}
     </View>
   );
