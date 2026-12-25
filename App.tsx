@@ -8,6 +8,7 @@ import NotificationsSetup, { needsNotificationPermission } from './src/setup-pag
 import BackgroundPlaySetup, { needsBackgroundPlayPermission } from './src/setup-pages/backgroundPlay';
 import AlertPanel from './src/panel/AlertPanel';
 import LaunchAnimation from './src/LaunchAnimation';
+import TopToastHost from './src/ui/TopToast';
 
 const theme = {
   ...MD3DarkTheme,
@@ -73,6 +74,7 @@ export default function App() {
         <AuthScreen onContinueAsGuest={() => setIsGuest(true)} ready={launchDone} />
       )}
       {signedIn && syncFailed && <AlertPanel name="profileSyncFailed" onClose={() => setSyncFailed(false)} />}
+      <TopToastHost />
       <LaunchAnimation onFinish={() => setLaunchDone(true)} />
       <StatusBar style="light" />
     </PaperProvider>

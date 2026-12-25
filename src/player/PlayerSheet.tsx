@@ -4,6 +4,7 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-au
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentRef, memo, useCallback, useEffect, useRef, useState } from 'react';
+import { showTopToast } from '../ui/TopToast';
 import {
   Animated,
   AppState,
@@ -400,7 +401,14 @@ function PlayerSheet({
         player.loop = repeat;
         if (shouldResumePlaying) player.play();
         else player.pause();
-      } catch {
+      } catch (err) {
+        if (!controller.signal.aborted && reqId === requestIdRef.current) {
+          const raw = err instanceof Error ? err.message : '';
+          const msg = raw
+            ? `Playback error: ${raw}`
+            : 'Playback error: Slow or unavailable network. Please try again.';
+          showTopToast(msg);
+        }
       } finally {
         if (!controller.signal.aborted && reqId === requestIdRef.current) setBuffering(false);
       }
