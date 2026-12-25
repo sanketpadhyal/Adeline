@@ -62,7 +62,7 @@ function PlayerSheet({
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const player = useAudioPlayer(null, { updateInterval: 600 });
+  const player = useAudioPlayer(null, { updateInterval: 400 });
   const status = useAudioPlayerStatus(player);
   const expand = useRef(new Animated.Value(0)).current;
   const isExpandedRef = useRef(false);
@@ -276,18 +276,18 @@ function PlayerSheet({
     setExpanded(true);
     Animated.timing(expand, {
       toValue: 1,
-      duration: 320,
+      duration: 360,
       easing: M3_EASE,
-      useNativeDriver: true,
+      useNativeDriver: false,
     }).start();
   }
 
   function closeSheet() {
     Animated.timing(expand, {
       toValue: 0,
-      duration: 260,
+      duration: 300,
       easing: M3_EASE,
-      useNativeDriver: true,
+      useNativeDriver: false,
     }).start(() => {
       isExpandedRef.current = false;
       setExpanded(false);
@@ -352,11 +352,31 @@ function PlayerSheet({
   ).current;
 
   const miniBottom = bottomInsetOffset;
-  const collapsedY = height - miniBottom - MINI_HEIGHT;
+  const miniSide = 0;
 
-  const sheetTranslateY = expand.interpolate({
+  const sheetTop = expand.interpolate({
     inputRange: [0, 1],
-    outputRange: [collapsedY, 0],
+    outputRange: [height - miniBottom - MINI_HEIGHT, 0],
+  });
+  const sheetLeft = expand.interpolate({
+    inputRange: [0, 1],
+    outputRange: [miniSide, 0],
+  });
+  const sheetRight = expand.interpolate({
+    inputRange: [0, 1],
+    outputRange: [miniSide, 0],
+  });
+  const sheetBottom = expand.interpolate({
+    inputRange: [0, 1],
+    outputRange: [miniBottom, 0],
+  });
+  const sheetRadius = expand.interpolate({
+    inputRange: [0, 0.7, 1],
+    outputRange: [0, 12, 0],
+  });
+  const sheetBg = expand.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['#111114', '#0B0B0E'],
   });
   const miniOpacity = expand.interpolate({
     inputRange: [0, 0.25, 1],
@@ -368,7 +388,7 @@ function PlayerSheet({
   });
   const fullScale = expand.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.96, 1],
+    outputRange: [0.94, 1],
   });
 
   const artSize = Math.min(width - 44, height * 0.42);
@@ -378,12 +398,15 @@ function PlayerSheet({
   return (
     <Animated.View
       {...panResponder.panHandlers}
-      renderToHardwareTextureAndroid
       style={[
         styles.sheet,
         {
-          height,
-          transform: [{ translateY: sheetTranslateY }],
+          top: sheetTop,
+          left: sheetLeft,
+          right: sheetRight,
+          bottom: sheetBottom,
+          borderRadius: sheetRadius,
+          backgroundColor: sheetBg,
         },
       ]}
     >
@@ -643,22 +666,12 @@ function PlayerSheet({
 const styles = StyleSheet.create({
   sheet: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: '#0B0B0E',
     overflow: 'hidden',
     zIndex: 40,
     elevation: 28,
   },
   miniLayer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: MINI_HEIGHT,
-    backgroundColor: '#111114',
-    zIndex: 2,
+    ...StyleSheet.absoluteFill,
   },
   miniRow: {
     flex: 1,

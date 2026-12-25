@@ -101,19 +101,6 @@ export default function DashboardScreen({
     triggerRefresh();
   }, [triggerRefresh]);
 
-  const handleSelectSong = useCallback(
-    (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => {
-      setActiveTrack({
-        id: song.id,
-        videoId: song.videoId,
-        title: song.name,
-        artistName: song.artistName,
-        artworkUrl: song.artworkUrl,
-      });
-    },
-    [],
-  );
-
   const pinnedTranslateY = scrollY.interpolate({
     inputRange: [0, headerHeight],
     outputRange: [headerHeight, 0],
@@ -281,7 +268,7 @@ export default function DashboardScreen({
                   overScrollMode="never"
                   bounces={false}
                   removeClippedSubviews
-                  scrollEventThrottle={64}
+                  scrollEventThrottle={16}
                   refreshControl={
                     <RefreshControl
                       refreshing={refreshing}
@@ -318,7 +305,15 @@ export default function DashboardScreen({
                     <TrendingSongs
                       compact={compact}
                       refreshKey={refreshKey}
-                      onSelectSong={handleSelectSong}
+                      onSelectSong={song =>
+                        setActiveTrack({
+                          id: song.id,
+                          videoId: song.videoId,
+                          title: song.name,
+                          artistName: song.artistName,
+                          artworkUrl: song.artworkUrl,
+                        })
+                      }
                     />
                     <PopularAlbums compact={compact} refreshKey={refreshKey} />
                     {newbieFeed ? (
@@ -327,7 +322,15 @@ export default function DashboardScreen({
                           title="Quick picks"
                           songs={newbieFeed.quickPicks}
                           compact={compact}
-                          onSelectSong={handleSelectSong}
+                          onSelectSong={song =>
+                            setActiveTrack({
+                              id: song.id,
+                              videoId: song.videoId,
+                              title: song.name,
+                              artistName: song.artistName,
+                              artworkUrl: song.artworkUrl,
+                            })
+                          }
                         />
                         <ArtistCarouselSection
                           title="Featured artists"
@@ -338,7 +341,15 @@ export default function DashboardScreen({
                           title="Global top hits"
                           songs={newbieFeed.globalHits}
                           compact={compact}
-                          onSelectSong={handleSelectSong}
+                          onSelectSong={song =>
+                            setActiveTrack({
+                              id: song.id,
+                              videoId: song.videoId,
+                              title: song.name,
+                              artistName: song.artistName,
+                              artworkUrl: song.artworkUrl,
+                            })
+                          }
                         />
                         <AlbumCarouselSection
                           title="Late night"
@@ -350,7 +361,15 @@ export default function DashboardScreen({
                           title="Energy & party"
                           songs={newbieFeed.energyBoost}
                           compact={compact}
-                          onSelectSong={handleSelectSong}
+                          onSelectSong={song =>
+                            setActiveTrack({
+                              id: song.id,
+                              videoId: song.videoId,
+                              title: song.name,
+                              artistName: song.artistName,
+                              artworkUrl: song.artworkUrl,
+                            })
+                          }
                         />
                         <AlbumCarouselSection
                           title="Fresh"
@@ -362,7 +381,15 @@ export default function DashboardScreen({
                           title="All-time favorites"
                           songs={newbieFeed.classics}
                           compact={compact}
-                          onSelectSong={handleSelectSong}
+                          onSelectSong={song =>
+                            setActiveTrack({
+                              id: song.id,
+                              videoId: song.videoId,
+                              title: song.name,
+                              artistName: song.artistName,
+                              artworkUrl: song.artworkUrl,
+                            })
+                          }
                         />
                       </>
                     ) : (
@@ -401,10 +428,9 @@ export default function DashboardScreen({
             <BlurView
               blurTarget={blurTargetRef}
               blurMethod="dimezisBlurView"
-              intensity={22}
-              blurReductionFactor={8}
+              intensity={28}
+              blurReductionFactor={4}
               tint="systemChromeMaterialDark"
-              renderToHardwareTextureAndroid
               style={[styles.continuousBlur, { height: topBarHeight }]}
             />
             <LinearGradient

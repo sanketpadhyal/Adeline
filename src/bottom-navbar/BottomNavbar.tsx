@@ -8,7 +8,6 @@ import {
   Easing,
   Pressable,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -50,19 +49,33 @@ function NavItem({
   useEffect(() => {
     Animated.timing(progress, {
       toValue: active ? 1 : 0,
-      duration: 240,
+      duration: 300,
       easing: SMOOTH_EASE,
-      useNativeDriver: true,
+      useNativeDriver: false,
     }).start();
   }, [active, progress]);
 
   const iconSize = compact ? 24 : 26;
   const ionSize = compact ? 20 : 21;
 
-  const pillOpacity = progress;
-  const pillScale = progress.interpolate({
+  const pillBg = progress.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.85, 1],
+    outputRange: ['rgba(255, 255, 255, 0)', 'rgba(255, 255, 255, 1)'],
+  });
+
+  const padH = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [10, compact ? 13 : 16],
+  });
+
+  const labelMaxW = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, tab.labelWidth],
+  });
+
+  const labelMarginL = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, compact ? 6 : 8],
   });
 
   const labelOpacity = progress.interpolate({
@@ -76,17 +89,12 @@ function NavItem({
   });
 
   return (
-    <View style={styles.item}>
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.activePillFill,
-          {
-            opacity: pillOpacity,
-            transform: [{ scale: pillScale }],
-          },
-        ]}
-      />
+    <Animated.View
+      style={[
+        styles.item,
+        { backgroundColor: pillBg },
+      ]}
+    >
       <Pressable
         accessibilityRole="tab"
         accessibilityState={{ selected: active }}
@@ -99,10 +107,10 @@ function NavItem({
         }}
         style={styles.itemPress}
       >
-        <View
+        <Animated.View
           style={[
             styles.itemInner,
-            { paddingHorizontal: active ? (compact ? 13 : 16) : 10 },
+            { paddingHorizontal: padH },
           ]}
         >
         <View>
@@ -137,29 +145,28 @@ function NavItem({
           )}
         </View>
 
-        {active && (
-          <Animated.View
-            style={[
-              styles.labelWrap,
-              {
-                marginLeft: compact ? 6 : 8,
-                opacity: labelOpacity,
-                transform: [{ translateX: labelShiftX }],
-              },
-            ]}
+        <Animated.View
+          style={[
+            styles.labelWrap,
+            {
+              maxWidth: labelMaxW,
+              marginLeft: labelMarginL,
+              opacity: labelOpacity,
+              transform: [{ translateX: labelShiftX }],
+            },
+          ]}
+        >
+          <Animated.Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.1}
+            style={[styles.label, compact && styles.compactLabel]}
           >
-            <Text
-              numberOfLines={1}
-              maxFontSizeMultiplier={1.1}
-              style={[styles.label, compact && styles.compactLabel]}
-            >
-              {tab.label}
-            </Text>
-          </Animated.View>
-        )}
-        </View>
+            {tab.label}
+          </Animated.Text>
+        </Animated.View>
+        </Animated.View>
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -189,10 +196,9 @@ export default function BottomNavbar({
       <BlurView
         blurTarget={blurTarget}
         blurMethod="dimezisBlurView"
-        intensity={22}
-        blurReductionFactor={8}
+        intensity={28}
+        blurReductionFactor={4}
         tint="systemChromeMaterialDark"
-        renderToHardwareTextureAndroid
         style={[styles.outer, { height: barHeight }]}
       />
       <LinearGradient
@@ -292,12 +298,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 999,
     overflow: 'hidden',
-    position: 'relative',
-  },
-  activePillFill: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 999,
   },
   itemPress: {
     height: '100%',
