@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { recordSearchQuery } from '../config';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -245,6 +246,7 @@ export default function SearchScreen({
           setSearched(true);
           setSearchFailed(false);
           void writeSearchCache(normalized, kind, result);
+          recordSearchQuery(normalized);
           setRecent(current => {
             const next = [normalized, ...current.filter(item => item.toLowerCase() !== normalized.toLowerCase())].slice(0, 8);
             void AsyncStorage.setItem('@adeline/recent-searches', JSON.stringify(next)).catch(() => undefined);

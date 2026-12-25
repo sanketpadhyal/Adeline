@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useState } from 'react';
 import {
   Pressable,
@@ -8,6 +9,7 @@ import {
 } from 'react-native';
 
 export type MoodId =
+  | 'for_you'
   | 'newbie'
   | 'workout'
   | 'feel_good'
@@ -32,6 +34,7 @@ type MoodItem = {
   label: string;
 };
 
+const FOR_YOU_CHIP: MoodItem = { id: 'for_you', label: 'For you' };
 const NEWBIE_CHIP: MoodItem = { id: 'newbie', label: 'Newbie' };
 
 const MOODS: MoodItem[] = [
@@ -89,6 +92,14 @@ function MoodChip({
           selected && styles.selectedChip,
         ]}
       >
+        {mood.id === 'for_you' && (
+          <Image
+            source={require('../../assets/for-you-icon.png')}
+            contentFit="contain"
+            tintColor={selected ? '#0A0A0A' : '#B8F22E'}
+            style={styles.forYouIcon}
+          />
+        )}
         <Text
           numberOfLines={1}
           maxFontSizeMultiplier={1.1}
@@ -108,20 +119,28 @@ function MoodChip({
 export default function MoodChips({
   compact = false,
   isNewbie = true,
+  forYouUnlocked = false,
   selected: controlledSelected,
   onSelect,
 }: {
   compact?: boolean;
   isNewbie?: boolean;
+  forYouUnlocked?: boolean;
   selected?: MoodId | null;
   onSelect?: (mood: MoodId | null) => void;
 }) {
-  const [internalSelected, setInternalSelected] = useState<MoodId | null>(isNewbie ? 'newbie' : null);
+  const defaultMood: MoodId | null = forYouUnlocked ? 'for_you' : isNewbie ? 'newbie' : null;
+  const [internalSelected, setInternalSelected] = useState<MoodId | null>(defaultMood);
   const selected = controlledSelected !== undefined ? controlledSelected : internalSelected;
-  const chips = isNewbie ? [NEWBIE_CHIP, ...MOODS] : MOODS;
+  const lead: MoodItem[] = [
+    ...(forYouUnlocked ? [FOR_YOU_CHIP] : []),
+    ...(isNewbie ? [NEWBIE_CHIP] : []),
+  ];
+  const chips = [...lead, ...MOODS];
 
   function toggle(id: MoodId) {
-    const next = id === 'newbie' ? 'newbie' : selected === id ? (isNewbie ? 'newbie' : null) : id;
+    const fallback: MoodId | null = forYouUnlocked ? 'for_you' : isNewbie ? 'newbie' : null;
+    const next = id === 'newbie' || id === 'for_you' ? id : selected === id ? fallback : id;
     if (controlledSelected === undefined) setInternalSelected(next);
     onSelect?.(next);
   }
@@ -195,6 +214,11 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '500',
     letterSpacing: 0,
+  },
+  forYouIcon: {
+    width: 15,
+    height: 15,
+    marginRight: 5,
   },
   compactLabel: {
     fontSize: 12,

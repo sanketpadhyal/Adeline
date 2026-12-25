@@ -1,7 +1,9 @@
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
+import { getAuth } from '@react-native-firebase/auth';
 import { getProfilePhoto, observeSession } from './src/auth/firebase/google';
+import { initializeUserStore } from './src/config';
 import { MD3DarkTheme, PaperProvider } from 'react-native-paper';
 import AuthScreen from './src/auth/AuthScreen';
 import DashboardScreen from './src/dashboard/DashboardScreen';
@@ -34,6 +36,8 @@ export default function App() {
     let frame: number | undefined;
     observeSession(nextSignedIn => {
       setSignedIn(nextSignedIn);
+      const uid = nextSignedIn ? getAuth().currentUser?.uid ?? null : null;
+      void initializeUserStore(uid);
       frame = requestAnimationFrame(() => {
         if (!active) return;
         void SplashScreen.hideAsync().finally(() => {
@@ -87,6 +91,7 @@ export default function App() {
         <DashboardScreen
           key="dashboard"
           profilePhoto={signedIn ? getProfilePhoto() : null}
+          signedIn={signedIn}
           ready={launchDone}
           onRequirePermissions={step => setSetupStep(step)}
         />

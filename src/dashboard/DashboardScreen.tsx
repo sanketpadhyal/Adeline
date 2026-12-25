@@ -28,8 +28,18 @@ import { loadPlaybackState } from '../player/playbackPersistence';
 import { useAppBackHandler } from '../navigation/backHandler';
 import { needsNotificationPermission } from '../setup-pages/notifications';
 import { needsBackgroundPlayPermission } from '../setup-pages/backgroundPlay';
+import {
+  deleteSongDownload,
+  recordAlbumPlay,
+  startSongDownload,
+  toggleLikedSong,
+  useUserData,
+} from '../config';
+import CloudSyncPanel from './CloudSyncPanel';
+import ForYouFeed from './ForYouFeed';
+import { CachedTab, DownloadsTab, LikedTab, RecentTab } from './LibraryTabs';
 
-type CatalogMoodId = Exclude<MoodId, 'newbie'>;
+type CatalogMoodId = Exclude<MoodId, 'newbie' | 'for_you'>;
 type MoodSectionId = 'songs' | 'albums' | 'artists' | 'moreSongs' | 'moreAlbums' | 'singles' | 'deepCuts' | 'artistMix' | 'albumMix';
 const MOOD_SECTION_ORDER: MoodSectionId[] = ['songs', 'albums', 'artists', 'moreSongs', 'moreAlbums', 'singles', 'deepCuts', 'artistMix', 'albumMix'];
 
@@ -54,7 +64,7 @@ function shuffleWithSeed<T>(items: T[], seed: number): T[] {
 }
 
 function isCatalogMood(mood: MoodId | null): mood is CatalogMoodId {
-  return mood !== null && mood !== 'newbie';
+  return mood !== null && mood !== 'newbie' && mood !== 'for_you';
 }
 
 function moodLabel(mood: CatalogMoodId) {
@@ -63,10 +73,12 @@ function moodLabel(mood: CatalogMoodId) {
 
 export default function DashboardScreen({
   profilePhoto,
+  signedIn = false,
   ready = true,
   onRequirePermissions,
 }: {
   profilePhoto: string | null;
+  signedIn?: boolean;
   ready?: boolean;
   onRequirePermissions?: (step: 'notifications' | 'backgroundPlay') => void;
 }) {
@@ -79,11 +91,22 @@ export default function DashboardScreen({
   const topFeatherHeight = 84;
   const topScrimHeight = topBarHeight + topFeatherHeight;
   const topBlurEnd = topBarHeight / topScrimHeight;
+  const userData = useUserData();
+  const [cloudPanelOpen, setCloudPanelOpen] = useState(false);
+  const [forYouLoadMoreTick, setForYouLoadMoreTick] = useState(0);
+  const prevForYouUnlockedRef = useRef(userData.forYouUnlocked);
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const tabHistoryRef = useRef<NavTab[]>(['home']);
   const isNewbie = true;
-  const [selectedMood, setSelectedMood] = useState<MoodId | null>(isNewbie ? 'newbie' : null);
+  const [selectedMood, setSelectedMood] = useState<MoodId | null>(userData.forYouUnlocked ? 'for_you' : isNewbie ? 'newbie' : null);
+
+  useEffect(() => {
+    if (!prevForYouUnlockedRef.current && userData.forYouUnlocked) {
+      prevForYouUnlockedRef.current = true;
+      setSelectedMood('for_you');
+    }
+  }, [userData.forYouUnlocked]);
   const [soundtrackArtUrls, setSoundtrackArtUrls] = useState<string[]>([]);
   const [searchArtworkUrl, setSearchArtworkUrl] = useState<string | null>(null);
   const [newbieFeed, setNewbieFeed] = useState<NewbieFeedData | null>(null);
@@ -482,7 +505,8 @@ export default function DashboardScreen({
       <View style={[styles.headerActions, compact && styles.compactHeaderActions]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cloud"
+          accessibilityLabel="Cloud sync status"
+          onPress={() => setCloudPanelOpen(true)}
           android_ripple={{ color: 'rgba(255, 255, 255, 0.16)', borderless: false, foreground: true }}
           style={({ pressed }) => [
             styles.cloudButton,
@@ -490,7 +514,12 @@ export default function DashboardScreen({
             pressed && styles.updatePillPressed,
           ]}
         >
-          <Ionicons name="cloud-outline" size={compact ? 17 : 19} color="#F2F2F2" />
+          <Ionicons
+            name={userData.syncStatus === 'syncing' ? 'cloud-upload-outline' : 'cloud-outline'}
+            size={compact ? 17 : 19}
+            color={userData.syncPending ? '#F59E0B' : '#B8F22E'}
+          />
+          {userData.syncPending && <View style={styles.cloudPendingDot} />}
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -573,8 +602,14 @@ export default function DashboardScreen({
                     [{ nativeEvent: { contentOffset: { y: scrollY } } }],
                     {
                       useNativeDriver: true,
-                      listener: (event: { nativeEvent: { contentOffset: { y: number } } }) => {
-                        scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
+                      listener: (event: { nativeEvent: { contentOffset: { y: number }; contentSize?: { height: number }; layoutMeasurement?: { height: number } } }) => {
+                        const y = event.nativeEvent.contentOffset.y;
+                        scrollOffsetRef.current = y;
+                        const contentH = event.nativeEvent.contentSize?.height ?? 0;
+                        const viewH = event.nativeEvent.layoutMeasurement?.height ?? 0;
+                        if (selectedMood === 'for_you' && contentH > 0 && y + viewH >= contentH - 260) {
+                          setForYouLoadMoreTick(t => t + 1);
+                        }
                       },
                     },
                   )}
@@ -591,6 +626,15 @@ export default function DashboardScreen({
                         <View style={styles.moodLoadingWrap}>
                           <M3LoadingIndicator size={46} color="#FFFFFF" />
                         </View>
+                      ) : selectedMood === 'for_you' ? (
+                        <ForYouFeed
+                          compact={compact}
+                          refreshKey={refreshKey}
+                          loadMoreTick={forYouLoadMoreTick}
+                          onSelectSong={handleSelectSong}
+                          onSelectOptions={song => setOptionsSong({ id: song.id, videoId: song.videoId, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                          onSelectAlbum={setActiveAlbum}
+                        />
                       ) : newbieFeed ? (
                         selectedMood === 'newbie' ? (
                           <>
@@ -778,12 +822,31 @@ export default function DashboardScreen({
                   </Animated.View>
                 </Animated.ScrollView>
               </View>
-              {activeTab !== 'home' && activeTab !== 'search' && (
-                <View style={styles.emptyTab}>
-                  <Text style={styles.emptyTabTitle}>
-                    {activeTab === 'explore' ? 'Cached songs' : activeTab === 'liked' ? 'Liked' : activeTab === 'recent' ? 'Recent' : 'Downloads'}
-                  </Text>
-                </View>
+              {activeTab === 'recent' && (
+                <RecentTab
+                  topPadding={insets.top + headerHeight + 8}
+                  onSelectSong={handleSelectSong}
+                  onSelectAlbum={setActiveAlbum}
+                />
+              )}
+              {activeTab === 'liked' && (
+                <LikedTab
+                  topPadding={insets.top + headerHeight + 8}
+                  onSelectSong={handleSelectSong}
+                  onSelectAlbum={setActiveAlbum}
+                />
+              )}
+              {activeTab === 'explore' && (
+                <CachedTab
+                  topPadding={insets.top + headerHeight + 8}
+                  onSelectSong={handleSelectSong}
+                />
+              )}
+              {activeTab === 'downloads' && (
+                <DownloadsTab
+                  topPadding={insets.top + headerHeight + 8}
+                  onSelectSong={handleSelectSong}
+                />
               )}
             </Animated.View>
           </View>
@@ -859,6 +922,7 @@ export default function DashboardScreen({
                 <MoodChips
                   compact={compact}
                   isNewbie={isNewbie}
+                  forYouUnlocked={userData.forYouUnlocked}
                   selected={selectedMood}
                   onSelect={handleMoodSelect}
                 />
@@ -886,10 +950,16 @@ export default function DashboardScreen({
           visible={Boolean(optionsSong)}
           onClose={() => setOptionsSong(null)}
           track={optionsSong}
-          liked={false}
-          downloaded={false}
-          onToggleLike={() => {}}
-          onToggleDownload={() => {}}
+          liked={userData.likedSongs.some(item => item.id === optionsSong.id && item.liked)}
+          downloaded={userData.downloads.some(item => item.id === optionsSong.id)}
+          onToggleLike={() => toggleLikedSong(optionsSong)}
+          onToggleDownload={() => {
+            if (userData.downloads.some(item => item.id === optionsSong.id)) {
+              deleteSongDownload(optionsSong.id);
+            } else {
+              void startSongDownload(optionsSong);
+            }
+          }}
           onShare={() => {
             Share.share({
               message: `${optionsSong.title} - ${optionsSong.artistName}`,
@@ -919,7 +989,17 @@ export default function DashboardScreen({
           const album = activeAlbum;
           void ensurePlaybackPermissions().then(allowed => {
             if (!allowed) return;
-            if (album) setPlayingAlbum(album);
+            if (album) {
+              setPlayingAlbum(album);
+              recordAlbumPlay({
+                id: album.id,
+                title: album.title,
+                artistName: album.artistName,
+                artworkUrl: album.artworkUrl,
+                kindLabel: album.kindLabel,
+                externalUrl: album.externalUrl,
+              });
+            }
             setActiveTrack(track);
           });
         }}
@@ -985,6 +1065,11 @@ export default function DashboardScreen({
           />
         </Animated.View>
       )}
+      <CloudSyncPanel
+        visible={cloudPanelOpen}
+        onClose={() => setCloudPanelOpen(false)}
+        signedIn={signedIn}
+      />
       {panel && <AlertPanel name={panel} onClose={() => setPanel(null)} />}
     </View>
   );
@@ -1052,6 +1137,7 @@ const styles = StyleSheet.create({
   updateButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   updatePill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#1C1C1C', overflow: 'hidden' },
   cloudButton: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1C1C1C', overflow: 'hidden' },
+  cloudPendingDot: { position: 'absolute', top: 6, right: 6, width: 6, height: 6, borderRadius: 3, backgroundColor: '#F59E0B' },
   compactCloudButton: { width: 32, height: 32, borderRadius: 11 },
   updatePillPressed: { borderRadius: 9, opacity: 0.9 },
   compactUpdatePill: { height: 32, paddingHorizontal: 12, borderRadius: 11, gap: 5 },

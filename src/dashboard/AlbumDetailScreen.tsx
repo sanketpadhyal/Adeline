@@ -21,6 +21,7 @@ import type { FeedAlbum } from './newbieData';
 import type { TrackItem } from '../player/PlayerSheet';
 import { detectUserCountry } from './geo';
 import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
+import { toggleLikedAlbum, useUserData } from '../config';
 import { fetchYouTubeBrowseTracks } from '../youtube/browse';
 
 function toHdArtworkUrl(url: string): string {
@@ -428,6 +429,21 @@ export default function AlbumDetailScreen({
   };
 
   const active = album ?? displayedAlbum;
+  const userData = useUserData();
+  const likedAlbum = active ? userData.likedAlbums.some(item => item.id === active.id && item.liked) : false;
+
+  const handleToggleLikeAlbum = () => {
+    if (!active) return;
+    toggleLikedAlbum({
+      id: active.id,
+      title: active.title,
+      artistName: active.artistName,
+      artworkUrl: active.artworkUrl,
+      kindLabel: active.kindLabel,
+      externalUrl: active.externalUrl,
+    });
+  };
+
   if (!active) return null;
   const hdArtworkUrl = toHdArtworkUrl(active.artworkUrl);
 
@@ -529,12 +545,12 @@ export default function AlbumDetailScreen({
                   size={44}
                   radius={22}
                   pressedRadius={13}
-                  backgroundColor={saved ? '#FFFFFF' : 'rgba(255,255,255,0.12)'}
+                  backgroundColor={likedAlbum ? '#B8F22E' : 'rgba(255,255,255,0.12)'}
                   rippleColor="rgba(255,255,255,0.22)"
-                  accessibilityLabel={saved ? 'Remove album from saved' : 'Save album'}
-                  onPress={() => setSaved(value => !value)}
+                  accessibilityLabel={likedAlbum ? 'Unlike album' : 'Like album'}
+                  onPress={handleToggleLikeAlbum}
                 >
-                  <Ionicons name={saved ? 'checkmark' : 'add'} size={23} color={saved ? '#0A0A0A' : '#E7E7E7'} />
+                  <Ionicons name={likedAlbum ? 'heart' : 'heart-outline'} size={22} color={likedAlbum ? '#0A0A0A' : '#E7E7E7'} />
                 </M3MorphButton>
                 <M3MorphButton
                   size={44}

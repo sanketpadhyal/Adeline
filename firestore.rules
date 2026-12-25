@@ -9,17 +9,48 @@ service cloud.firestore {
 
       function validProfile() {
         let data = request.resource.data;
-        return (data.name == null || data.name is string)
-          && (data.photoURL == null || data.photoURL is string)
+        return (!('name' in data) || data.name == null || data.name is string)
+          && (!('email' in data) || data.email == null || data.email is string)
+          && (!('photoURL' in data) || data.photoURL == null || data.photoURL is string)
           && data.createdAt is timestamp && data.lastLoginAt is timestamp
           && data.createdAt <= data.lastLoginAt && data.lastLoginAt <= request.time;
       }
 
+      function allowedKeys() {
+        return [
+          'email',
+          'name',
+          'photoURL',
+          'createdAt',
+          'lastLoginAt',
+          'lastSongPlayed',
+          'playedSongsHistory',
+          'playedAlbumsHistory',
+          'timeSpentSec',
+          'likedSongs',
+          'likedAlbums',
+          'searchHistory',
+          'lastSyncedAt',
+        ];
+      }
+
+      function validSyncFields() {
+        let data = request.resource.data;
+        return (!('timeSpentSec' in data) || (data.timeSpentSec is number && data.timeSpentSec >= 0))
+          && (!('playedSongsHistory' in data) || data.playedSongsHistory is list)
+          && (!('playedAlbumsHistory' in data) || data.playedAlbumsHistory is list)
+          && (!('likedSongs' in data) || data.likedSongs is list)
+          && (!('likedAlbums' in data) || data.likedAlbums is list)
+          && (!('searchHistory' in data) || data.searchHistory is list)
+          && (!('lastSongPlayed' in data) || data.lastSongPlayed == null || data.lastSongPlayed is map)
+          && (!('lastSyncedAt' in data) || data.lastSyncedAt == null || data.lastSyncedAt is timestamp);
+      }
+
       allow get: if owner();
-      allow create: if owner() && validProfile()
-        && request.resource.data.keys().hasOnly(['name', 'photoURL', 'createdAt', 'lastLoginAt']);
-      allow update: if owner() && validProfile()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photoURL', 'lastLoginAt'])
+      allow create: if owner() && validProfile() && validSyncFields()
+        && request.resource.data.keys().hasOnly(allowedKeys());
+      allow update: if owner() && validProfile() && validSyncFields()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedKeys())
         && request.resource.data.lastLoginAt >= resource.data.lastLoginAt;
     }
   }

@@ -35,6 +35,7 @@ function slideOpacity(progress: Animated.Value, index: number, total: number) {
 }
 
 const MOOD_BG_GRADIENTS: Record<string, [string, string, string]> = {
+  for_you: ['#365314', '#142608', '#030303'],
   workout: ['#991B1B', '#450A0A', '#030303'],
   feel_good: ['#B45309', '#451A03', '#030303'],
   romance: ['#9D174D', '#4A0422', '#030303'],

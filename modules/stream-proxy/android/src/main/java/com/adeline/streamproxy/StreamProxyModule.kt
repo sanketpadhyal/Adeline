@@ -1,8 +1,18 @@
 package com.adeline.streamproxy
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.BufferedReader
+import java.io.File
+import java.io.FileOutputStream
 import java.io.InputStreamReader
 import java.io.OutputStream
 import java.net.HttpURLConnection
@@ -13,6 +23,7 @@ import java.net.URL
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 private data class StreamEntry(
   val url: String,
@@ -21,8 +32,11 @@ private data class StreamEntry(
   val mimeType: String,
 )
 
+private const val SYNC_CHANNEL_ID = "adeline_sync"
+
 class StreamProxyModule : Module() {
   private val streams = ConcurrentHashMap<String, StreamEntry>()
+  private val activeCancels = ConcurrentHashMap<String, AtomicBoolean>()
   private val chunkCache = object : LinkedHashMap<String, ByteArray>(16, 0.75f, true) {
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ByteArray>?): Boolean = size > 12
   }
@@ -35,6 +49,7 @@ class StreamProxyModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("StreamProxy")
+    Events("onDownloadProgress")
 
     AsyncFunction("getPoToken") { videoId: String ->
       val bundle = minter.getPoToken(videoId) ?: return@AsyncFunction null
@@ -68,13 +83,183 @@ class StreamProxyModule : Module() {
       "http://127.0.0.1:$serverPort/stream/$id"
     }
 
+    AsyncFunction("downloadToFile") Coroutine { id: String, url: String, userAgent: String, bucket: String, mimeType: String ->
+      val context = appContext.reactContext ?: return@Coroutine null
+      val dir = resolveBucketDir(context, bucket)
+      val ext = when {
+        mimeType.contains("webm", ignoreCase = true) -> "webm"
+        mimeType.contains("mpeg", ignoreCase = true) -> "mp3"
+        else -> "m4a"
+      }
+      val safeId = id.replace(Regex("[^a-zA-Z0-9_-]"), "_")
+      val target = File(dir, "$safeId.$ext")
+      val temp = File(dir, "$safeId.$ext.part")
+
+      if (target.exists() && target.length() > 16384L) {
+        return@Coroutine mapOf(
+          "localUri" to "file://${target.absolutePath}",
+          "sizeBytes" to target.length().toDouble(),
+          "mimeType" to mimeType.substringBefore(';').ifBlank { "audio/mp4" },
+        )
+      }
+
+      val canceled = AtomicBoolean(false)
+      activeCancels[id] = canceled
+      var conn: HttpURLConnection? = null
+      try {
+        conn = (URL(url).openConnection() as HttpURLConnection).apply {
+          connectTimeout = 12000
+          readTimeout = 20000
+          instanceFollowRedirects = true
+          setRequestProperty("User-Agent", userAgent)
+        }
+        val code = conn.responseCode
+        if (code !in 200..299) return@Coroutine null
+        val total = conn.contentLengthLong.coerceAtLeast(0L)
+        val buffer = ByteArray(32768)
+        var downloaded = 0L
+        var lastEmitAt = 0L
+
+        conn.inputStream.use { input ->
+          FileOutputStream(temp).use { output ->
+            while (true) {
+              if (canceled.get()) {
+                temp.delete()
+                return@Coroutine null
+              }
+              val read = input.read(buffer)
+              if (read <= 0) break
+              output.write(buffer, 0, read)
+              downloaded += read
+              val now = System.currentTimeMillis()
+              if (bucket == "downloads" && (now - lastEmitAt >= 90L || (total > 0 && downloaded >= total))) {
+                lastEmitAt = now
+                sendEvent(
+                  "onDownloadProgress",
+                  mapOf(
+                    "id" to id,
+                    "bytesWritten" to downloaded.toDouble(),
+                    "totalBytes" to total.toDouble(),
+                  ),
+                )
+              }
+            }
+            output.flush()
+          }
+        }
+
+        if (downloaded < 4096L) {
+          temp.delete()
+          return@Coroutine null
+        }
+        if (target.exists()) target.delete()
+        if (!temp.renameTo(target)) {
+          temp.copyTo(target, overwrite = true)
+          temp.delete()
+        }
+        mapOf(
+          "localUri" to "file://${target.absolutePath}",
+          "sizeBytes" to target.length().toDouble(),
+          "mimeType" to mimeType.substringBefore(';').ifBlank { "audio/mp4" },
+        )
+      } catch (_: Exception) {
+        temp.delete()
+        null
+      } finally {
+        activeCancels.remove(id)
+        conn?.disconnect()
+      }
+    }
+
+    Function("cancelDownload") { id: String ->
+      activeCancels[id]?.set(true)
+      Unit
+    }
+
+    Function("deleteLocalFile") { localUri: String ->
+      try {
+        val path = localUri.removePrefix("file://")
+        File(path).delete()
+      } catch (_: Exception) {
+        false
+      }
+    }
+
+    Function("fileExists") { localUri: String ->
+      try {
+        val path = localUri.removePrefix("file://")
+        val f = File(path)
+        f.exists() && f.length() > 4096L
+      } catch (_: Exception) {
+        false
+      }
+    }
+
+    Function("clearCacheBucket") {
+      try {
+        val context = appContext.reactContext ?: return@Function false
+        val dir = resolveBucketDir(context, "cache")
+        dir.listFiles()?.forEach { it.delete() }
+        true
+      } catch (_: Exception) {
+        false
+      }
+    }
+
+    Function("showNotification") { title: String, body: String ->
+      try {
+        val context = appContext.reactContext ?: return@Function false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          val granted = ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.POST_NOTIFICATIONS,
+          ) == PackageManager.PERMISSION_GRANTED
+          if (!granted) return@Function false
+        }
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return@Function false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+          val existing = nm.getNotificationChannel(SYNC_CHANNEL_ID)
+          if (existing == null) {
+            val channel = NotificationChannel(
+              SYNC_CHANNEL_ID,
+              "Adeline Sync & Downloads",
+              NotificationManager.IMPORTANCE_LOW,
+            )
+            nm.createNotificationChannel(channel)
+          }
+        }
+        val notification = NotificationCompat.Builder(context, SYNC_CHANNEL_ID)
+          .setSmallIcon(context.applicationInfo.icon)
+          .setContentTitle(title)
+          .setContentText(body)
+          .setAutoCancel(true)
+          .setPriority(NotificationCompat.PRIORITY_LOW)
+          .build()
+        nm.notify((System.currentTimeMillis() and 0x7FFF).toInt(), notification)
+        true
+      } catch (_: Exception) {
+        false
+      }
+    }
+
     OnDestroy {
+      activeCancels.values.forEach { it.set(true) }
       try {
         serverSocket?.close()
       } catch (_: Exception) {
       }
       serverSocket = null
     }
+  }
+
+  private fun resolveBucketDir(context: Context, bucket: String): File {
+    val base = if (bucket == "downloads") {
+      File(context.filesDir, "adeline_downloads")
+    } else {
+      File(context.cacheDir, "adeline_audio_cache")
+    }
+    if (!base.exists()) base.mkdirs()
+    return base
   }
 
   private fun ensureServer() {

@@ -7,6 +7,18 @@ export type PoTokenResult = {
   userAgent: string;
 };
 
+export type DownloadFileResult = {
+  localUri: string;
+  sizeBytes: number;
+  mimeType: string;
+};
+
+export type DownloadProgressEvent = {
+  id: string;
+  bytesWritten: number;
+  totalBytes: number;
+};
+
 type StreamProxyNative = {
   registerStream(
     url: string,
@@ -16,6 +28,22 @@ type StreamProxyNative = {
   ): string;
   getPoToken(videoId: string): Promise<PoTokenResult | null>;
   peekPoToken(videoId: string): PoTokenResult | null;
+  downloadToFile?(
+    id: string,
+    url: string,
+    userAgent: string,
+    bucket: 'downloads' | 'cache',
+    mimeType: string,
+  ): Promise<DownloadFileResult | null>;
+  cancelDownload?(id: string): void;
+  deleteLocalFile?(localUri: string): boolean;
+  fileExists?(localUri: string): boolean;
+  clearCacheBucket?(): boolean;
+  showNotification?(title: string, body: string): boolean;
+  addListener?(
+    eventName: 'onDownloadProgress',
+    listener: (event: DownloadProgressEvent) => void,
+  ): { remove(): void };
 };
 
 const NativeProxy = requireOptionalNativeModule<StreamProxyNative>('StreamProxy');
@@ -46,4 +74,62 @@ export function peekPoToken(videoId: string): PoTokenResult | null {
   } catch {
     return null;
   }
+}
+
+export async function downloadAudioToFile(
+  id: string,
+  url: string,
+  userAgent: string,
+  bucket: 'downloads' | 'cache',
+  mimeType: string,
+): Promise<DownloadFileResult | null> {
+  if (!NativeProxy?.downloadToFile) return null;
+  try {
+    return await NativeProxy.downloadToFile(id, url, userAgent, bucket, mimeType);
+  } catch {
+    return null;
+  }
+}
+
+export function cancelAudioDownload(id: string): void {
+  NativeProxy?.cancelDownload?.(id);
+}
+
+export function deleteLocalAudioFile(localUri: string): boolean {
+  try {
+    return NativeProxy?.deleteLocalFile?.(localUri) ?? false;
+  } catch {
+    return false;
+  }
+}
+
+export function localAudioFileExists(localUri: string): boolean {
+  try {
+    return NativeProxy?.fileExists?.(localUri) ?? false;
+  } catch {
+    return false;
+  }
+}
+
+export function clearAudioCacheBucket(): boolean {
+  try {
+    return NativeProxy?.clearCacheBucket?.() ?? false;
+  } catch {
+    return false;
+  }
+}
+
+export function showSystemNotification(title: string, body: string): void {
+  try {
+    NativeProxy?.showNotification?.(title, body);
+  } catch {
+    return;
+  }
+}
+
+export function subscribeDownloadProgress(
+  listener: (event: DownloadProgressEvent) => void,
+): { remove(): void } {
+  if (!NativeProxy?.addListener) return { remove: () => undefined };
+  return NativeProxy.addListener('onDownloadProgress', listener);
 }

@@ -21,6 +21,18 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type ArtworkPalette, getArtworkPalette, M3LoadingIndicator } from '../../modules/m3-wavy-progress';
+import {
+  cacheSongInBackground,
+  deleteSongDownload,
+  getBestPlayableLocalUri,
+  recordSongPlay,
+  setMusicPlayingForTimer,
+  startSongDownload,
+  toggleLikedSong,
+  useActiveDownloads,
+  useUserData,
+} from '../config';
+import CircularProgressRing from '../ui/CircularProgressRing';
 import { useAppBackHandler } from '../navigation/backHandler';
 import { getProxiedStreamUrl } from '../../modules/stream-proxy';
 import { fetchSongLyrics, fetchSyncedLyricsLrc, type LyricsData } from '../youtube/playerExtras';
@@ -122,8 +134,12 @@ function PlayerSheet({
   const gestureTickedRef = useRef(false);
   const [expanded, setExpanded] = useState(false);
   const [buffering, setBuffering] = useState(true);
-  const [liked, setLiked] = useState(false);
-  const [downloaded, setDownloaded] = useState(false);
+  const userData = useUserData();
+  const activeDownloads = useActiveDownloads();
+  const liked = userData.likedSongs.some(item => item.id === track.id && item.liked);
+  const downloaded = userData.downloads.some(item => item.id === track.id);
+  const activeDownload = activeDownloads[track.id];
+  const isDownloading = activeDownload?.status === 'downloading';
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [fallbackDuration, setFallbackDuration] = useState(0);
@@ -198,6 +214,7 @@ function PlayerSheet({
   }, []);
 
   useEffect(() => {
+    setMusicPlayingForTimer(playing);
     onPlayingChange?.(playing);
     Animated.spring(playShapeAnim, {
       toValue: playing ? 1 : 0,
@@ -280,8 +297,6 @@ function PlayerSheet({
 
   useEffect(() => {
     const reqId = ++requestIdRef.current;
-    setLiked(false);
-    setDownloaded(false);
     setScrubRatio(null);
     scrubRatioRef.current = null;
     setLyrics(null);
@@ -390,10 +405,74 @@ function PlayerSheet({
             if (!controller.signal.aborted) setLyricsLoading(false);
           });
 
+        const localOfflineUri = getBestPlayableLocalUri(track.id);
+        if (localOfflineUri) {
+          player.replace({ uri: localOfflineUri });
+          hydratedTrackRef.current = track.id;
+          lastPersistedAtRef.current = Date.now();
+          if (resumePosRef.current > 1) {
+            player.seekTo(resumePosRef.current).catch(() => undefined);
+            resumePosRef.current = 0;
+          }
+          const hdArtworkUrl = toHdArtworkUrl(track.artworkUrl);
+          player.setActiveForLockScreen(
+            true,
+            {
+              title: track.title,
+              artist: track.artistName,
+              artworkUrl: hdArtworkUrl,
+              isLiked: liked,
+            },
+            {
+              showNextTrack: true,
+              showPreviousTrack: false,
+              showLike: true,
+              showSeekForward: false,
+              showSeekBackward: false,
+            },
+          );
+          player.loop = repeat;
+          if (shouldResumePlaying) {
+            player.play();
+            recordSongPlay({
+              id: track.id,
+              videoId: targetVideoId,
+              title: track.title,
+              artistName: track.artistName,
+              artworkUrl: track.artworkUrl,
+            });
+          } else {
+            player.pause();
+          }
+          setBuffering(false);
+          return;
+        }
+
         const resolved = cachedImmediate ?? (await resolveAudioStream(targetVideoId, controller.signal));
         if (!resolved || controller.signal.aborted || reqId !== requestIdRef.current) {
           if (reqId === requestIdRef.current) setBuffering(false);
           return;
+        }
+        cacheSongInBackground(
+          {
+            id: track.id,
+            videoId: targetVideoId,
+            title: track.title,
+            artistName: track.artistName,
+            artworkUrl: track.artworkUrl,
+          },
+          resolved.url,
+          resolved.userAgent,
+          resolved.mimeType,
+        );
+        if (shouldResumePlaying) {
+          recordSongPlay({
+            id: track.id,
+            videoId: targetVideoId,
+            title: track.title,
+            artistName: track.artistName,
+            artworkUrl: track.artworkUrl,
+          });
         }
         setFallbackDuration(resolved.durationSec);
         activeClientIdRef.current = resolved.clientId;
@@ -555,7 +634,13 @@ function PlayerSheet({
 
   function toggleLike() {
     Vibration.vibrate(10);
-    setLiked(prev => !prev);
+    toggleLikedSong({
+      id: track.id,
+      videoId: track.videoId,
+      title: track.title,
+      artistName: track.artistName,
+      artworkUrl: track.artworkUrl,
+    });
     likeScale.setValue(0.74);
     Animated.spring(likeScale, {
       toValue: 1,
@@ -563,6 +648,22 @@ function PlayerSheet({
       bounciness: 12,
       useNativeDriver: true,
     }).start();
+  }
+
+  function handleDownloadPress() {
+    Vibration.vibrate(10);
+    if (downloaded) {
+      deleteSongDownload(track.id);
+      return;
+    }
+    if (isDownloading) return;
+    void startSongDownload({
+      id: track.id,
+      videoId: track.videoId,
+      title: track.title,
+      artistName: track.artistName,
+      artworkUrl: track.artworkUrl,
+    });
   }
 
   function skip(delta: number) {
@@ -589,7 +690,7 @@ function PlayerSheet({
       skipRef.current(-1);
     });
     const subLike = player.addListener('remoteToggleLike', () => {
-      setLiked(prev => !prev);
+      toggleLike();
     });
     return () => {
       subNext.remove();
@@ -953,19 +1054,28 @@ function PlayerSheet({
               >
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={downloaded ? 'Downloaded' : 'Download song'}
-                  onPress={() => {
-                    Vibration.vibrate(10);
-                    setDownloaded(prev => !prev);
-                  }}
+                  accessibilityLabel={downloaded ? 'Downloaded' : isDownloading ? 'Downloading song' : 'Download song'}
+                  onPress={handleDownloadPress}
                   android_ripple={{ color: palette.accent, borderless: false, foreground: true }}
                   style={styles.pillFillPress}
                 >
-                  <MaterialIcons
-                    name={downloaded ? 'download-done' : 'download'}
-                    size={20}
-                    color={downloaded ? palette.onAccent : palette.accent}
-                  />
+                  {isDownloading ? (
+                    <CircularProgressRing
+                      progress={activeDownload?.progress ?? 0}
+                      size={22}
+                      stroke={2.5}
+                      color={palette.accent}
+                      trackColor="rgba(255, 255, 255, 0.18)"
+                      showPercent
+                      textColor={palette.accent}
+                    />
+                  ) : (
+                    <MaterialIcons
+                      name={downloaded ? 'download-done' : 'download'}
+                      size={20}
+                      color={downloaded ? palette.onAccent : palette.accent}
+                    />
+                  )}
                 </Pressable>
               </Animated.View>
               <Animated.View
@@ -1331,8 +1441,8 @@ function PlayerSheet({
             liked={liked}
             downloaded={downloaded}
             sleepMinutes={sleepMinutes}
-            onToggleLike={() => setLiked(prev => !prev)}
-            onToggleDownload={() => setDownloaded(prev => !prev)}
+            onToggleLike={toggleLike}
+            onToggleDownload={handleDownloadPress}
             onShare={handleShare}
             onOpenLyrics={() => setLyricsOpen(true)}
             onOpenQueue={() => setQueueOpen(true)}
