@@ -76,7 +76,7 @@ export default function App() {
       {signedIn && syncFailed && <AlertPanel name="profileSyncFailed" onClose={() => setSyncFailed(false)} />}
       <TopToastHost />
       <LaunchAnimation onFinish={() => setLaunchDone(true)} />
-      <StatusBar style="light" />
+      <StatusBar style={launchDone ? 'light' : 'dark'} />
     </PaperProvider>
   );
 }
