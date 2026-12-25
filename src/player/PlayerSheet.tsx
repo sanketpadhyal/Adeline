@@ -668,7 +668,7 @@ function PlayerSheet({
   });
   const sheetBg = expand.interpolate({
     inputRange: [0, 1],
-    outputRange: ['#111114', '#0B0B0E'],
+    outputRange: ['#030303', '#0B0B0E'],
   });
   const miniOpacity = expand.interpolate({
     inputRange: [0, 0.25, 1],
