@@ -2,12 +2,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
-import { memo, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, memo, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
   PanResponder,
   Pressable,
+  ScrollView,
+  Share,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -16,7 +18,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 import { getProxiedStreamUrl } from '../../modules/stream-proxy';
+import { type ArtistDetails, fetchArtistDetails, fetchSongLyrics, type LyricsData } from '../youtube/playerExtras';
 import { fetchUpNextQueue, searchYouTubeMusicSongs } from '../youtube/queue';
+import { PlayerExtraSections } from './PlayerExtraSections';
+import { FullLyricsModal, MoreOptionsModal, QueueModal } from './PlayerModals';
 import {
   getCachedStream,
   invalidateStream,
@@ -78,6 +83,16 @@ function PlayerSheet({
   const [queue, setQueue] = useState<TrackItem[]>([track]);
   const [trackBarWidth, setTrackBarWidth] = useState(width - 44);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [lyrics, setLyrics] = useState<LyricsData | null>(null);
+  const [artistDetails, setArtistDetails] = useState<ArtistDetails | null>(null);
+  const [showStickyBar, setShowStickyBar] = useState(false);
+  const [lyricsOpen, setLyricsOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [queueOpen, setQueueOpen] = useState(false);
+  const [sleepMinutes, setSleepMinutes] = useState<number | null>(null);
+  const scrollOffsetRef = useRef(0);
+  const fullScrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
+  const sleepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const queueRef = useRef<TrackItem[]>([track]);
   const requestIdRef = useRef(0);
   const resumePosRef = useRef(0);
@@ -119,6 +134,11 @@ function PlayerSheet({
     const reqId = ++requestIdRef.current;
     setLiked(false);
     setDownloaded(false);
+    setLyrics(null);
+    setArtistDetails(null);
+    setShowStickyBar(false);
+    scrollOffsetRef.current = 0;
+    fullScrollRef.current?.scrollTo({ y: 0, animated: false });
     setFallbackDuration(0);
     if (prevTrackIdRef.current !== track.id) {
       prevTrackIdRef.current = track.id;
@@ -159,27 +179,39 @@ function PlayerSheet({
           return;
         }
 
-        if (needsQueueFetch) {
-          fetchUpNextQueue(targetVideoId, controller.signal)
-            .then(({ queue: fetched }) => {
-              if (!controller.signal.aborted && fetched.length > 0) {
-                const mapped = fetched.map(s => ({
-                  id: s.id,
-                  videoId: s.videoId,
-                  title: s.name,
-                  artistName: s.artistName,
-                  artworkUrl: s.artworkUrl,
-                }));
-                setQueue(mapped);
-                const nextIds = mapped
-                  .slice(1, 4)
-                  .map(item => item.videoId)
-                  .filter((id): id is string => Boolean(id));
-                prefetchAudioStreams(nextIds);
-              }
-            })
-            .catch(() => undefined);
-        }
+        fetchUpNextQueue(targetVideoId, controller.signal)
+          .then(({ queue: fetched, lyricsBrowseId }) => {
+            if (controller.signal.aborted) return;
+            if (needsQueueFetch && fetched.length > 0) {
+              const mapped = fetched.map(s => ({
+                id: s.id,
+                videoId: s.videoId,
+                title: s.name,
+                artistName: s.artistName,
+                artworkUrl: s.artworkUrl,
+              }));
+              setQueue(mapped);
+              const nextIds = mapped
+                .slice(1, 4)
+                .map(item => item.videoId)
+                .filter((id): id is string => Boolean(id));
+              prefetchAudioStreams(nextIds);
+            }
+            if (lyricsBrowseId) {
+              fetchSongLyrics(lyricsBrowseId, controller.signal)
+                .then(l => {
+                  if (!controller.signal.aborted && l) setLyrics(l);
+                })
+                .catch(() => undefined);
+            }
+          })
+          .catch(() => undefined);
+
+        fetchArtistDetails(track.artistName, controller.signal)
+          .then(details => {
+            if (!controller.signal.aborted && details) setArtistDetails(details);
+          })
+          .catch(() => undefined);
 
         const resolved = cachedImmediate ?? (await resolveAudioStream(targetVideoId, controller.signal));
         if (!resolved || controller.signal.aborted || reqId !== requestIdRef.current) {
@@ -339,9 +371,43 @@ function PlayerSheet({
     };
   }, [player]);
 
+  function handleShare() {
+    const shareUrl = track.videoId ? `https://music.youtube.com/watch?v=${track.videoId}` : '';
+    const message = shareUrl
+      ? `${track.title} — ${track.artistName}\n${shareUrl}`
+      : `${track.title} — ${track.artistName}`;
+    Share.share({ message }).catch(() => undefined);
+  }
+
+  function handleSleepTimer(minutes: number | null) {
+    if (sleepTimerRef.current) {
+      clearTimeout(sleepTimerRef.current);
+      sleepTimerRef.current = null;
+    }
+    setSleepMinutes(minutes);
+    if (minutes !== null && minutes > 0) {
+      sleepTimerRef.current = setTimeout(() => {
+        player.pause();
+        setSleepMinutes(null);
+        sleepTimerRef.current = null;
+      }, minutes * 60 * 1000);
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      if (sleepTimerRef.current) clearTimeout(sleepTimerRef.current);
+    };
+  }, []);
+
   const panResponder = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 10 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
+      onMoveShouldSetPanResponder: (_, g) => {
+        if (Math.abs(g.dy) <= 10 || Math.abs(g.dy) <= Math.abs(g.dx) * 1.4) return false;
+        if (isExpandedRef.current && scrollOffsetRef.current > 4) return false;
+        if (isExpandedRef.current && g.dy < 0) return false;
+        return true;
+      },
       onPanResponderMove: (_, g) => {
         if (!isExpandedRef.current && g.dy < 0) {
           const p = Math.min(1, Math.max(0, -g.dy / (height * 0.5)));
@@ -503,12 +569,59 @@ function PlayerSheet({
           styles.fullLayer,
           {
             opacity: fullOpacity,
-            paddingTop: insets.top + 10,
-            paddingBottom: Math.max(insets.bottom, 16) + 8,
             transform: [{ scale: fullScale }],
           },
         ]}
       >
+        {showStickyBar && (
+          <View style={[styles.stickyBar, { paddingTop: insets.top + 6 }]}>
+            <Image
+              source={{ uri: toHdArtworkUrl(track.artworkUrl) }}
+              contentFit="cover"
+              style={styles.stickyThumb}
+            />
+            <View style={styles.stickyMeta}>
+              <Text numberOfLines={1} style={styles.stickyTitle}>{track.title}</Text>
+              <Text numberOfLines={1} style={styles.stickyArtist}>{track.artistName}</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setLiked(prev => !prev)}
+              style={styles.stickyIconBtn}
+            >
+              <Ionicons
+                name={liked ? 'checkmark-circle' : 'heart-outline'}
+                size={22}
+                color={liked ? '#B8F22E' : '#FFFFFF'}
+              />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={togglePlay}
+              style={styles.stickyIconBtn}
+            >
+              <Ionicons name={playing ? 'pause' : 'play'} size={22} color="#FFFFFF" />
+            </Pressable>
+          </View>
+        )}
+
+        <ScrollView
+          ref={fullScrollRef}
+          showsVerticalScrollIndicator={false}
+          overScrollMode="never"
+          scrollEventThrottle={16}
+          onScroll={e => {
+            const y = e.nativeEvent.contentOffset.y;
+            scrollOffsetRef.current = y;
+            const threshold = height * 0.62;
+            if (y > threshold && !showStickyBar) setShowStickyBar(true);
+            else if (y <= threshold && showStickyBar) setShowStickyBar(false);
+          }}
+          contentContainerStyle={{
+            paddingTop: insets.top + 10,
+            paddingBottom: Math.max(insets.bottom, 20) + 18,
+          }}
+        >
         <View style={styles.topBar}>
           <Pressable
             accessibilityRole="button"
@@ -541,6 +654,7 @@ function PlayerSheet({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Share"
+              onPress={handleShare}
               android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
               style={styles.tonalPillLeft}
             >
@@ -562,7 +676,7 @@ function PlayerSheet({
           </View>
         </View>
 
-        <View style={styles.artContainer}>
+        <View style={[styles.artContainer, { height: artSize + 36 }]}>
           <View style={[styles.fullArtWrap, { width: artSize, height: artSize }]}>
             <Image
               source={{ uri: toHdArtworkUrl(track.artworkUrl) }}
@@ -653,11 +767,14 @@ function PlayerSheet({
 
           <View style={styles.bottomBar}>
             <View style={styles.bottomGroup}>
-              <Pressable style={styles.bottomBtn}>
+              <Pressable onPress={() => setQueueOpen(true)} style={styles.bottomBtn}>
                 <Ionicons name="list" size={20} color="#FFFFFF" />
               </Pressable>
-              <Pressable style={styles.bottomBtn}>
-                <Ionicons name="moon-outline" size={19} color="#FFFFFF" />
+              <Pressable
+                onPress={() => handleSleepTimer(sleepMinutes ? null : 30)}
+                style={[styles.bottomBtn, Boolean(sleepMinutes) && styles.bottomBtnActive]}
+              >
+                <Ionicons name="moon-outline" size={19} color={sleepMinutes ? '#B8F22E' : '#FFFFFF'} />
               </Pressable>
               <Pressable
                 onPress={() => setShuffle(prev => !prev)}
@@ -665,7 +782,7 @@ function PlayerSheet({
               >
                 <Ionicons name="shuffle" size={19} color={shuffle ? '#B8F22E' : '#FFFFFF'} />
               </Pressable>
-              <Pressable style={styles.bottomBtn}>
+              <Pressable onPress={() => setLyricsOpen(true)} style={styles.bottomBtn}>
                 <Ionicons name="chatbox-ellipses-outline" size={19} color="#FFFFFF" />
               </Pressable>
               <Pressable
@@ -675,11 +792,61 @@ function PlayerSheet({
                 <Ionicons name="repeat" size={19} color={repeat ? '#B8F22E' : '#FFFFFF'} />
               </Pressable>
             </View>
-            <Pressable style={styles.tonalCircle}>
+            <Pressable onPress={() => setOptionsOpen(true)} style={styles.tonalCircle}>
               <Ionicons name="ellipsis-vertical" size={18} color="#FFFFFF" />
             </Pressable>
           </View>
+
+          <PlayerExtraSections
+            track={track}
+            lyrics={lyrics}
+            artist={artistDetails}
+            queue={queue}
+            elapsed={elapsed}
+            onOpenLyrics={() => setLyricsOpen(true)}
+            onSelectTrack={onChangeTrack}
+          />
         </View>
+        </ScrollView>
+
+        <FullLyricsModal
+          visible={lyricsOpen}
+          onClose={() => setLyricsOpen(false)}
+          track={track}
+          lyrics={lyrics}
+          elapsed={elapsed}
+          duration={duration}
+          playing={playing}
+          onTogglePlay={togglePlay}
+          onSeekTo={sec => {
+            lastPosRef.current = sec;
+            player.seekTo(sec).catch(() => undefined);
+          }}
+          onShare={handleShare}
+        />
+
+        <MoreOptionsModal
+          visible={optionsOpen}
+          onClose={() => setOptionsOpen(false)}
+          track={track}
+          liked={liked}
+          downloaded={downloaded}
+          sleepMinutes={sleepMinutes}
+          onToggleLike={() => setLiked(prev => !prev)}
+          onToggleDownload={() => setDownloaded(prev => !prev)}
+          onShare={handleShare}
+          onOpenLyrics={() => setLyricsOpen(true)}
+          onOpenQueue={() => setQueueOpen(true)}
+          onSetSleepTimer={handleSleepTimer}
+        />
+
+        <QueueModal
+          visible={queueOpen}
+          onClose={() => setQueueOpen(false)}
+          currentTrack={track}
+          queue={queue}
+          onSelectTrack={onChangeTrack}
+        />
       </Animated.View>
       </Animated.View>
     </Animated.View>
@@ -784,10 +951,48 @@ const styles = StyleSheet.create({
     color: '#0A0A0A',
   },
   artContainer: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 16,
+    paddingVertical: 14,
+  },
+  stickyBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 20,
+    backgroundColor: '#121216',
+    paddingHorizontal: 18,
+    paddingBottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  stickyThumb: {
+    width: 38,
+    height: 38,
+    borderRadius: 6,
+  },
+  stickyMeta: {
+    flex: 1,
+    gap: 1,
+  },
+  stickyTitle: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  stickyArtist: {
+    color: '#A1A1AA',
+    fontSize: 12,
+  },
+  stickyIconBtn: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   fullArtWrap: {
     borderRadius: 20,
