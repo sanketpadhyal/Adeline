@@ -507,15 +507,17 @@ export default function DashboardScreen({
     <Animated.View style={[styles.header, compact && styles.compactHeader, headerAnimStyle]}>
       <View style={styles.brand}>
         <Image source={require('../../assets/icon.png')} style={[styles.logo, compact && styles.compactLogo]} />
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.72}
-          maxFontSizeMultiplier={1.1}
-          style={[styles.wordmark, compact && styles.compactWordmark]}
-        >
-          the <Text style={styles.name}>adeline</Text>
-        </Text>
+        {activeTab !== 'recent' && (
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.72}
+            maxFontSizeMultiplier={1.1}
+            style={[styles.wordmark, compact && styles.compactWordmark]}
+          >
+            the <Text style={styles.name}>adeline</Text>
+          </Text>
+        )}
       </View>
       <View style={[styles.headerActions, compact && styles.compactHeaderActions]}>
         <Pressable
