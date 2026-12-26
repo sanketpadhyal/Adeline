@@ -522,14 +522,14 @@ export default function DashboardScreen({
           onPress={() => setCloudPanelOpen(true)}
           android_ripple={{ color: 'rgba(255, 255, 255, 0.16)', borderless: false, foreground: true }}
           style={({ pressed }) => [
-            styles.cloudButton,
-            compact && styles.compactCloudButton,
-            pressed && styles.updatePillPressed,
+            styles.updateButton,
+            compact && styles.compactActionButton,
+            pressed && styles.pressed,
           ]}
         >
           <Ionicons
             name={!signedIn ? 'cloud-offline-outline' : userData.syncStatus === 'syncing' ? 'cloud-upload-outline' : 'cloud-outline'}
-            size={compact ? 17 : 19}
+            size={compact ? 21 : 23}
             color={!signedIn ? 'rgba(242, 242, 242, 0.72)' : userData.syncPending ? '#F59E0B' : '#B8F22E'}
           />
           {signedIn && userData.syncPending && <View style={styles.cloudPendingDot} />}
@@ -540,9 +540,9 @@ export default function DashboardScreen({
           onPress={() => setPanel('updateUnavailable')}
           android_ripple={{ color: 'rgba(255, 255, 255, 0.16)', borderless: false, foreground: true }}
           style={({ pressed }) => [
-            styles.updatePill,
-            compact && styles.compactUpdatePill,
-            pressed && styles.updatePillPressed,
+            styles.updateButton,
+            compact && styles.compactActionButton,
+            pressed && styles.pressed,
           ]}
         >
           <Image
@@ -551,7 +551,6 @@ export default function DashboardScreen({
             tintColor="#F2F2F2"
             style={compact ? styles.compactUpdateIcon : styles.updateIcon}
           />
-          <Text style={[styles.updateLabel, compact && styles.compactUpdateLabel]}>Update</Text>
         </Pressable>
         {profilePhoto && (
           <Pressable
@@ -1162,8 +1161,8 @@ const styles = StyleSheet.create({
   compactActionButton: { width: 32, height: 32, borderRadius: 16 },
   historyIcon: { width: 24, height: 24 },
   compactHistoryIcon: { width: 21, height: 21 },
-  updateIcon: { width: 18, height: 18 },
-  compactUpdateIcon: { width: 16, height: 16 },
+  updateIcon: { width: 25, height: 25 },
+  compactUpdateIcon: { width: 22, height: 22 },
   pressed: { opacity: 0.78 },
   wordmark: { color: '#F2F2F2', fontSize: 23, fontWeight: '300', letterSpacing: -0.7, flex: 1 },
   compactWordmark: { fontSize: 20 },
