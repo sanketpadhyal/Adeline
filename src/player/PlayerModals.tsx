@@ -287,7 +287,7 @@ export const CacheRemovalModal = memo(function CacheRemovalModal({
             <MaterialIcons name={clearAll ? 'storage' : 'offline-pin'} size={20} color="#B8F22E" />
             <Text style={styles.cacheConfirmMessage}>
               {clearAll
-                ? `${cachedCount} songs · ${cachedSize} will be removed from this device.`
+                ? `${cachedCount} ${cachedCount === 1 ? 'song' : 'songs'} (${cachedSize}) will be removed from this device.`
                 : 'This removes the cached audio from this device. You can cache it again by playing the song.'}
             </Text>
           </View>

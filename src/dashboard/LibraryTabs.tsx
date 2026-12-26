@@ -317,6 +317,12 @@ export const CachedTab = memo(function CachedTab({
   );
   const { visible, contentOpacity } = useEntrySkeleton(active);
 
+  const count = data.cachedSongs.length;
+  const covers = useMemo(() => {
+    const urls = [...new Set(data.cachedSongs.map(song => song.artworkUrl).filter(Boolean))];
+    return urls.slice(0, urls.length >= 4 ? 4 : 1);
+  }, [data.cachedSongs]);
+
   return (
     <View style={styles.tabPage}>
       <Animated.ScrollView
@@ -326,74 +332,64 @@ export const CachedTab = memo(function CachedTab({
         onScroll={scrollY ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }) : undefined}
         contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}
       >
-      <View style={styles.headerRow}>
-        <View>
-          <Text style={[styles.sectionTitleLight, styles.cachedPageTitle]}>
-            Cached <Text style={styles.sectionTitleBold}>songs</Text>
-          </Text>
+      {count > 0 && (
+        <View style={styles.cacheCover}>
+          {covers.length ? covers.map(uri => (
+            <Image
+              key={uri}
+              source={{ uri }}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              style={covers.length === 4 ? styles.coverTile : StyleSheet.absoluteFill}
+            />
+          )) : <MaterialIcons name="library-music" size={72} color="#FFFFFF" />}
         </View>
-        {data.cachedSongs.length > 0 && (
+      )}
+      <Text style={styles.cacheTitle}>Cached songs</Text>
+      {count > 0 && (
+        <>
           <View style={styles.cachedActions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Play all cached songs offline"
-              onPress={onPlayAll}
-              android_ripple={{ color: 'rgba(0,0,0,0.12)' }}
-              style={styles.cachedPlayAllPill}
-            >
-              <Ionicons name="play" size={15} color="#111111" />
-              <Text style={styles.cachedPlayAllLabel}>Play all</Text>
-            </Pressable>
+            <View style={styles.cacheInfo}>
+              <View style={styles.offlineNote}>
+                <Ionicons name="checkmark-circle" size={18} color="#B8F22E" />
+                <Text style={styles.offlineNoteText}>Available offline</Text>
+              </View>
+              <Text style={styles.cacheDetails}>
+                {count} {count === 1 ? 'song' : 'songs'} · {formatBytes(totalBytes)} on device
+              </Text>
+            </View>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Clear cached songs"
               onPress={onClearAll}
-              style={styles.clearPill}
+              style={({ pressed }) => [styles.cacheClear, pressed && styles.cachePressed]}
             >
-              <Ionicons name="trash-outline" size={15} color="#FFFFFF" />
+              <Ionicons name="trash-outline" size={22} color="#E2E2E2" />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Play all cached songs offline"
+              onPress={onPlayAll}
+              style={({ pressed }) => [styles.cachePlay, pressed && styles.cachePressed]}
+            >
+              <Ionicons name="play" size={28} color="#101010" />
             </Pressable>
           </View>
-        )}
-      </View>
-      {data.cachedSongs.length > 0 && (
-        <View style={styles.offlineNote}>
-          <Ionicons name="cloud-done-outline" size={16} color="#B8F22E" />
-          <Text style={styles.offlineNoteText}>Cached songs are ready to play offline</Text>
-        </View>
+          <View style={styles.cacheCapacity}>
+            <View style={styles.cacheCapacityLabels}>
+              <Text style={styles.metaCaption}>Cache capacity</Text>
+              <Text style={styles.metaCaption}>{count} / {MAX_CACHED_SONGS} tracks</Text>
+            </View>
+            <M3WavyProgress
+              progress={Math.min(count / MAX_CACHED_SONGS, 1)}
+              playing={false}
+              indicatorColor="#B8F22E"
+              style={styles.cacheCapacityProgress}
+            />
+          </View>
+        </>
       )}
-      {data.cachedSongs.length > 0 && (
-        <View style={styles.cacheCapacity}>
-          <View style={styles.cacheCapacityLabels}>
-            <Text style={styles.metaCaption}>Cache capacity</Text>
-            <Text style={styles.metaCaption}>{data.cachedSongs.length} / {MAX_CACHED_SONGS} tracks</Text>
-          </View>
-          <M3WavyProgress
-            progress={Math.min(data.cachedSongs.length / MAX_CACHED_SONGS, 1)}
-            playing={false}
-            indicatorColor="#B8F22E"
-            style={styles.cacheCapacityProgress}
-          />
-        </View>
-      )}
-      <View style={styles.cacheSummary}>
-        <View style={styles.cacheSummaryItem}>
-          <MaterialIcons name="library-music" size={20} color="#FFFFFF" />
-          <View>
-            <Text style={styles.cacheSummaryValue}>{data.cachedSongs.length}</Text>
-            <Text style={styles.cacheSummaryLabel}>Songs stored</Text>
-          </View>
-        </View>
-        <View style={styles.cacheSummaryDivider} />
-        <View style={styles.cacheSummaryItem}>
-          <MaterialIcons name="storage" size={20} color="#FFFFFF" />
-          <View>
-            <Text style={styles.cacheSummaryValue}>{formatBytes(totalBytes)}</Text>
-            <Text style={styles.cacheSummaryLabel}>On this device</Text>
-          </View>
-        </View>
-      </View>
-
-      {data.cachedSongs.length === 0 ? (
+      {count === 0 ? (
         <EmptyState
           icon="sync-circle-outline"
           title="No cached songs yet"
@@ -557,24 +553,22 @@ const styles = StyleSheet.create({
   tabPage: { flex: 1 },
   entryLoader: { zIndex: 5, alignItems: 'center', justifyContent: 'center', transform: [{ translateY: -76 }] },
   scroll: { paddingHorizontal: 16, paddingBottom: 150 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   pageTitle: { color: '#FFFFFF', fontSize: 28, fontWeight: '800', letterSpacing: -0.6, marginBottom: 4 },
-  cachedPageTitle: { marginBottom: 0 },
   metaCaption: { color: 'rgba(255,255,255,0.58)', fontSize: 12.5 },
-  cacheCapacity: { marginTop: 12, marginBottom: 8, gap: 5 },
+  cacheCapacity: { marginVertical: 16, gap: 5 },
   cacheCapacityLabels: { flexDirection: 'row', justifyContent: 'space-between' },
   cacheCapacityProgress: { width: '100%', height: 8 },
-  cacheSummary: { flexDirection: 'row', alignItems: 'center', marginTop: 12, marginBottom: 8, padding: 13, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  cacheSummaryItem: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 },
-  cacheSummaryDivider: { width: 1, height: 34, marginHorizontal: 10, backgroundColor: 'rgba(255,255,255,0.14)' },
-  cacheSummaryValue: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
-  cacheSummaryLabel: { color: 'rgba(255,255,255,0.58)', fontSize: 11.5, marginTop: 2 },
-  cachedActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cachedPlayAllPill: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, borderRadius: 18, backgroundColor: '#FFFFFF', overflow: 'hidden' },
-  cachedPlayAllLabel: { color: '#111111', fontSize: 12, fontWeight: '700' },
-  clearPill: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)' },
-  offlineNote: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 8, marginBottom: 7 },
-  offlineNoteText: { color: 'rgba(255,255,255,0.68)', fontSize: 12.5 },
+  cacheCover: { alignSelf: 'center', width: '49%', maxWidth: 208, aspectRatio: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 8, backgroundColor: '#25252C', marginTop: 6, marginBottom: 20 },
+  coverTile: { width: '50%', height: '50%' },
+  cacheTitle: { color: '#FFFFFF', fontSize: 32, fontWeight: '900', letterSpacing: -1, marginBottom: 10 },
+  cachedActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  cacheInfo: { flex: 1, gap: 5 },
+  offlineNote: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  offlineNoteText: { flexShrink: 1, color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
+  cacheDetails: { color: 'rgba(255,255,255,0.72)', fontSize: 13 },
+  cacheClear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  cachePlay: { width: 56, height: 56, borderRadius: 28, paddingLeft: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#B8F22E' },
+  cachePressed: { opacity: 0.75, transform: [{ scale: 0.95 }] },
   section: { marginBottom: 22 },
   likedSongsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   playAllPill: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 20, backgroundColor: '#FFFFFF', overflow: 'hidden' },
