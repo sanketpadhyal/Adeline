@@ -330,9 +330,6 @@ export const CachedTab = memo(function CachedTab({
           <Text style={[styles.sectionTitleLight, styles.cachedPageTitle]}>
             Cached <Text style={styles.sectionTitleBold}>songs</Text>
           </Text>
-          <Text style={styles.metaCaption}>
-            {data.cachedSongs.length} songs · {formatBytes(totalBytes)} cached
-          </Text>
         </View>
         {data.cachedSongs.length > 0 && (
           <View style={styles.cachedActions}>
