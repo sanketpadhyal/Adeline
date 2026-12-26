@@ -270,8 +270,24 @@ export default function SearchScreen({
             kindLabel: (item.collectionType === 'Single' ? 'Single' : 'Album') as 'Album' | 'Single',
             externalUrl: String(item.collectionViewUrl ?? ''),
           }));
-        if (tracks.length === 0 && albums.length === 0) throw new Error('Search unavailable');
-        return { tracks, videos: [], albums, artists: [] };
+        const seenArtists = new Set<string>();
+        const artists: SearchData['artists'] = [];
+        for (const item of [...songItems, ...albumItems]) {
+          const name = typeof item.artistName === 'string' ? item.artistName.trim() : '';
+          const art = typeof item.artworkUrl100 === 'string' ? item.artworkUrl100.replace('100x100bb', '240x240bb') : '';
+          const key = name.toLowerCase();
+          if (!name || !art || seenArtists.has(key)) continue;
+          seenArtists.add(key);
+          artists.push({
+            id: `itunes-artist-${String(item.artistId ?? key)}`,
+            name,
+            artworkUrl: art,
+            externalUrl: String(item.artistViewUrl ?? ''),
+          });
+          if (artists.length >= 10) break;
+        }
+        if (tracks.length === 0 && albums.length === 0 && artists.length === 0) throw new Error('Search unavailable');
+        return { tracks, videos: [], albums, artists };
       }).then(result => {
         if (!controller.signal.aborted) {
           setData(result);
