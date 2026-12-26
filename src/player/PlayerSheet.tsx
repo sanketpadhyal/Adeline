@@ -41,7 +41,7 @@ import { fetchUpNextQueue, searchYouTubeMusicSongs } from '../youtube/queue';
 import { FullLyricsModal, MoreOptionsModal, QueueModal, SleepTimerModal } from './PlayerModals';
 import {
   invalidateStream,
-  prefetchAudioStreams,
+  prefetchAudioStream,
   reportPlaybackFailure,
   resolveAudioStream,
 } from '../youtube/streamResolver';
@@ -206,6 +206,7 @@ function PlayerSheet({
   const lastPosRef = useRef(0);
   const activeClientIdRef = useRef<string | undefined>(undefined);
   const recoveryAttemptsRef = useRef(0);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevTrackIdRef = useRef(track.id);
   const metaSyncedForTrackRef = useRef('');
   const modalOpenRef = useRef(false);
@@ -276,14 +277,15 @@ function PlayerSheet({
     onBufferingChange?.(buffering || status.isBuffering);
   }, [buffering, status.isBuffering, onBufferingChange]);
 
+  const canPreload = elapsed >= 1.5 && playing && !buffering && !status.isBuffering &&
+    !queueOfflineOnly && !repeat && !shuffle;
   useEffect(() => {
-    if (queueOfflineOnly || buffering || !playing || hydratedTrackRef.current !== track.id) return;
+    if (!canPreload || hydratedTrackRef.current !== track.id) return;
     const index = queue.findIndex(item => item.id === track.id);
     const next = queue[index + 1];
-    if (index >= 0 && next?.videoId && !getBestPlayableLocalUri(next.id)) {
-      prefetchAudioStreams([next.videoId]);
-    }
-  }, [queue, queueOfflineOnly, track.id, playing, buffering]);
+    if (index < 0 || !next?.videoId || getBestPlayableLocalUri(next.id)) return;
+    return prefetchAudioStream(next.videoId);
+  }, [queue, track.id, canPreload]);
 
   useEffect(() => {
     Animated.timing(likeAnim, {
@@ -549,6 +551,10 @@ function PlayerSheet({
     void loadAndPlay();
     return () => {
       skipRequestRef.current += 1;
+      if (retryTimerRef.current !== null) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
       controller.abort();
     };
   }, [track, player, reloadNonce, queueOverride, queueOfflineOnly, restorePosition]);
@@ -596,7 +602,13 @@ function PlayerSheet({
     if (playingLocalRef.current) bypassLocalRef.current = true;
     else if (activeVideoIdRef.current) reportPlaybackFailure(activeVideoIdRef.current, activeClientIdRef.current);
     resumePosRef.current = lastPosRef.current;
-    setReloadNonce(n => n + 1);
+    const request = requestIdRef.current;
+    const delay = playingLocalRef.current ? 0 : 500 * recoveryAttemptsRef.current;
+    setBuffering(true);
+    retryTimerRef.current = setTimeout(() => {
+      retryTimerRef.current = null;
+      if (request === requestIdRef.current) setReloadNonce(n => n + 1);
+    }, delay);
   });
 
   useEffect(() => {
@@ -618,6 +630,7 @@ function PlayerSheet({
     const start = () => {
       if (request !== requestIdRef.current) return;
       const reloadFromLastPosition = () => {
+        recoveryAttemptsRef.current = 0;
         if (activeVideoIdRef.current) invalidateStream(activeVideoIdRef.current);
         resumePosRef.current = lastPosRef.current;
         setReloadNonce(n => n + 1);

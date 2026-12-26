@@ -265,7 +265,12 @@ async function fetchClientStream(
     });
 
     if (res.status === 429) {
-      rateLimitUntilMs = Date.now() + 60_000;
+      const retryAfter = res.headers.get('Retry-After');
+      const now = Date.now();
+      const deadline = retryAfter && /^\d+$/.test(retryAfter)
+        ? now + Number(retryAfter) * 1000
+        : Date.parse(retryAfter ?? '');
+      rateLimitUntilMs = Math.max(rateLimitUntilMs, now + 60_000, Number.isFinite(deadline) ? deadline : 0);
       notifyYouTubeRateLimit('audio playback');
       throw new Error(`YouTube Music HTTP ${res.status}`);
     }
@@ -315,10 +320,9 @@ export async function resolveAudioStream(
   if (signal?.aborted) throw new Error('Request aborted');
   const cached = getCachedStream(videoId);
   if (cached) return cached;
-  if (Date.now() < rateLimitUntilMs) return null;
-
   const existing = inFlight.get(videoId);
   if (existing) return subscribeToStream(videoId, existing, signal);
+  if (Date.now() < rateLimitUntilMs) return null;
 
   const entry: InFlightStream = { controller: new AbortController(), promise: Promise.resolve(null), subscribers: 0 };
   entry.promise = (async () => {
@@ -359,13 +363,13 @@ export function reportPlaybackFailure(videoId: string, clientId?: string) {
   }
 }
 
-export function prefetchAudioStreams(videoIds: string[]) {
-  const targets = videoIds
-    .filter(id => id && !getCachedStream(id) && !inFlight.has(id))
-    .slice(0, 1);
-  for (const id of targets) {
-    void resolveAudioStream(id).catch(() => undefined);
-  }
+export function prefetchAudioStream(videoId: string) {
+  if (getCachedStream(videoId) || Date.now() < rateLimitUntilMs) return;
+  const controller = new AbortController();
+  void resolveAudioStream(videoId, controller.signal).catch(() => undefined);
+  return () => {
+    setTimeout(() => controller.abort(), 0);
+  };
 }
 
 export function invalidateStream(videoId: string) {
@@ -374,7 +378,7 @@ export function invalidateStream(videoId: string) {
 
 export function clearStreamCache() {
   streamCache.clear();
+  for (const entry of inFlight.values()) entry.controller.abort();
   inFlight.clear();
   failedByVideo.clear();
-  rateLimitUntilMs = 0;
 }
