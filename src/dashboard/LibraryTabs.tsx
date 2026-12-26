@@ -1,8 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
-import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   cancelSongDownload,
@@ -27,6 +26,35 @@ function toFeedAlbum(album: StoredAlbum): FeedAlbum {
     kindLabel: album.kindLabel === 'Single' ? 'Single' : 'Album',
     externalUrl: album.externalUrl ?? '',
   };
+}
+
+function PlaylistButton({ label, selected, onPress, children }: {
+  label: string;
+  selected?: boolean;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  const [hovered, setHovered] = useState(false);
+  const filled = selected !== false;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={selected === undefined ? undefined : { selected }}
+      onPress={onPress}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      android_ripple={{ color: filled ? '#00000024' : '#FFFFFF30', foreground: true }}
+      style={({ pressed }) => [
+        selected === undefined ? styles.playlistPlay : styles.likedFilter,
+        filled && styles.playlistFilled,
+        hovered && (filled ? styles.filledHover : styles.tonalHover),
+        pressed && styles.playlistPressed,
+      ]}
+    >
+      {children}
+    </Pressable>
+  );
 }
 
 function EmptyState({ icon, title, subtitle }: { icon: keyof typeof Ionicons.glyphMap; title: string; subtitle: string }) {
@@ -205,6 +233,7 @@ export const LikedTab = memo(function LikedTab({
   const { visible, contentOpacity } = useEntrySkeleton(active);
   const [albumsSelected, setAlbumsSelected] = useState(false);
   const showAlbums = likedAlbums.length > 0 && (albumsSelected || !likedSongs.length);
+  const coverUrl = (showAlbums ? likedAlbums : likedSongs)[0]?.artworkUrl;
   const hasAnything = likedSongs.length > 0 || likedAlbums.length > 0;
 
   return (
@@ -224,14 +253,19 @@ export const LikedTab = memo(function LikedTab({
         />
       ) : (
         <>
-          <LinearGradient
-            colors={['#4621D4', '#825CEA', '#B9DCED']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.playlistCover}
-          >
-            <Ionicons name="heart" size={86} color="#FFFFFF" />
-          </LinearGradient>
+          <View style={styles.playlistCover}>
+            <Ionicons name="heart" size={72} color="#FFFFFF" />
+            {coverUrl && (
+              <Image
+                source={{ uri: coverUrl }}
+                recyclingKey={coverUrl}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                transition={140}
+                style={StyleSheet.absoluteFill}
+              />
+            )}
+          </View>
           <Text style={styles.playlistTitle}>{showAlbums ? 'Liked albums' : 'Liked songs'}</Text>
           <View style={styles.likedActions}>
             <View style={styles.likedFilters}>
@@ -240,29 +274,23 @@ export const LikedTab = memo(function LikedTab({
                 const selected = albums === showAlbums;
                 if (!count) return null;
                 return (
-                  <Pressable
+                  <PlaylistButton
                     key={String(albums)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
+                    label={albums ? 'Albums' : 'Songs'}
+                    selected={selected}
                     onPress={() => setAlbumsSelected(albums)}
-                    style={({ pressed }) => [styles.likedFilter, selected && styles.likedFilterActive, pressed && styles.playlistPressed]}
                   >
                     <Text style={[styles.likedFilterText, selected && styles.likedFilterTextActive]}>
                       {albums ? 'Albums' : 'Songs'} · {count}
                     </Text>
-                  </Pressable>
+                  </PlaylistButton>
                 );
               })}
             </View>
             {!showAlbums && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Play all liked songs"
-                onPress={onPlayAll}
-                style={({ pressed }) => [styles.playlistPlay, pressed && styles.playlistPressed]}
-              >
+              <PlaylistButton label="Play all liked songs" onPress={onPlayAll}>
                 <Ionicons name="play" size={28} color="#101010" />
-              </Pressable>
+              </PlaylistButton>
             )}
           </View>
           {showAlbums ? (
@@ -391,14 +419,9 @@ export const CachedTab = memo(function CachedTab({
             >
               <Ionicons name="trash-outline" size={22} color="#E2E2E2" />
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Play all cached songs offline"
-              onPress={onPlayAll}
-              style={({ pressed }) => [styles.playlistPlay, pressed && styles.playlistPressed]}
-            >
+            <PlaylistButton label="Play all cached songs offline" onPress={onPlayAll}>
               <Ionicons name="play" size={28} color="#101010" />
-            </Pressable>
+            </PlaylistButton>
           </View>
           <View style={styles.cacheCapacity}>
             <View style={styles.cacheCapacityLabels}>
@@ -592,13 +615,15 @@ const styles = StyleSheet.create({
   offlineNoteText: { flexShrink: 1, color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
   cacheDetails: { color: 'rgba(255,255,255,0.72)', fontSize: 13 },
   cacheClear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  playlistPlay: { width: 56, height: 56, borderRadius: 28, paddingLeft: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#B8F22E' },
+  playlistPlay: { width: 56, height: 56, borderRadius: 28, paddingLeft: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   playlistPressed: { opacity: 0.75, transform: [{ scale: 0.95 }] },
   section: { marginBottom: 22 },
   likedActions: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, marginBottom: 14 },
   likedFilters: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  likedFilter: { borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.13)', paddingHorizontal: 14, paddingVertical: 10 },
-  likedFilterActive: { backgroundColor: '#FFFFFF' },
+  likedFilter: { overflow: 'hidden', borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.13)', paddingHorizontal: 14, paddingVertical: 10 },
+  filledHover: { backgroundColor: '#E6E6E6' },
+  tonalHover: { backgroundColor: 'rgba(255,255,255,0.23)' },
+  playlistFilled: { backgroundColor: '#FFFFFF' },
   likedFilterText: { fontSize: 13, fontWeight: '600', color: '#FFFFFF' },
   likedFilterTextActive: { color: '#101010' },
   sectionTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '800', letterSpacing: -0.3, marginBottom: 12 },
