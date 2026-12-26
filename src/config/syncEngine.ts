@@ -173,6 +173,7 @@ export async function initializeUserStore(uid: string | null): Promise<void> {
         lastLoginAt: parseTimeMs(user?.metadata.lastSignInTime, now),
       },
       forYouUnlocked: loaded.forYouUnlocked || loaded.playedSongsHistory.length >= FOR_YOU_UNLOCK_PLAYS,
+      hydrated: true,
     };
     initialized = true;
     emit();

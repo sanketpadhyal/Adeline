@@ -33,6 +33,7 @@ export function createEmptyState(ownerKey: string): LocalUserState {
     lastError: null,
     syncHistory: [],
     forYouUnlocked: false,
+    hydrated: false,
     dirtyCounts: {
       plays: 0,
       albums: 0,

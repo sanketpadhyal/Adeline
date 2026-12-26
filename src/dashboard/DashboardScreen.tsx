@@ -93,9 +93,7 @@ export default function DashboardScreen({
   const topBlurEnd = topBarHeight / topScrimHeight;
   const userData = useUserData();
   const [cloudPanelOpen, setCloudPanelOpen] = useState(false);
-  const [forYouLoadMoreTick, setForYouLoadMoreTick] = useState(0);
   const prevForYouUnlockedRef = useRef(userData.forYouUnlocked);
-  const lastLoadMoreAtRef = useRef(0);
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const tabHistoryRef = useRef<NavTab[]>(['home']);
@@ -600,18 +598,8 @@ export default function DashboardScreen({
                     [{ nativeEvent: { contentOffset: { y: scrollY } } }],
                     {
                       useNativeDriver: true,
-                      listener: (event: { nativeEvent: { contentOffset: { y: number }; contentSize?: { height: number }; layoutMeasurement?: { height: number } } }) => {
-                        const y = event.nativeEvent.contentOffset.y;
-                        scrollOffsetRef.current = y;
-                        const contentH = event.nativeEvent.contentSize?.height ?? 0;
-                        const viewH = event.nativeEvent.layoutMeasurement?.height ?? 0;
-                        if (selectedMood === 'for_you' && contentH > 0 && y + viewH >= contentH - 420) {
-                          const now = Date.now();
-                          if (now - lastLoadMoreAtRef.current >= 1200) {
-                            lastLoadMoreAtRef.current = now;
-                            setForYouLoadMoreTick(t => t + 1);
-                          }
-                        }
+                      listener: (event: { nativeEvent: { contentOffset: { y: number } } }) => {
+                        scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
                       },
                     },
                   )}
@@ -628,11 +616,14 @@ export default function DashboardScreen({
                         <View style={styles.moodLoadingWrap}>
                           <M3LoadingIndicator size={46} color="#FFFFFF" />
                         </View>
+                      ) : !userData.hydrated ? (
+                        <View style={styles.moodLoadingWrap}>
+                          <M3LoadingIndicator size={46} color="#FFFFFF" />
+                        </View>
                       ) : selectedMood === 'for_you' ? (
                         <ForYouFeed
                           compact={compact}
                           refreshKey={refreshKey}
-                          loadMoreTick={forYouLoadMoreTick}
                           onSelectSong={handleSelectSong}
                           onSelectOptions={song => setOptionsSong({ id: song.id, videoId: song.videoId, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                           onSelectAlbum={setActiveAlbum}

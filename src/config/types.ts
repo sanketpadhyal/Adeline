@@ -113,6 +113,7 @@ export type LocalUserState = {
   lastError: string | null;
   syncHistory: SyncHistoryEntry[];
   forYouUnlocked: boolean;
+  hydrated?: boolean;
   dirtyCounts: {
     plays: number;
     albums: number;
