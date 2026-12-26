@@ -132,13 +132,10 @@ export default memo(function ProfilePanel({
                 <Text numberOfLines={1} style={styles.subtitle}>{subtitle}</Text>
                 {joinedLabel ? (
                   <View style={styles.metaBadge}>
-                    <Ionicons
-                      name={signedIn ? 'shield-checkmark-outline' : 'phone-portrait-outline'}
-                      size={13}
-                      color={signedIn ? '#B8F22E' : 'rgba(255,255,255,0.7)'}
-                    />
+                    <View style={[styles.metaDot, signedIn && styles.metaDotSynced]} />
                     <Text style={styles.metaBadgeText}>
-                      {signedIn ? `Synced · Joined ${joinedLabel}` : `Guest mode · Since ${joinedLabel}`}
+                      <Text style={styles.metaBadgeLead}>{signedIn ? 'Synced' : 'Guest'}</Text>
+                      {`  ·  Joined ${joinedLabel}`}
                     </Text>
                   </View>
                 ) : null}
@@ -253,17 +250,32 @@ const styles = StyleSheet.create({
   metaBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 7,
     marginTop: 10,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.09)',
+    paddingHorizontal: 13,
+    paddingVertical: 6,
     borderRadius: 999,
   },
+  metaDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255,255,255,0.45)',
+  },
+  metaDotSynced: {
+    backgroundColor: '#22C55E',
+  },
+  metaBadgeLead: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
   metaBadgeText: {
-    color: 'rgba(255,255,255,0.8)',
+    color: 'rgba(255,255,255,0.56)',
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   heroCard: {
     flexDirection: 'row',
