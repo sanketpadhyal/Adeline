@@ -171,6 +171,7 @@ export default function SearchScreen({
   const [submitted, setSubmitted] = useState(false);
   const [ytSuggestions, setYtSuggestions] = useState<string[]>([]);
   const [recent, setRecent] = useState<string[]>([]);
+  const [focused, setFocused] = useState(false);
   const queryRef = useRef(query);
 
   useEffect(() => {
@@ -443,6 +444,8 @@ export default function SearchScreen({
           <TextInput
             value={query}
             onChangeText={handleQueryChange}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             placeholder="Search songs, artists, albums"
             placeholderTextColor="#A1A1AA"
             selectionColor="#B8F22E"
@@ -488,11 +491,11 @@ export default function SearchScreen({
                 </Pressable>
               ))}
             </>
-          ) : (
+          ) : !focused ? (
             <View style={styles.startTyping}>
               <Text style={styles.startTypingText}>Start typing to search music</Text>
             </View>
-          )}
+          ) : null}
         </Animated.ScrollView>
       ) : !submitted ? (
         <Animated.ScrollView
