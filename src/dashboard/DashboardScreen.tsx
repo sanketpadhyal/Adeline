@@ -194,6 +194,7 @@ export default function DashboardScreen({
   const navProgress = useRef(new Animated.Value(0)).current;
   const tabFade = useRef(new Animated.Value(1)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
+  const tabScrollY = useRef(new Animated.Value(0)).current;
   const scrollViewRef = useRef<ComponentRef<typeof Animated.ScrollView> | null>(null);
   const scrollOffsetRef = useRef(0);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -405,6 +406,7 @@ export default function DashboardScreen({
   const handleTabSelect = useCallback((nextTab: NavTab) => {
     setActiveTab(prev => {
       if (prev === nextTab) return prev;
+      tabScrollY.setValue(0);
       const history = tabHistoryRef.current;
       if (nextTab === 'home') {
         tabHistoryRef.current = ['home'];
@@ -584,12 +586,25 @@ export default function DashboardScreen({
           <View style={styles.container}>
             {activeTab !== 'home' && activeTab !== 'search' && (
               <View style={styles.pinnedTabHeader}>
-                <LinearGradient
+                <Animated.View
                   pointerEvents="none"
-                  colors={['rgba(3, 3, 3, 0.96)', 'rgba(3, 3, 3, 0.88)', 'rgba(3, 3, 3, 0)']}
-                  locations={[0, 0.72, 1]}
-                  style={styles.pinnedTabScrim}
-                />
+                  style={[
+                    styles.pinnedTabScrim,
+                    {
+                      opacity: tabScrollY.interpolate({
+                        inputRange: [0, 36],
+                        outputRange: [0, 1],
+                        extrapolate: 'clamp',
+                      }),
+                    },
+                  ]}
+                >
+                  <LinearGradient
+                    colors={['rgba(3, 3, 3, 0.96)', 'rgba(3, 3, 3, 0.88)', 'rgba(3, 3, 3, 0)']}
+                    locations={[0, 0.72, 1]}
+                    style={StyleSheet.absoluteFill}
+                  />
+                </Animated.View>
                 {headerNode}
               </View>
             )}
@@ -850,6 +865,7 @@ export default function DashboardScreen({
               {activeTab === 'recent' && (
                 <RecentTab
                   topPadding={12}
+                  scrollY={tabScrollY}
                   onSelectSong={handleSelectSong}
                   onSelectAlbum={setActiveAlbum}
                 />
@@ -857,6 +873,7 @@ export default function DashboardScreen({
               {activeTab === 'liked' && (
                 <LikedTab
                   topPadding={12}
+                  scrollY={tabScrollY}
                   onSelectSong={handleSelectSong}
                   onSelectAlbum={setActiveAlbum}
                 />
@@ -864,12 +881,14 @@ export default function DashboardScreen({
               {activeTab === 'explore' && (
                 <CachedTab
                   topPadding={12}
+                  scrollY={tabScrollY}
                   onSelectSong={handleSelectSong}
                 />
               )}
               {activeTab === 'downloads' && (
                 <DownloadsTab
                   topPadding={12}
+                  scrollY={tabScrollY}
                   onSelectSong={handleSelectSong}
                 />
               )}

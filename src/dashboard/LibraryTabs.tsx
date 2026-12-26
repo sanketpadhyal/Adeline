@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { memo, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   cancelSongDownload,
   clearAudioCache,
@@ -53,10 +53,12 @@ function formatRelative(ts: number): string {
 
 export const RecentTab = memo(function RecentTab({
   topPadding,
+  scrollY,
   onSelectSong,
   onSelectAlbum,
 }: {
   topPadding: number;
+  scrollY?: Animated.Value;
   onSelectSong: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
   onSelectAlbum: (album: FeedAlbum) => void;
 }) {
@@ -64,7 +66,12 @@ export const RecentTab = memo(function RecentTab({
   const hasAnything = data.playedSongsHistory.length > 0 || data.playedAlbumsHistory.length > 0;
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}>
+    <Animated.ScrollView
+      showsVerticalScrollIndicator={false}
+      scrollEventThrottle={16}
+      onScroll={scrollY ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }) : undefined}
+      contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}
+    >
       {!hasAnything ? (
         <EmptyState
           icon="time-outline"
@@ -116,16 +123,18 @@ export const RecentTab = memo(function RecentTab({
           )}
         </>
       )}
-    </ScrollView>
+    </Animated.ScrollView>
   );
 });
 
 export const LikedTab = memo(function LikedTab({
   topPadding,
+  scrollY,
   onSelectSong,
   onSelectAlbum,
 }: {
   topPadding: number;
+  scrollY?: Animated.Value;
   onSelectSong: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
   onSelectAlbum: (album: FeedAlbum) => void;
 }) {
@@ -136,7 +145,12 @@ export const LikedTab = memo(function LikedTab({
   const hasAnything = likedSongs.length > 0 || likedAlbums.length > 0;
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}>
+    <Animated.ScrollView
+      showsVerticalScrollIndicator={false}
+      scrollEventThrottle={16}
+      onScroll={scrollY ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }) : undefined}
+      contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}
+    >
       <Text style={styles.pageTitle}>Liked</Text>
       <View style={styles.filterRow}>
         {(['all', 'songs', 'albums'] as const).map(key => {
@@ -210,15 +224,17 @@ export const LikedTab = memo(function LikedTab({
           )}
         </>
       )}
-    </ScrollView>
+    </Animated.ScrollView>
   );
 });
 
 export const CachedTab = memo(function CachedTab({
   topPadding,
+  scrollY,
   onSelectSong,
 }: {
   topPadding: number;
+  scrollY?: Animated.Value;
   onSelectSong: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
 }) {
   const data = useUserData();
@@ -228,7 +244,12 @@ export const CachedTab = memo(function CachedTab({
   );
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}>
+    <Animated.ScrollView
+      showsVerticalScrollIndicator={false}
+      scrollEventThrottle={16}
+      onScroll={scrollY ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }) : undefined}
+      contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}
+    >
       <View style={styles.headerRow}>
         <View>
           <Text style={styles.pageTitle}>Cached songs</Text>
@@ -272,15 +293,17 @@ export const CachedTab = memo(function CachedTab({
           ))}
         </View>
       )}
-    </ScrollView>
+    </Animated.ScrollView>
   );
 });
 
 export const DownloadsTab = memo(function DownloadsTab({
   topPadding,
+  scrollY,
   onSelectSong,
 }: {
   topPadding: number;
+  scrollY?: Animated.Value;
   onSelectSong: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
 }) {
   const data = useUserData();
@@ -292,7 +315,12 @@ export const DownloadsTab = memo(function DownloadsTab({
   );
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}>
+    <Animated.ScrollView
+      showsVerticalScrollIndicator={false}
+      scrollEventThrottle={16}
+      onScroll={scrollY ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }) : undefined}
+      contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}
+    >
       <Text style={styles.pageTitle}>Downloads</Text>
       <Text style={[styles.metaCaption, { marginBottom: 14 }]}>
         {data.downloads.length} offline · {formatBytes(totalBytes)}
@@ -377,7 +405,7 @@ export const DownloadsTab = memo(function DownloadsTab({
           </View>
         )
       )}
-    </ScrollView>
+    </Animated.ScrollView>
   );
 });
 
