@@ -959,6 +959,7 @@ export default function DashboardScreen({
                     topPadding={12}
                     scrollY={tabScrollY}
                     onSelectSong={handleSelectSong}
+                    onSelectOptions={setOptionsSong}
                     onSelectAlbum={setActiveAlbum}
                   />
                 </View>

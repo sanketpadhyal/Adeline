@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   cancelSongDownload,
@@ -9,8 +9,6 @@ import {
   deleteSongDownload,
   formatBytes,
   startSongDownload,
-  toggleLikedAlbum,
-  toggleLikedSong,
   useActiveDownloads,
   useUserData,
   type StoredAlbum,
@@ -146,15 +144,16 @@ export const LikedTab = memo(function LikedTab({
   topPadding,
   scrollY,
   onSelectSong,
+  onSelectOptions,
   onSelectAlbum,
 }: {
   topPadding: number;
   scrollY?: Animated.Value;
   onSelectSong: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
+  onSelectOptions?: (song: { id: string; videoId?: string; title: string; artistName: string; artworkUrl: string }) => void;
   onSelectAlbum: (album: FeedAlbum) => void;
 }) {
   const data = useUserData();
-  const [filter, setFilter] = useState<'all' | 'songs' | 'albums'>('all');
   const likedSongs = useMemo(() => data.likedSongs.filter(i => i.liked), [data.likedSongs]);
   const likedAlbums = useMemo(() => data.likedAlbums.filter(i => i.liked), [data.likedAlbums]);
   const hasAnything = likedSongs.length > 0 || likedAlbums.length > 0;
@@ -166,23 +165,6 @@ export const LikedTab = memo(function LikedTab({
       onScroll={scrollY ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }) : undefined}
       contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}
     >
-      <Text style={styles.pageTitle}>Liked</Text>
-      <View style={styles.filterRow}>
-        {(['all', 'songs', 'albums'] as const).map(key => {
-          const active = filter === key;
-          const label = key === 'all' ? 'All' : key === 'songs' ? `Songs (${likedSongs.length})` : `Albums (${likedAlbums.length})`;
-          return (
-            <Pressable
-              key={key}
-              onPress={() => setFilter(key)}
-              style={[styles.filterChip, active && styles.filterChipActive]}
-            >
-              <Text style={[styles.filterLabel, active && styles.filterLabelActive]}>{label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
       {!hasAnything ? (
         <EmptyState
           icon="heart-outline"
@@ -191,33 +173,32 @@ export const LikedTab = memo(function LikedTab({
         />
       ) : (
         <>
-          {(filter === 'all' || filter === 'albums') && likedAlbums.length > 0 && (
+          {likedAlbums.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Liked albums</Text>
+              <Text style={styles.sectionTitleLight}>
+                Liked <Text style={styles.sectionTitleBold}>albums</Text>
+              </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.albumRow}>
                 {likedAlbums.map(album => (
-                  <View key={album.id} style={styles.albumCard}>
-                    <Pressable onPress={() => onSelectAlbum(toFeedAlbum(album))}>
-                      <Image source={{ uri: album.artworkUrl }} contentFit="cover" style={styles.albumArt} />
-                    </Pressable>
-                    <View style={styles.albumFoot}>
-                      <View style={{ flex: 1 }}>
-                        <Text numberOfLines={1} style={styles.albumTitle}>{album.title}</Text>
-                        <Text numberOfLines={1} style={styles.albumSub}>{album.artistName}</Text>
-                      </View>
-                      <Pressable hitSlop={8} onPress={() => toggleLikedAlbum(album)}>
-                        <Ionicons name="heart" size={16} color="#EF4444" />
-                      </Pressable>
-                    </View>
-                  </View>
+                  <Pressable
+                    key={album.id}
+                    onPress={() => onSelectAlbum(toFeedAlbum(album))}
+                    style={styles.albumCard}
+                  >
+                    <Image source={{ uri: album.artworkUrl }} contentFit="cover" style={styles.albumArt} />
+                    <Text numberOfLines={1} style={styles.albumTitle}>{album.title}</Text>
+                    <Text numberOfLines={1} style={styles.albumSub}>{album.artistName}</Text>
+                  </Pressable>
                 ))}
               </ScrollView>
             </View>
           )}
 
-          {(filter === 'all' || filter === 'songs') && likedSongs.length > 0 && (
+          {likedSongs.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Liked songs</Text>
+              <Text style={styles.sectionTitleLight}>
+                Liked <Text style={styles.sectionTitleBold}>songs</Text>
+              </Text>
               {likedSongs.map(song => (
                 <Pressable
                   key={song.id}
@@ -230,8 +211,15 @@ export const LikedTab = memo(function LikedTab({
                     <Text numberOfLines={1} style={styles.songTitle}>{song.title}</Text>
                     <Text numberOfLines={1} style={styles.songSub}>{song.artistName}</Text>
                   </View>
-                  <Pressable hitSlop={10} onPress={() => toggleLikedSong(song)}>
-                    <Ionicons name="heart" size={20} color="#EF4444" />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`More options for ${song.title}`}
+                    hitSlop={8}
+                    onPress={() => onSelectOptions?.({ id: song.id, videoId: song.videoId, title: song.title, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                    android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+                    style={styles.moreButton}
+                  >
+                    <Ionicons name="ellipsis-vertical" size={18} color="#FFFFFF" />
                   </Pressable>
                 </Pressable>
               ))}
@@ -436,18 +424,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.1)',
   },
   clearPillText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
-  filterRow: { flexDirection: 'row', gap: 8, marginTop: 8, marginBottom: 16 },
-  filterChip: {
-    paddingHorizontal: 14,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.09)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterChipActive: { backgroundColor: '#FFFFFF', borderRadius: 11 },
-  filterLabel: { color: '#F2F2F2', fontSize: 12.5, fontWeight: '600' },
-  filterLabelActive: { color: '#0A0A0A', fontWeight: '700' },
   section: { marginBottom: 22 },
   sectionTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '800', letterSpacing: -0.3, marginBottom: 12 },
   sectionTitleLight: { color: '#FFFFFF', fontSize: 22, fontWeight: '300', letterSpacing: -0.5, marginBottom: 12 },
