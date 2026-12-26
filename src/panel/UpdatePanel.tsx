@@ -13,6 +13,20 @@ import {
   useAppUpdate,
 } from '../update/appUpdater';
 
+function formatReleaseNotes(raw: string): string {
+  return raw
+    .split('\n')
+    .map(line => {
+      const trimmed = line.trim();
+      if (/^#{1,6}\s+/.test(trimmed)) return trimmed.replace(/^#{1,6}\s+/, '');
+      if (/^[-*]\s+/.test(trimmed)) return `• ${trimmed.slice(2)}`;
+      return trimmed;
+    })
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export default memo(function UpdatePanel({
   visible,
   onClose,
@@ -24,7 +38,7 @@ export default memo(function UpdatePanel({
 
   useEffect(() => {
     if (!visible) return;
-    if (update.status === 'idle' || update.status === 'upToDate' || update.status === 'noRelease' || update.status === 'error') {
+    if (update.status !== 'downloading' && update.status !== 'readyToInstall' && update.status !== 'permissionRequired') {
       void checkForAppUpdate({ force: true });
     }
   }, [visible]);
@@ -60,7 +74,7 @@ export default memo(function UpdatePanel({
               {update.release.notes ? (
                 <ScrollView showsVerticalScrollIndicator={false} style={styles.notesBox}>
                   <Text style={styles.notesHeading}>What&apos;s new</Text>
-                  <Text style={styles.notesText}>{update.release.notes}</Text>
+                  <Text style={styles.notesText}>{formatReleaseNotes(update.release.notes)}</Text>
                 </ScrollView>
               ) : null}
               <Pressable

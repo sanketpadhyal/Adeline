@@ -160,9 +160,7 @@ export async function checkForAppUpdate(options?: { force?: boolean; silent?: bo
         },
       });
       if (response.status === 404) {
-        if (!options?.silent) {
-          emit({ status: 'noRelease', release: null, errorMessage: null });
-        }
+        emit({ status: 'noRelease', release: null, localApkUri: null, errorMessage: null, totalBytes: 0, bytesWritten: 0, progress: 0 });
         return;
       }
       if (!response.ok) {
