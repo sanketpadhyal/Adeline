@@ -145,6 +145,8 @@ export const RecentTab = memo(function RecentTab({
       <Animated.ScrollView
         style={{ opacity: contentOpacity }}
         showsVerticalScrollIndicator={false}
+        overScrollMode="never"
+        removeClippedSubviews
         scrollEventThrottle={16}
         onScroll={scrollY ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }) : undefined}
         contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}
@@ -254,6 +256,8 @@ export const LikedTab = memo(function LikedTab({
       <Animated.ScrollView
         style={{ opacity: contentOpacity }}
         showsVerticalScrollIndicator={false}
+        overScrollMode="never"
+        removeClippedSubviews
         scrollEventThrottle={16}
         onScroll={scrollY ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }) : undefined}
         contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}
@@ -401,6 +405,8 @@ export const CachedTab = memo(function CachedTab({
       <Animated.ScrollView
         style={{ opacity: contentOpacity }}
         showsVerticalScrollIndicator={false}
+        overScrollMode="never"
+        removeClippedSubviews
         scrollEventThrottle={16}
         onScroll={scrollY ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }) : undefined}
         contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}
@@ -540,6 +546,8 @@ export const DownloadsTab = memo(function DownloadsTab({
       <Animated.ScrollView
         style={{ opacity: contentOpacity }}
         showsVerticalScrollIndicator={false}
+        overScrollMode="never"
+        removeClippedSubviews
         scrollEventThrottle={16}
         onScroll={scrollY ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }) : undefined}
         contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}

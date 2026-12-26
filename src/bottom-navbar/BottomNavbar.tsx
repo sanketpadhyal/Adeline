@@ -6,6 +6,7 @@ import { type ComponentRef, memo, type RefObject, useCallback, useEffect, useRef
 import {
   Animated,
   Easing,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -268,15 +269,16 @@ export default memo(function BottomNavbar({
 
   return (
     <View style={[styles.wrapper, { height: totalHeight }]} pointerEvents="box-none">
-      <BlurView
-        blurTarget={blurTarget}
-        blurMethod="dimezisBlurView"
-        intensity={22}
-        blurReductionFactor={8}
-        tint="systemChromeMaterialDark"
-        renderToHardwareTextureAndroid
-        style={[styles.outer, { height: barHeight }]}
-      />
+      {Platform.OS === 'ios' && (
+        <BlurView
+          blurTarget={blurTarget}
+          blurMethod="dimezisBlurView"
+          intensity={22}
+          blurReductionFactor={8}
+          tint="systemChromeMaterialDark"
+          style={[styles.outer, { height: barHeight }]}
+        />
+      )}
       <LinearGradient
         pointerEvents="none"
         colors={[

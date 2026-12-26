@@ -110,7 +110,6 @@ function AmbientBackground({
   return (
     <View pointerEvents="none" style={styles.container}>
       <Animated.View
-        renderToHardwareTextureAndroid
         style={[
           styles.meshWrap,
           {

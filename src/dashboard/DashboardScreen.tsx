@@ -289,7 +289,6 @@ export default function DashboardScreen({
   const scrollY = useRef(new Animated.Value(0)).current;
   const tabScrollY = useRef(new Animated.Value(0)).current;
   const scrollViewRef = useRef<ComponentRef<typeof Animated.ScrollView> | null>(null);
-  const scrollOffsetRef = useRef(0);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const moodRevealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const moodTransitionRef = useRef(0);
@@ -356,9 +355,7 @@ export default function DashboardScreen({
   }, []);
 
   const handleHomeDoubleTap = useCallback(() => {
-    if (scrollOffsetRef.current > 4) {
-      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
-    }
+    scrollViewRef.current?.scrollTo({ y: 0, animated: true });
     triggerRefresh();
   }, [triggerRefresh]);
 
@@ -463,7 +460,6 @@ export default function DashboardScreen({
     setMoodShuffleVersion(version => version + 1);
     setLoadingMood(isCatalogMood(mood) && !moodFeeds[mood] ? mood : null);
     setShowMoodSkeleton(true);
-    scrollOffsetRef.current = 0;
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
     scrollY.setValue(0);
     setMoodRevealReady(false);
@@ -774,12 +770,7 @@ export default function DashboardScreen({
                   }
                   onScroll={Animated.event(
                     [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-                    {
-                      useNativeDriver: true,
-                      listener: (event: { nativeEvent: { contentOffset: { y: number } } }) => {
-                        scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
-                      },
-                    },
+                    { useNativeDriver: true },
                   )}
                   contentContainerStyle={[
                     styles.homeScroll,
@@ -1135,15 +1126,16 @@ export default function DashboardScreen({
               { height: topScrimHeight, opacity: blurOpacity },
             ]}
           >
-            <BlurView
-              blurTarget={blurTargetRef}
-              blurMethod="dimezisBlurView"
-              intensity={24}
-              blurReductionFactor={8}
-              tint="systemChromeMaterialDark"
-              renderToHardwareTextureAndroid
-              style={[styles.continuousBlur, { height: topBarHeight }]}
-            />
+            {Platform.OS === 'ios' && (
+              <BlurView
+                blurTarget={blurTargetRef}
+                blurMethod="dimezisBlurView"
+                intensity={24}
+                blurReductionFactor={8}
+                tint="systemChromeMaterialDark"
+                style={[styles.continuousBlur, { height: topBarHeight }]}
+              />
+            )}
             <LinearGradient
               pointerEvents="none"
               colors={[
