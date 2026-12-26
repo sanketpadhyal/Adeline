@@ -188,4 +188,12 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## Disclaimer
 
-Adeline is an independent, non-commercial client project. All music streams, artwork, metadata, trademarks, and third-party services belong to their respective owners and remain subject to their terms of service.
+> [!WARNING]
+> **the adeline** is an independent, non-commercial, open-source project built strictly for educational and personal use.
+
+- **No Hosted Media:** Adeline does **not** host, upload, store, or distribute any copyrighted audio or video files on any server. Firebase Firestore is used solely for optional user library sync (likes, listening history, and play-time statistics).
+- **Third-Party Ownership:** All audio streams, lyrics, artwork, metadata, brand names, and trademarks belong to their respective copyright holders and remain subject to the terms of service of their source platforms.
+- **No Affiliation:** Adeline is not affiliated with, endorsed by, or sponsored by YouTube, Google, Apple, or Spotify.
+- **User Responsibility:** Cached and downloaded tracks are stored solely inside the app's private device storage and are not intended for redistribution. Users are solely responsible for ensuring their use complies with applicable local laws and third-party terms of service.
+- **No Ads or Monetization:** Adeline contains no ads, paid tiers, or monetization of any kind.
+- **Rights Holders / Takedown Requests:** If you are a copyright owner or authorized representative and have concerns regarding this repository, please contact **sanketpadhyal3@gmail.com** and it will be addressed promptly.
