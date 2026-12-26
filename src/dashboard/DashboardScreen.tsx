@@ -605,9 +605,9 @@ export default function DashboardScreen({
                         scrollOffsetRef.current = y;
                         const contentH = event.nativeEvent.contentSize?.height ?? 0;
                         const viewH = event.nativeEvent.layoutMeasurement?.height ?? 0;
-                        if (selectedMood === 'for_you' && contentH > 0 && y + viewH >= contentH - 260) {
+                        if (selectedMood === 'for_you' && contentH > 0 && y + viewH >= contentH - 420) {
                           const now = Date.now();
-                          if (now - lastLoadMoreAtRef.current >= 3000) {
+                          if (now - lastLoadMoreAtRef.current >= 1200) {
                             lastLoadMoreAtRef.current = now;
                             setForYouLoadMoreTick(t => t + 1);
                           }
