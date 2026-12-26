@@ -636,7 +636,7 @@ export default function DashboardScreen({
           progress={soundtrackProgress}
           artworkUrls={activeTab === 'search' && searchArtworkUrl ? [searchArtworkUrl] : soundtrackArtUrls}
           syncEnabled={(activeTab === 'search' && Boolean(searchArtworkUrl)) || (isNewbie && activeTab === 'home' && selectedMood === 'newbie')}
-          moodKey={activeTab === 'home' ? selectedMood : activeTab === 'recent' ? 'energize' : null}
+          moodKey={activeTab === 'home' ? selectedMood : activeTab === 'recent' ? 'recent' : null}
         />
         <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
           <View style={styles.container}>
@@ -945,6 +945,7 @@ export default function DashboardScreen({
               {visitedTabs.recent && (
                 <View style={[styles.tabContent, activeTab !== 'recent' && styles.hiddenTab]}>
                   <RecentTab
+                    active={activeTab === 'recent'}
                     topPadding={12}
                     scrollY={tabScrollY}
                     onSelectSong={handleSelectSong}
@@ -956,6 +957,7 @@ export default function DashboardScreen({
               {visitedTabs.liked && (
                 <View style={[styles.tabContent, activeTab !== 'liked' && styles.hiddenTab]}>
                   <LikedTab
+                    active={activeTab === 'liked'}
                     topPadding={12}
                     scrollY={tabScrollY}
                     onSelectSong={handleSelectSong}
@@ -967,6 +969,7 @@ export default function DashboardScreen({
               {visitedTabs.explore && (
                 <View style={[styles.tabContent, activeTab !== 'explore' && styles.hiddenTab]}>
                   <CachedTab
+                    active={activeTab === 'explore'}
                     topPadding={12}
                     scrollY={tabScrollY}
                     onSelectSong={handleSelectSong}
@@ -976,6 +979,7 @@ export default function DashboardScreen({
               {visitedTabs.downloads && (
                 <View style={[styles.tabContent, activeTab !== 'downloads' && styles.hiddenTab]}>
                   <DownloadsTab
+                    active={activeTab === 'downloads'}
                     topPadding={12}
                     scrollY={tabScrollY}
                     onSelectSong={handleSelectSong}
