@@ -583,7 +583,12 @@ export default function DashboardScreen({
           moodKey={activeTab === 'home' ? selectedMood : null}
         />
         {activeTab === 'recent' && (
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#181818' }]} />
+          <LinearGradient
+            pointerEvents="none"
+            colors={['#1E3A1E', '#0D1F10', '#030303']}
+            locations={[0, 0.45, 0.85]}
+            style={StyleSheet.absoluteFill}
+          />
         )}
         <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
           <View style={styles.container}>
