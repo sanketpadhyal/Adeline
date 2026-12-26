@@ -1,10 +1,58 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { memo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { memo, useEffect, useRef } from 'react';
+import { Animated, Easing, LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, Text, UIManager, View } from 'react-native';
 import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 import { formatDurationCompact, syncWithCloud, useTimeSpentSec, useUserData } from '../config';
 import { UniversalPanel } from '../panel/AlertPanel';
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+const HistoryEntryRow = memo(function HistoryEntryRow({
+  iconName,
+  iconColor,
+  summary,
+  timeText,
+}: {
+  iconName: keyof typeof Ionicons.glyphMap;
+  iconColor: string;
+  summary: string;
+  timeText: string;
+}) {
+  const enter = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(enter, {
+      toValue: 1,
+      duration: 280,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+      useNativeDriver: true,
+    }).start();
+  }, [enter]);
+
+  return (
+    <Animated.View
+      style={[
+        styles.historyRow,
+        {
+          opacity: enter,
+          transform: [
+            { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) },
+            { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) },
+          ],
+        },
+      ]}
+    >
+      <Ionicons name={iconName} size={18} color={iconColor} />
+      <View style={styles.historyMeta}>
+        <Text numberOfLines={1} style={styles.historySummary}>{summary}</Text>
+        <Text style={styles.historyTime}>{timeText}</Text>
+      </View>
+    </Animated.View>
+  );
+});
 
 function formatSyncTime(ts: number | null): string {
   if (!ts) return 'Not synced yet';
@@ -28,6 +76,16 @@ function CloudSyncPanel({
 }) {
   const data = useUserData();
   const timeSpentSec = useTimeSpentSec();
+  const prevHistoryLenRef = useRef(data.syncHistory.length);
+
+  useEffect(() => {
+    if (visible && data.syncHistory.length !== prevHistoryLenRef.current) {
+      LayoutAnimation.configureNext(
+        LayoutAnimation.create(280, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity),
+      );
+    }
+    prevHistoryLenRef.current = data.syncHistory.length;
+  }, [visible, data.syncHistory.length]);
   const isSyncing = data.syncStatus === 'syncing';
   const isPending = !signedIn || data.syncPending || data.syncStatus === 'pending' || data.syncStatus === 'failed';
   const totalSongs = data.playedSongsHistory.length;
@@ -122,13 +180,13 @@ function CloudSyncPanel({
                     ? '#F59E0B'
                     : '#F87171';
               return (
-                <View key={entry.id} style={styles.historyRow}>
-                  <Ionicons name={iconName} size={18} color={iconColor} />
-                  <View style={styles.historyMeta}>
-                    <Text numberOfLines={1} style={styles.historySummary}>{entry.summary}</Text>
-                    <Text style={styles.historyTime}>{formatSyncTime(entry.at)}</Text>
-                  </View>
-                </View>
+                <HistoryEntryRow
+                  key={entry.id}
+                  iconName={iconName}
+                  iconColor={iconColor}
+                  summary={entry.summary}
+                  timeText={formatSyncTime(entry.at)}
+                />
               );
             })
           )}
