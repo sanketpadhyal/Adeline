@@ -582,7 +582,17 @@ export default function DashboardScreen({
         />
         <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
           <View style={styles.container}>
-            {activeTab !== 'home' && activeTab !== 'search' && headerNode}
+            {activeTab !== 'home' && activeTab !== 'search' && (
+              <View style={styles.pinnedTabHeader}>
+                <LinearGradient
+                  pointerEvents="none"
+                  colors={['rgba(3, 3, 3, 0.96)', 'rgba(3, 3, 3, 0.88)', 'rgba(3, 3, 3, 0)']}
+                  locations={[0, 0.72, 1]}
+                  style={styles.pinnedTabScrim}
+                />
+                {headerNode}
+              </View>
+            )}
             <Animated.View
               style={[
                 styles.tabContent,
@@ -1167,6 +1177,16 @@ const styles = StyleSheet.create({
   wordmark: { color: '#F2F2F2', fontSize: 23, fontWeight: '300', letterSpacing: -0.7, flex: 1 },
   compactWordmark: { fontSize: 20 },
   name: { fontWeight: '800' },
+  pinnedTabHeader: {
+    zIndex: 10,
+  },
+  pinnedTabScrim: {
+    position: 'absolute',
+    top: -60,
+    left: 0,
+    right: 0,
+    bottom: -24,
+  },
   tabContent: { flex: 1 },
   hiddenTab: { display: 'none' },
   homeScroll: { paddingBottom: 120 },
