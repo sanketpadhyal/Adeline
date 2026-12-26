@@ -731,7 +731,10 @@ export default function DashboardScreen({
           {profilePhoto ? (
             <Image source={{ uri: profilePhoto }} contentFit="cover" style={styles.profileImage} />
           ) : (
-            <Ionicons name="person-circle" size={compact ? 36 : 40} color="#9CA3AF" />
+            <View style={[styles.guestAvatar, compact && styles.guestAvatarCompact]}>
+              <View style={[styles.guestHead, compact && styles.guestHeadCompact]} />
+              <View style={[styles.guestBody, compact && styles.guestBodyCompact]} />
+            </View>
           )}
         </Pressable>
       </View>
@@ -1459,7 +1462,13 @@ const styles = StyleSheet.create({
   logo: { width: 36, height: 36, borderRadius: 10 },
   compactLogo: { width: 32, height: 32, borderRadius: 9 },
   profileButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#292929', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  guestProfileButton: { backgroundColor: '#FFFFFF' },
+  guestProfileButton: { backgroundColor: '#9CA3AF' },
+  guestAvatar: { width: 38, height: 38, alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' },
+  guestAvatarCompact: { width: 34, height: 34 },
+  guestHead: { width: 13, height: 13, borderRadius: 6.5, backgroundColor: '#FFFFFF', marginBottom: 3 },
+  guestHeadCompact: { width: 11, height: 11, borderRadius: 5.5, marginBottom: 3 },
+  guestBody: { width: 24, height: 16, borderRadius: 12, backgroundColor: '#FFFFFF', marginBottom: -7 },
+  guestBodyCompact: { width: 22, height: 14, borderRadius: 11, marginBottom: -6 },
   profileImage: { width: '100%', height: '100%' },
   compactProfilePhoto: { width: 34, height: 34, borderRadius: 17 },
   headerActions: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, gap: 4 },
