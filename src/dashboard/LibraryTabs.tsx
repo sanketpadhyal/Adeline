@@ -65,7 +65,6 @@ export const RecentTab = memo(function RecentTab({
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}>
-      <Text style={styles.pageTitle}>Recent</Text>
       {!hasAnything ? (
         <EmptyState
           icon="time-outline"
