@@ -505,11 +505,19 @@ export const DownloadsTab = memo(function DownloadsTab({
   topPadding,
   scrollY,
   onSelectSong,
+  onSelectOptions,
+  playing = false,
+  busy = false,
+  onPlayAll,
 }: {
   active: boolean;
   topPadding: number;
   scrollY?: Animated.Value;
   onSelectSong: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
+  onSelectOptions?: (song: { id: string; videoId?: string; title: string; artistName: string; artworkUrl: string }) => void;
+  playing?: boolean;
+  busy?: boolean;
+  onPlayAll?: () => void;
 }) {
   const data = useUserData();
   const activeMap = useActiveDownloads();
@@ -519,6 +527,11 @@ export const DownloadsTab = memo(function DownloadsTab({
     [data.downloads],
   );
   const { visible, contentOpacity } = useEntrySkeleton(active);
+  const count = data.downloads.length;
+  const covers = useMemo(() => {
+    const urls = [...new Set(data.downloads.map(song => song.artworkUrl).filter(Boolean))];
+    return urls.slice(0, urls.length >= 4 ? 4 : 1);
+  }, [data.downloads]);
 
   return (
     <View style={styles.tabPage}>
@@ -529,10 +542,41 @@ export const DownloadsTab = memo(function DownloadsTab({
         onScroll={scrollY ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }) : undefined}
         contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}
       >
-      <Text style={styles.pageTitle}>Downloads</Text>
-      <Text style={[styles.metaCaption, { marginBottom: 14 }]}>
-        {data.downloads.length} offline · {formatBytes(totalBytes)}
-      </Text>
+      {count > 0 && (
+        <View style={styles.playlistCover}>
+          {covers.length ? covers.map(uri => (
+            <Image
+              key={uri}
+              source={{ uri }}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              style={covers.length === 4 ? styles.coverTile : StyleSheet.absoluteFill}
+            />
+          )) : <Ionicons name="arrow-down-circle-outline" size={72} color="#FFFFFF" />}
+        </View>
+      )}
+      <Text style={styles.playlistTitle}>Downloads</Text>
+      {count > 0 && (
+        <View style={styles.cachedActions}>
+          <View style={styles.cacheInfo}>
+            <View style={styles.offlineNote}>
+              <Ionicons name="checkmark-circle" size={18} color="#B8F22E" />
+              <Text style={styles.offlineNoteText}>Saved offline</Text>
+            </View>
+            <Text style={styles.cacheDetails}>
+              {count} {count === 1 ? 'song' : 'songs'} · {formatBytes(totalBytes)} on device
+            </Text>
+          </View>
+          {onPlayAll && (
+            <PlaylistButton
+              label={busy ? 'Loading downloads' : playing ? 'Pause downloads' : 'Play downloads'}
+              playing={playing}
+              busy={busy}
+              onPress={onPlayAll}
+            />
+          )}
+        </View>
+      )}
 
       {activeList.length > 0 && (
         <View style={styles.section}>
@@ -581,16 +625,15 @@ export const DownloadsTab = memo(function DownloadsTab({
         </View>
       )}
 
-      {data.downloads.length === 0 && activeList.length === 0 ? (
+      {count === 0 && activeList.length === 0 ? (
         <EmptyState
           icon="arrow-down-circle-outline"
           title="No downloads yet"
           subtitle="Tap Download in the player to save songs for offline listening."
         />
       ) : (
-        data.downloads.length > 0 && (
+        count > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Offline songs</Text>
             {data.downloads.map(song => (
               <Pressable
                 key={song.id}
@@ -605,8 +648,14 @@ export const DownloadsTab = memo(function DownloadsTab({
                     {song.artistName} · {formatBytes(song.sizeBytes)}
                   </Text>
                 </View>
-                <Pressable hitSlop={10} onPress={() => deleteSongDownload(song.id)}>
-                  <Ionicons name="trash-outline" size={18} color="rgba(255,255,255,0.55)" />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`More options for ${song.title}`}
+                  hitSlop={10}
+                  onPress={() => onSelectOptions?.(song)}
+                  style={styles.songOptionsButton}
+                >
+                  <Ionicons name="ellipsis-vertical" size={19} color="rgba(255,255,255,0.72)" />
                 </Pressable>
               </Pressable>
             ))}

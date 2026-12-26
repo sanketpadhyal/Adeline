@@ -1096,6 +1096,18 @@ export default function DashboardScreen({
                     topPadding={12}
                     scrollY={tabScrollY}
                     onSelectSong={handleSelectSong}
+                    onSelectOptions={song => setOptionsSong(song)}
+                    onPlayAll={() => {
+                      const firstSong = userData.downloads[0];
+                      if (!firstSong) return;
+                      handleSelectSong({
+                        id: firstSong.id,
+                        videoId: firstSong.videoId,
+                        name: firstSong.title,
+                        artistName: firstSong.artistName,
+                        artworkUrl: firstSong.artworkUrl,
+                      });
+                    }}
                   />
                 </View>
               )}
