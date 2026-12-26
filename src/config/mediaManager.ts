@@ -104,7 +104,10 @@ export function useActiveDownloads(): Record<string, ActiveDownload> {
 }
 
 export async function startSongDownload(song: StoredSong): Promise<boolean> {
-  if (activeDownloads[song.id]?.status === 'downloading') return true;
+  if (activeDownloads[song.id]?.status === 'downloading') {
+    showTopToast(`${song.title} is already downloading`);
+    return true;
+  }
   const existingDownload = getDownloadedSong(song.id);
   if (existingDownload && localAudioFileExists(existingDownload.localUri)) {
     return true;
@@ -125,6 +128,7 @@ export async function startSongDownload(song: StoredSong): Promise<boolean> {
     },
   };
   emit();
+  showTopToast(`Download started: ${song.title}`);
 
   try {
     let videoId = song.videoId;

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { Animated, Easing, Modal, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { panels, type PanelName } from './config';
@@ -10,6 +10,12 @@ type UniversalProps = {
   onClose: () => void;
   children: React.ReactNode;
 };
+
+const PanelCloseContext = createContext<() => void>(() => {});
+
+export function usePanelClose() {
+  return useContext(PanelCloseContext);
+}
 
 export function UniversalPanel({ visible = true, onClose, children }: UniversalProps) {
   const { height } = useWindowDimensions();
@@ -49,23 +55,25 @@ export function UniversalPanel({ visible = true, onClose, children }: UniversalP
   });
 
   return (
-    <Modal visible={visible} transparent statusBarTranslucent navigationBarTranslucent onShow={open} onRequestClose={close}>
-      <View style={[styles.root, { paddingTop: insets.top }]}>
-        <Pressable accessible={false} style={styles.scrim} onPress={close} />
-        <Animated.View
-          accessibilityViewIsModal
-          onAccessibilityEscape={close}
-          style={[styles.sheet, { transform: [{ translateY: offset }] }]}
-        >
-          <View style={[styles.handleArea, compact && styles.compactHandleArea]} {...drag.panHandlers}>
-            <View style={styles.handle} />
-          </View>
-          <View style={{ paddingBottom: Math.max(insets.bottom + (compact ? 12 : 18), compact ? 20 : 32) }}>
-            {children}
-          </View>
-        </Animated.View>
-      </View>
-    </Modal>
+    <PanelCloseContext.Provider value={close}>
+      <Modal visible={visible} transparent statusBarTranslucent navigationBarTranslucent onShow={open} onRequestClose={close}>
+        <View style={[styles.root, { paddingTop: insets.top }]}>
+          <Pressable accessible={false} style={styles.scrim} onPress={close} />
+          <Animated.View
+            accessibilityViewIsModal
+            onAccessibilityEscape={close}
+            style={[styles.sheet, { transform: [{ translateY: offset }] }]}
+          >
+            <View style={[styles.handleArea, compact && styles.compactHandleArea]} {...drag.panHandlers}>
+              <View style={styles.handle} />
+            </View>
+            <View style={{ paddingBottom: Math.max(insets.bottom + (compact ? 12 : 18), compact ? 20 : 32) }}>
+              {children}
+            </View>
+          </Animated.View>
+        </View>
+      </Modal>
+    </PanelCloseContext.Provider>
   );
 }
 
