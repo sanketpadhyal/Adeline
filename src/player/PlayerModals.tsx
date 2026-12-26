@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
-import { memo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { memo, useRef, useState } from 'react';
+import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UniversalPanel } from '../panel/AlertPanel';
 import type { LyricsData } from '../youtube/playerExtras';
@@ -168,6 +168,20 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
   onOpenQueue: () => void;
   onSetSleepTimer?: (minutes: number | null) => void;
 }) {
+  const heartScale = useRef(new Animated.Value(1)).current;
+
+  function handleLikePress() {
+    Vibration.vibrate(10);
+    onToggleLike();
+    heartScale.setValue(0.68);
+    Animated.spring(heartScale, {
+      toValue: 1,
+      speed: 22,
+      bounciness: 14,
+      useNativeDriver: true,
+    }).start();
+  }
+
   return (
     <UniversalPanel visible={visible} onClose={onClose}>
       <View style={styles.sheetTrackHeader}>
@@ -186,8 +200,10 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
           <Text style={styles.menuLabel}>Share</Text>
         </Pressable>
 
-        <Pressable style={styles.menuRow} onPress={() => { onToggleLike(); onClose(); }}>
-          <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? '#B8F22E' : '#E4E4E7'} />
+        <Pressable style={styles.menuRow} onPress={handleLikePress}>
+          <Animated.View style={{ transform: [{ scale: heartScale }] }}>
+            <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? '#B8F22E' : '#E4E4E7'} />
+          </Animated.View>
           <Text style={styles.menuLabel}>{liked ? 'Remove from Liked songs' : 'Add to Liked songs'}</Text>
         </Pressable>
 
