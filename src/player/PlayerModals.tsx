@@ -147,6 +147,7 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
   track,
   liked,
   downloaded,
+  closeOnUnlike = false,
   sleepMinutes,
   onToggleLike,
   onToggleDownload,
@@ -161,6 +162,7 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
   track: ExtraTrackItem;
   liked: boolean;
   downloaded: boolean;
+  closeOnUnlike?: boolean;
   sleepMinutes?: number | null;
   onToggleLike: () => void;
   onToggleDownload: () => void;
@@ -215,7 +217,13 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
               <Text style={styles.menuLabel}>Share</Text>
             </Pressable>
 
-            <Pressable style={styles.menuRow} onPress={handleLikePress}>
+            <Pressable
+              style={styles.menuRow}
+              onPress={() => {
+                handleLikePress();
+                if (liked && closeOnUnlike) closePanel();
+              }}
+            >
               <Animated.View style={{ transform: [{ scale: heartScale }] }}>
                 <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? '#EF4444' : '#E4E4E7'} />
               </Animated.View>

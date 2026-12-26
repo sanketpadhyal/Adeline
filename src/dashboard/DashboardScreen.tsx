@@ -3,7 +3,7 @@ import { BlurTargetView, BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Keyboard, Linking, Platform, Pressable, RefreshControl, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Keyboard, LayoutAnimation, Linking, Platform, Pressable, RefreshControl, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavbar, { type NavTab } from '../bottom-navbar/BottomNavbar';
 import AmbientBackground from './AmbientBackground';
@@ -188,8 +188,10 @@ export default function DashboardScreen({
   const [playingAlbum, setPlayingAlbum] = useState<FeedAlbum | null>(null);
   const [optionsSong, setOptionsSong] = useState<TrackItem | null>(null);
   const [optionsSongIsCached, setOptionsSongIsCached] = useState(false);
+  const [optionsSongFromLiked, setOptionsSongFromLiked] = useState(false);
   const handleSelectOptions = useCallback((song: FeedSong) => {
     setOptionsSongIsCached(false);
+    setOptionsSongFromLiked(false);
     setOptionsSong({
       id: song.id,
       videoId: song.videoId,
@@ -200,6 +202,12 @@ export default function DashboardScreen({
   }, []);
   const handleSelectCachedOptions = useCallback((song: TrackItem) => {
     setOptionsSongIsCached(true);
+    setOptionsSongFromLiked(false);
+    setOptionsSong(song);
+  }, []);
+  const handleSelectLikedOptions = useCallback((song: TrackItem) => {
+    setOptionsSongIsCached(false);
+    setOptionsSongFromLiked(true);
     setOptionsSong(song);
   }, []);
   const hiddenGems = useMemo(() => newbieFeed?.globalHits.slice().reverse().slice(0, 12) ?? [], [newbieFeed]);
@@ -956,7 +964,7 @@ export default function DashboardScreen({
                     topPadding={12}
                     scrollY={tabScrollY}
                     onSelectSong={handleSelectSong}
-                    onSelectOptions={setOptionsSong}
+                    onSelectOptions={handleSelectLikedOptions}
                     onSelectAlbum={setActiveAlbum}
                   />
                 </View>
@@ -1115,11 +1123,18 @@ export default function DashboardScreen({
           onClose={() => {
             setOptionsSong(null);
             setOptionsSongIsCached(false);
+            setOptionsSongFromLiked(false);
           }}
           track={optionsSong}
           liked={userData.likedSongs.some(item => item.id === optionsSong.id && item.liked)}
           downloaded={userData.downloads.some(item => item.id === optionsSong.id)}
-          onToggleLike={() => toggleLikedSong(optionsSong)}
+          onToggleLike={() => {
+            if (optionsSongFromLiked && userData.likedSongs.some(item => item.id === optionsSong.id && item.liked)) {
+              LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+            }
+            toggleLikedSong(optionsSong);
+          }}
+          closeOnUnlike={optionsSongFromLiked && userData.likedSongs.some(item => item.id === optionsSong.id && item.liked)}
           onToggleDownload={() => {
             if (userData.downloads.some(item => item.id === optionsSong.id)) {
               deleteSongDownload(optionsSong.id);
