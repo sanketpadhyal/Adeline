@@ -181,7 +181,7 @@ function PlayerSheet({
   const modalOpenRef = useRef(false);
   modalOpenRef.current = optionsOpen || queueOpen || lyricsOpen || sleepModalOpen;
   const hydratedTrackRef = useRef('');
-  const backStackRef = useRef<TrackItem[]>([]);
+  const visitedBackIdsRef = useRef<Set<string>>(new Set());
   const goingBackRef = useRef(false);
   const lastTrackedRef = useRef<TrackItem>(track);
   const pendingCacheRef = useRef<{
@@ -704,7 +704,7 @@ function PlayerSheet({
   useEffect(() => {
     if (lastTrackedRef.current.id !== track.id) {
       if (!goingBackRef.current) {
-        backStackRef.current = [lastTrackedRef.current, ...backStackRef.current.filter(i => i.id !== lastTrackedRef.current.id)].slice(0, 40);
+        visitedBackIdsRef.current.clear();
       }
       goingBackRef.current = false;
       lastTrackedRef.current = track;
@@ -713,24 +713,23 @@ function PlayerSheet({
 
   function skip(delta: number) {
     if (delta < 0) {
-      const fromStack = backStackRef.current.shift();
-      if (fromStack) {
-        goingBackRef.current = true;
-        onChangeTrack(fromStack);
-        return;
-      }
-      const fromHistory = userData.playedSongsHistory.find(item => item.id !== track.id);
-      if (fromHistory) {
+      const history = userData.playedSongsHistory;
+      visitedBackIdsRef.current.add(track.id);
+      const prevSong = history.find(
+        item => item.id !== track.id && !visitedBackIdsRef.current.has(item.id),
+      );
+      if (prevSong) {
         goingBackRef.current = true;
         onChangeTrack({
-          id: fromHistory.id,
-          videoId: fromHistory.videoId,
-          title: fromHistory.title,
-          artistName: fromHistory.artistName,
-          artworkUrl: fromHistory.artworkUrl,
+          id: prevSong.id,
+          videoId: prevSong.videoId,
+          title: prevSong.title,
+          artistName: prevSong.artistName,
+          artworkUrl: prevSong.artworkUrl,
         });
         return;
       }
+      visitedBackIdsRef.current.clear();
       player.seekTo(0).catch(() => undefined);
       return;
     }
