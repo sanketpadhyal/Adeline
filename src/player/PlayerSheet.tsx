@@ -3,7 +3,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentRef, memo, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { type ComponentRef, type Ref, memo, useImperativeHandle, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { showTopToast } from '../ui/TopToast';
 import {
   Animated,
@@ -94,7 +94,10 @@ function appendTracks(queue: TrackItem[], incoming: TrackItem[], randomize: bool
   return [...queue, ...(randomize ? shuffleTrackItems(unique) : unique)];
 }
 
+export type PlayerControls = { togglePlay: () => void };
+
 function PlayerSheet({
+  ref,
   track,
   queueOverride,
   restorePosition,
@@ -106,6 +109,7 @@ function PlayerSheet({
   onPlayingChange,
   onBufferingChange,
 }: {
+  ref?: Ref<PlayerControls>;
   track: TrackItem;
   queueOverride: TrackItem[];
   restorePosition?: number;
@@ -616,6 +620,8 @@ function PlayerSheet({
       recoverPlayback();
     }
   }, [status.playbackState, status.error]);
+
+  useImperativeHandle(ref, () => ({ togglePlay }));
 
   function togglePlay() {
     if (playing) {

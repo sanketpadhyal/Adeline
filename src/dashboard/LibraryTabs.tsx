@@ -28,12 +28,13 @@ function toFeedAlbum(album: StoredAlbum): FeedAlbum {
   };
 }
 
-function PlaylistButton({ label, selected, playing, onPress, children }: {
+function PlaylistButton({ label, selected, playing, busy = false, onPress, children }: {
   label: string;
   selected?: boolean;
   playing?: boolean;
+  busy?: boolean;
   onPress: () => void;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   const [hovered, setHovered] = useState(false);
   const filled = selected !== false;
@@ -41,7 +42,8 @@ function PlaylistButton({ label, selected, playing, onPress, children }: {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={selected === undefined ? undefined : { selected }}
+      disabled={busy}
+      accessibilityState={selected === undefined ? { busy, disabled: busy } : { selected }}
       onPress={onPress}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
@@ -50,11 +52,15 @@ function PlaylistButton({ label, selected, playing, onPress, children }: {
         selected === undefined ? styles.playlistPlay : styles.likedFilter,
         filled && styles.playlistFilled,
         hovered && (filled ? styles.filledHover : styles.tonalHover),
-        (hovered || pressed || playing) && styles.filterHover,
+        (hovered || pressed || playing || busy) && styles.filterHover,
         selected && styles.filterSelected,
       ]}
     >
-      {children}
+      {children ?? (busy ? (
+        <M3LoadingIndicator size={28} color="#101010" />
+      ) : (
+        <Ionicons name={playing ? 'pause' : 'play'} size={28} color="#101010" style={!playing && styles.playIcon} />
+      ))}
     </Pressable>
   );
 }
@@ -219,6 +225,7 @@ export const LikedTab = memo(function LikedTab({
   onSelectSong,
   onSelectOptions,
   playing,
+  busy,
   onPlayAll,
   onSelectAlbum,
 }: {
@@ -228,6 +235,7 @@ export const LikedTab = memo(function LikedTab({
   onSelectSong: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
   onSelectOptions?: (song: { id: string; videoId?: string; title: string; artistName: string; artworkUrl: string }) => void;
   playing: boolean;
+  busy: boolean;
   onPlayAll: () => void;
   onSelectAlbum: (album: FeedAlbum) => void;
 }) {
@@ -292,9 +300,12 @@ export const LikedTab = memo(function LikedTab({
               })}
             </View>
             {!showAlbums && (
-              <PlaylistButton label="Play all liked songs" playing={playing} onPress={onPlayAll}>
-                <Ionicons name="play" size={28} color="#101010" />
-              </PlaylistButton>
+              <PlaylistButton
+                label={busy ? 'Loading liked songs' : playing ? 'Pause liked songs' : 'Play liked songs'}
+                playing={playing}
+                busy={busy}
+                onPress={onPlayAll}
+              />
             )}
           </View>
           {showAlbums ? (
@@ -357,6 +368,7 @@ export const CachedTab = memo(function CachedTab({
   onSelectSong,
   onSelectOptions,
   playing,
+  busy,
   onPlayAll,
   onClearAll,
 }: {
@@ -366,6 +378,7 @@ export const CachedTab = memo(function CachedTab({
   onSelectSong: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
   onSelectOptions?: (song: { id: string; videoId?: string; title: string; artistName: string; artworkUrl: string }) => void;
   playing: boolean;
+  busy: boolean;
   onPlayAll: () => void;
   onClearAll: () => void;
 }) {
@@ -425,9 +438,12 @@ export const CachedTab = memo(function CachedTab({
             >
               <Ionicons name="trash-outline" size={22} color="#E2E2E2" />
             </Pressable>
-            <PlaylistButton label="Play all cached songs offline" playing={playing} onPress={onPlayAll}>
-              <Ionicons name="play" size={28} color="#101010" />
-            </PlaylistButton>
+            <PlaylistButton
+              label={busy ? 'Loading cached songs' : playing ? 'Pause cached songs' : 'Play cached songs'}
+              playing={playing}
+              busy={busy}
+              onPress={onPlayAll}
+            />
           </View>
           <View style={styles.cacheCapacity}>
             <View style={styles.cacheCapacityLabels}>
@@ -621,7 +637,8 @@ const styles = StyleSheet.create({
   offlineNoteText: { flexShrink: 1, color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
   cacheDetails: { color: 'rgba(255,255,255,0.72)', fontSize: 13 },
   cacheClear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  playlistPlay: { width: 56, height: 56, borderRadius: 28, paddingLeft: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  playIcon: { marginLeft: 3 },
+  playlistPlay: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   playlistPressed: { opacity: 0.75, transform: [{ scale: 0.95 }] },
   section: { marginBottom: 22 },
   likedActions: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, marginBottom: 14 },

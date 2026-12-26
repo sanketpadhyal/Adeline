@@ -21,7 +21,7 @@ import TrendingSongs from './TrendingSongs';
 import AlertPanel from '../panel/AlertPanel';
 import type { PanelName } from '../panel/config';
 import { CacheRemovalModal, MoreOptionsModal } from '../player/PlayerModals';
-import PlayerSheet, { type TrackItem } from '../player/PlayerSheet';
+import PlayerSheet, { type PlayerControls, type TrackItem } from '../player/PlayerSheet';
 import AlbumDetailScreen from './AlbumDetailScreen';
 import SearchScreen from './SearchScreen';
 import { loadPlaybackState } from '../player/playbackPersistence';
@@ -260,6 +260,7 @@ export default function DashboardScreen({
     }).start();
   }, [activeTab, tabChipsAnim]);
   const [autoplayAlbumId, setAutoplayAlbumId] = useState<string | null>(null);
+  const playerControls = useRef<PlayerControls>(null);
   const playbackRequest = useRef(0);
   const [playback, setPlayback] = useState<{
     track: TrackItem;
@@ -431,8 +432,9 @@ export default function DashboardScreen({
     startLikedQueue(song.id);
   }, [startLikedQueue]);
   const handlePlayAllLiked = useCallback(() => {
-    startLikedQueue();
-  }, [startLikedQueue]);
+    if (playback?.library === 'liked' && playerControls.current) playerControls.current.togglePlay();
+    else startLikedQueue();
+  }, [playback?.library, startLikedQueue]);
   const startCachedQueue = useCallback((songId?: string) => {
     const cachedTracks = userData.cachedSongs.map(song => ({
       id: song.id,
@@ -450,8 +452,9 @@ export default function DashboardScreen({
     startCachedQueue(song.id);
   }, [startCachedQueue]);
   const handlePlayAllCached = useCallback(() => {
-    startCachedQueue();
-  }, [startCachedQueue]);
+    if (playback?.library === 'cached' && playerControls.current) playerControls.current.togglePlay();
+    else startCachedQueue();
+  }, [playback?.library, startCachedQueue]);
 
   const handleMoodSelect = useCallback((mood: MoodId | null) => {
     if (mood === selectedMood) return;
@@ -1044,6 +1047,7 @@ export default function DashboardScreen({
               {visitedTabs.liked && (
                 <View style={[styles.tabContent, activeTab !== 'liked' && styles.hiddenTab]}>
                   <LikedTab
+                    busy={isTrackBusy && playback?.library === 'liked'}
                     playing={isTrackPlaying && playback?.library === 'liked'}
                     active={activeTab === 'liked'}
                     topPadding={12}
@@ -1058,6 +1062,7 @@ export default function DashboardScreen({
               {visitedTabs.explore && (
                 <View style={[styles.tabContent, activeTab !== 'explore' && styles.hiddenTab]}>
                   <CachedTab
+                    busy={isTrackBusy && playback?.library === 'cached'}
                     playing={isTrackPlaying && playback?.library === 'cached'}
                     active={activeTab === 'explore'}
                     topPadding={12}
@@ -1310,6 +1315,7 @@ export default function DashboardScreen({
           style={[StyleSheet.absoluteFill, { zIndex: 60, elevation: 60, transform: [{ translateY: keyboardLift }] }]}
         >
           <PlayerSheet
+            ref={playerControls}
             track={activeTrack}
             queueOverride={playback.queue}
             restorePosition={playback.restorePosition}
