@@ -55,11 +55,13 @@ export const RecentTab = memo(function RecentTab({
   topPadding,
   scrollY,
   onSelectSong,
+  onSelectOptions,
   onSelectAlbum,
 }: {
   topPadding: number;
   scrollY?: Animated.Value;
   onSelectSong: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
+  onSelectOptions?: (song: { id: string; videoId?: string; title: string; artistName: string; artworkUrl: string }) => void;
   onSelectAlbum: (album: FeedAlbum) => void;
 }) {
   const data = useUserData();
@@ -116,7 +118,16 @@ export const RecentTab = memo(function RecentTab({
                       {song.artistName} · {song.playCount}x · {formatRelative(song.lastPlayedAt)}
                     </Text>
                   </View>
-                  <Ionicons name="play" size={18} color="rgba(255,255,255,0.75)" />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`More options for ${song.title}`}
+                    hitSlop={8}
+                    onPress={() => onSelectOptions?.({ id: song.id, videoId: song.videoId, title: song.title, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                    android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
+                    style={styles.moreButton}
+                  >
+                    <Ionicons name="ellipsis-vertical" size={18} color="#FFFFFF" />
+                  </Pressable>
                 </Pressable>
               ))}
             </View>
@@ -453,6 +464,14 @@ const styles = StyleSheet.create({
   },
   songRowPressed: {
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  moreButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   songArt: { width: 50, height: 50, borderRadius: 10, backgroundColor: '#1C1C1E' },
   songMeta: { flex: 1 },
