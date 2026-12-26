@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { memo, useRef, useState } from 'react';
-import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vibration, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UniversalPanel } from '../panel/AlertPanel';
 import type { LyricsData } from '../youtube/playerExtras';
@@ -173,13 +173,22 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
   function handleLikePress() {
     Vibration.vibrate(10);
     onToggleLike();
-    heartScale.setValue(0.68);
-    Animated.spring(heartScale, {
-      toValue: 1,
-      speed: 22,
-      bounciness: 14,
-      useNativeDriver: true,
-    }).start();
+    heartScale.stopAnimation();
+    heartScale.setValue(0.82);
+    Animated.sequence([
+      Animated.timing(heartScale, {
+        toValue: 1.16,
+        duration: 110,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.spring(heartScale, {
+        toValue: 1,
+        speed: 20,
+        bounciness: 6,
+        useNativeDriver: true,
+      }),
+    ]).start();
   }
 
   return (
