@@ -100,6 +100,7 @@ export default function DashboardScreen({
   const networkNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
+  const [visitedTabs, setVisitedTabs] = useState<Partial<Record<NavTab, true>>>({ home: true });
   const tabHistoryRef = useRef<NavTab[]>(['home']);
   const isNewbie = true;
   const [selectedMood, setSelectedMood] = useState<MoodId | null>(isNewbie ? 'newbie' : null);
@@ -242,7 +243,6 @@ export default function DashboardScreen({
   const headerProgress = useRef(new Animated.Value(0)).current;
   const searchProgress = useRef(new Animated.Value(0)).current;
   const navProgress = useRef(new Animated.Value(0)).current;
-  const tabFade = useRef(new Animated.Value(1)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
   const tabScrollY = useRef(new Animated.Value(0)).current;
   const scrollViewRef = useRef<ComponentRef<typeof Animated.ScrollView> | null>(null);
@@ -454,6 +454,7 @@ export default function DashboardScreen({
   };
 
   const handleTabSelect = useCallback((nextTab: NavTab) => {
+    setVisitedTabs(previous => previous[nextTab] ? previous : { ...previous, [nextTab]: true });
     setActiveTab(prev => {
       if (prev === nextTab) return prev;
       tabScrollY.setValue(0);
@@ -491,17 +492,6 @@ export default function DashboardScreen({
     outputRange: [0, 1],
     extrapolate: 'clamp',
   });
-
-  useEffect(() => {
-    tabFade.stopAnimation();
-    tabFade.setValue(0);
-    Animated.timing(tabFade, {
-      toValue: 1,
-      duration: 140,
-      easing: Easing.bezier(0.22, 1, 0.36, 1),
-      useNativeDriver: true,
-    }).start();
-  }, [activeTab, tabFade]);
 
   useEffect(() => {
     if (!ready) return;
@@ -660,15 +650,7 @@ export default function DashboardScreen({
                 {headerNode}
               </View>
             )}
-            <Animated.View
-              style={[
-                styles.tabContent,
-                {
-                  opacity: tabFade,
-                  transform: [{ translateY: tabFade.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }],
-                },
-              ]}
-            >
+            <View style={styles.tabContent}>
               <View style={[styles.tabContent, activeTab !== 'home' && styles.hiddenTab]}>
                 <Animated.ScrollView
                   ref={scrollViewRef}
@@ -946,38 +928,46 @@ export default function DashboardScreen({
                   </Animated.View>
                 </Animated.ScrollView>
               </View>
-              <View style={[styles.tabContent, activeTab !== 'recent' && styles.hiddenTab]}>
-                <RecentTab
-                  topPadding={12}
-                  scrollY={tabScrollY}
-                  onSelectSong={handleSelectSong}
-                  onSelectOptions={song => setOptionsSong(song)}
-                  onSelectAlbum={setActiveAlbum}
-                />
-              </View>
-              <View style={[styles.tabContent, activeTab !== 'liked' && styles.hiddenTab]}>
-                <LikedTab
-                  topPadding={12}
-                  scrollY={tabScrollY}
-                  onSelectSong={handleSelectSong}
-                  onSelectAlbum={setActiveAlbum}
-                />
-              </View>
-              <View style={[styles.tabContent, activeTab !== 'explore' && styles.hiddenTab]}>
-                <CachedTab
-                  topPadding={12}
-                  scrollY={tabScrollY}
-                  onSelectSong={handleSelectSong}
-                />
-              </View>
-              <View style={[styles.tabContent, activeTab !== 'downloads' && styles.hiddenTab]}>
-                <DownloadsTab
-                  topPadding={12}
-                  scrollY={tabScrollY}
-                  onSelectSong={handleSelectSong}
-                />
-              </View>
-            </Animated.View>
+              {visitedTabs.recent && (
+                <View style={[styles.tabContent, activeTab !== 'recent' && styles.hiddenTab]}>
+                  <RecentTab
+                    topPadding={12}
+                    scrollY={tabScrollY}
+                    onSelectSong={handleSelectSong}
+                    onSelectOptions={setOptionsSong}
+                    onSelectAlbum={setActiveAlbum}
+                  />
+                </View>
+              )}
+              {visitedTabs.liked && (
+                <View style={[styles.tabContent, activeTab !== 'liked' && styles.hiddenTab]}>
+                  <LikedTab
+                    topPadding={12}
+                    scrollY={tabScrollY}
+                    onSelectSong={handleSelectSong}
+                    onSelectAlbum={setActiveAlbum}
+                  />
+                </View>
+              )}
+              {visitedTabs.explore && (
+                <View style={[styles.tabContent, activeTab !== 'explore' && styles.hiddenTab]}>
+                  <CachedTab
+                    topPadding={12}
+                    scrollY={tabScrollY}
+                    onSelectSong={handleSelectSong}
+                  />
+                </View>
+              )}
+              {visitedTabs.downloads && (
+                <View style={[styles.tabContent, activeTab !== 'downloads' && styles.hiddenTab]}>
+                  <DownloadsTab
+                    topPadding={12}
+                    scrollY={tabScrollY}
+                    onSelectSong={handleSelectSong}
+                  />
+                </View>
+              )}
+            </View>
           </View>
         </SafeAreaView>
         {networkNoticeVisible && (
@@ -1072,23 +1062,25 @@ export default function DashboardScreen({
         </>
       )}
 
-      <View
-        pointerEvents={activeTab === 'search' ? 'auto' : 'none'}
-        style={[
-          StyleSheet.absoluteFill,
-          { zIndex: 1 },
-          activeTab !== 'search' && styles.hiddenTab,
-        ]}
-      >
-        <SearchScreen
-          onSelectAlbum={setActiveAlbum}
-          onSelectSong={handleSelectSong}
-          onSelectArtist={handleSelectArtist}
-          headerNode={headerNode}
-          topInset={insets.top}
-          onArtworkChange={setSearchArtworkUrl}
-        />
-      </View>
+      {visitedTabs.search && (
+        <View
+          pointerEvents={activeTab === 'search' ? 'auto' : 'none'}
+          style={[
+            StyleSheet.absoluteFill,
+            { zIndex: 1 },
+            activeTab !== 'search' && styles.hiddenTab,
+          ]}
+        >
+          <SearchScreen
+            onSelectAlbum={setActiveAlbum}
+            onSelectSong={handleSelectSong}
+            onSelectArtist={handleSelectArtist}
+            headerNode={headerNode}
+            topInset={insets.top}
+            onArtworkChange={setSearchArtworkUrl}
+          />
+        </View>
+      )}
 
       {optionsSong && (
         <MoreOptionsModal
