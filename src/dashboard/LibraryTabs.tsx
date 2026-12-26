@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
@@ -202,6 +203,8 @@ export const LikedTab = memo(function LikedTab({
   const likedSongs = useMemo(() => data.likedSongs.filter(i => i.liked), [data.likedSongs]);
   const likedAlbums = useMemo(() => data.likedAlbums.filter(i => i.liked), [data.likedAlbums]);
   const { visible, contentOpacity } = useEntrySkeleton(active);
+  const [albumsSelected, setAlbumsSelected] = useState(false);
+  const showAlbums = likedAlbums.length > 0 && (albumsSelected || !likedSongs.length);
   const hasAnything = likedSongs.length > 0 || likedAlbums.length > 0;
 
   return (
@@ -221,44 +224,66 @@ export const LikedTab = memo(function LikedTab({
         />
       ) : (
         <>
-          {likedAlbums.length > 0 && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitleLight}>
-                Liked <Text style={styles.sectionTitleBold}>albums</Text>
-              </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.albumRow}>
-                {likedAlbums.map(album => (
+          <LinearGradient
+            colors={['#4621D4', '#825CEA', '#B9DCED']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.playlistCover}
+          >
+            <Ionicons name="heart" size={86} color="#FFFFFF" />
+          </LinearGradient>
+          <Text style={styles.playlistTitle}>{showAlbums ? 'Liked albums' : 'Liked songs'}</Text>
+          <View style={styles.likedActions}>
+            <View style={styles.likedFilters}>
+              {[false, true].map(albums => {
+                const count = albums ? likedAlbums.length : likedSongs.length;
+                const selected = albums === showAlbums;
+                if (!count) return null;
+                return (
                   <Pressable
-                    key={album.id}
-                    onPress={() => onSelectAlbum(toFeedAlbum(album))}
-                    style={styles.albumCard}
+                    key={String(albums)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => setAlbumsSelected(albums)}
+                    style={({ pressed }) => [styles.likedFilter, selected && styles.likedFilterActive, pressed && styles.playlistPressed]}
                   >
-                    <Image source={{ uri: album.artworkUrl }} contentFit="cover" style={styles.albumArt} />
-                    <Text numberOfLines={1} style={styles.albumTitle}>{album.title}</Text>
-                    <Text numberOfLines={1} style={styles.albumSub}>{album.artistName}</Text>
+                    <Text style={[styles.likedFilterText, selected && styles.likedFilterTextActive]}>
+                      {albums ? 'Albums' : 'Songs'} · {count}
+                    </Text>
                   </Pressable>
-                ))}
-              </ScrollView>
+                );
+              })}
             </View>
-          )}
-
-          {likedSongs.length > 0 && (
+            {!showAlbums && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Play all liked songs"
+                onPress={onPlayAll}
+                style={({ pressed }) => [styles.playlistPlay, pressed && styles.playlistPressed]}
+              >
+                <Ionicons name="play" size={28} color="#101010" />
+              </Pressable>
+            )}
+          </View>
+          {showAlbums ? (
             <View style={styles.section}>
-              <View style={styles.likedSongsHeader}>
-                <Text style={styles.sectionTitleLight}>
-                  Liked <Text style={styles.sectionTitleBold}>songs</Text>
-                </Text>
+              {likedAlbums.map(album => (
                 <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Play all liked songs"
-                  onPress={onPlayAll}
-                  android_ripple={{ color: 'rgba(0,0,0,0.12)', borderless: false }}
-                  style={styles.playAllPill}
+                  key={album.id}
+                  onPress={() => onSelectAlbum(toFeedAlbum(album))}
+                  style={({ pressed }) => [styles.songRow, pressed && styles.songRowPressed]}
                 >
-                  <Ionicons name="play" size={16} color="#111111" />
-                  <Text style={styles.playAllLabel}>Play all</Text>
+                  <Image source={{ uri: album.artworkUrl }} contentFit="cover" style={styles.songArt} />
+                  <View style={styles.songMeta}>
+                    <Text numberOfLines={1} style={styles.songTitle}>{album.title}</Text>
+                    <Text numberOfLines={1} style={styles.songSub}>{album.artistName}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color="#BBBBBB" />
                 </Pressable>
-              </View>
+              ))}
+            </View>
+          ) : (
+            <View style={styles.section}>
               {likedSongs.map(song => (
                 <Pressable
                   key={song.id}
@@ -333,7 +358,7 @@ export const CachedTab = memo(function CachedTab({
         contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}
       >
       {count > 0 && (
-        <View style={styles.cacheCover}>
+        <View style={styles.playlistCover}>
           {covers.length ? covers.map(uri => (
             <Image
               key={uri}
@@ -345,7 +370,7 @@ export const CachedTab = memo(function CachedTab({
           )) : <MaterialIcons name="library-music" size={72} color="#FFFFFF" />}
         </View>
       )}
-      <Text style={styles.cacheTitle}>Cached songs</Text>
+      <Text style={styles.playlistTitle}>Cached songs</Text>
       {count > 0 && (
         <>
           <View style={styles.cachedActions}>
@@ -362,7 +387,7 @@ export const CachedTab = memo(function CachedTab({
               accessibilityRole="button"
               accessibilityLabel="Clear cached songs"
               onPress={onClearAll}
-              style={({ pressed }) => [styles.cacheClear, pressed && styles.cachePressed]}
+              style={({ pressed }) => [styles.cacheClear, pressed && styles.playlistPressed]}
             >
               <Ionicons name="trash-outline" size={22} color="#E2E2E2" />
             </Pressable>
@@ -370,7 +395,7 @@ export const CachedTab = memo(function CachedTab({
               accessibilityRole="button"
               accessibilityLabel="Play all cached songs offline"
               onPress={onPlayAll}
-              style={({ pressed }) => [styles.cachePlay, pressed && styles.cachePressed]}
+              style={({ pressed }) => [styles.playlistPlay, pressed && styles.playlistPressed]}
             >
               <Ionicons name="play" size={28} color="#101010" />
             </Pressable>
@@ -558,21 +583,24 @@ const styles = StyleSheet.create({
   cacheCapacity: { marginVertical: 16, gap: 5 },
   cacheCapacityLabels: { flexDirection: 'row', justifyContent: 'space-between' },
   cacheCapacityProgress: { width: '100%', height: 8 },
-  cacheCover: { alignSelf: 'center', width: '49%', maxWidth: 208, aspectRatio: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 8, backgroundColor: '#25252C', marginTop: 6, marginBottom: 20 },
+  playlistCover: { alignSelf: 'center', width: '49%', maxWidth: 208, aspectRatio: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 8, backgroundColor: '#25252C', marginTop: 6, marginBottom: 20 },
   coverTile: { width: '50%', height: '50%' },
-  cacheTitle: { color: '#FFFFFF', fontSize: 32, fontWeight: '900', letterSpacing: -1, marginBottom: 10 },
+  playlistTitle: { color: '#FFFFFF', fontSize: 32, fontWeight: '900', letterSpacing: -1, marginBottom: 10 },
   cachedActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   cacheInfo: { flex: 1, gap: 5 },
   offlineNote: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   offlineNoteText: { flexShrink: 1, color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
   cacheDetails: { color: 'rgba(255,255,255,0.72)', fontSize: 13 },
   cacheClear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  cachePlay: { width: 56, height: 56, borderRadius: 28, paddingLeft: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#B8F22E' },
-  cachePressed: { opacity: 0.75, transform: [{ scale: 0.95 }] },
+  playlistPlay: { width: 56, height: 56, borderRadius: 28, paddingLeft: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#B8F22E' },
+  playlistPressed: { opacity: 0.75, transform: [{ scale: 0.95 }] },
   section: { marginBottom: 22 },
-  likedSongsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  playAllPill: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 20, backgroundColor: '#FFFFFF', overflow: 'hidden' },
-  playAllLabel: { color: '#111111', fontSize: 13, fontWeight: '700' },
+  likedActions: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, marginBottom: 14 },
+  likedFilters: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  likedFilter: { borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.13)', paddingHorizontal: 14, paddingVertical: 10 },
+  likedFilterActive: { backgroundColor: '#FFFFFF' },
+  likedFilterText: { fontSize: 13, fontWeight: '600', color: '#FFFFFF' },
+  likedFilterTextActive: { color: '#101010' },
   sectionTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '800', letterSpacing: -0.3, marginBottom: 12 },
   sectionTitleLight: { color: '#FFFFFF', fontSize: 22, fontWeight: '300', letterSpacing: -0.5, marginBottom: 12 },
   sectionTitleBold: { fontWeight: '800' },
