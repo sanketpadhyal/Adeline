@@ -977,18 +977,23 @@ export default function DashboardScreen({
         </>
       )}
 
-      {activeTab === 'search' && (
-        <View style={[StyleSheet.absoluteFill, { zIndex: 1 }]}>
-          <SearchScreen
-            onSelectAlbum={setActiveAlbum}
-            onSelectSong={handleSelectSong}
-            onSelectArtist={handleSelectArtist}
-            headerNode={headerNode}
-            topInset={insets.top}
-            onArtworkChange={setSearchArtworkUrl}
-          />
-        </View>
-      )}
+      <View
+        pointerEvents={activeTab === 'search' ? 'auto' : 'none'}
+        style={[
+          StyleSheet.absoluteFill,
+          { zIndex: 1 },
+          activeTab !== 'search' && styles.hiddenTab,
+        ]}
+      >
+        <SearchScreen
+          onSelectAlbum={setActiveAlbum}
+          onSelectSong={handleSelectSong}
+          onSelectArtist={handleSelectArtist}
+          headerNode={headerNode}
+          topInset={insets.top}
+          onArtworkChange={setSearchArtworkUrl}
+        />
+      </View>
 
       {optionsSong && (
         <MoreOptionsModal
