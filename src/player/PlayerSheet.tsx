@@ -181,6 +181,9 @@ function PlayerSheet({
   const modalOpenRef = useRef(false);
   modalOpenRef.current = optionsOpen || queueOpen || lyricsOpen || sleepModalOpen;
   const hydratedTrackRef = useRef('');
+  const backStackRef = useRef<TrackItem[]>([]);
+  const goingBackRef = useRef(false);
+  const lastTrackedRef = useRef<TrackItem>(track);
   const pendingCacheRef = useRef<{
     song: TrackItem;
     url: string;
@@ -688,7 +691,39 @@ function PlayerSheet({
     });
   }
 
+  useEffect(() => {
+    if (lastTrackedRef.current.id !== track.id) {
+      if (!goingBackRef.current) {
+        backStackRef.current = [lastTrackedRef.current, ...backStackRef.current.filter(i => i.id !== lastTrackedRef.current.id)].slice(0, 40);
+      }
+      goingBackRef.current = false;
+      lastTrackedRef.current = track;
+    }
+  }, [track]);
+
   function skip(delta: number) {
+    if (delta < 0) {
+      const fromStack = backStackRef.current.shift();
+      if (fromStack) {
+        goingBackRef.current = true;
+        onChangeTrack(fromStack);
+        return;
+      }
+      const fromHistory = userData.playedSongsHistory.find(item => item.id !== track.id);
+      if (fromHistory) {
+        goingBackRef.current = true;
+        onChangeTrack({
+          id: fromHistory.id,
+          videoId: fromHistory.videoId,
+          title: fromHistory.title,
+          artistName: fromHistory.artistName,
+          artworkUrl: fromHistory.artworkUrl,
+        });
+        return;
+      }
+      player.seekTo(0).catch(() => undefined);
+      return;
+    }
     if (queue.length < 2) {
       player.seekTo(0).catch(() => undefined);
       return;
