@@ -107,7 +107,7 @@ export const RecentTab = memo(function RecentTab({
                   key={song.id}
                   onPress={() => onSelectSong({ id: song.id, videoId: song.videoId, name: song.title, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                   android_ripple={{ color: 'rgba(255,255,255,0.1)' }}
-                  style={styles.songRow}
+                  style={({ pressed }) => [styles.songRow, pressed && styles.songRowPressed]}
                 >
                   <Image source={{ uri: song.artworkUrl }} contentFit="cover" style={styles.songArt} />
                   <View style={styles.songMeta}>
@@ -208,7 +208,7 @@ export const LikedTab = memo(function LikedTab({
                   key={song.id}
                   onPress={() => onSelectSong({ id: song.id, videoId: song.videoId, name: song.title, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                   android_ripple={{ color: 'rgba(255,255,255,0.1)' }}
-                  style={styles.songRow}
+                  style={({ pressed }) => [styles.songRow, pressed && styles.songRowPressed]}
                 >
                   <Image source={{ uri: song.artworkUrl }} contentFit="cover" style={styles.songArt} />
                   <View style={styles.songMeta}>
@@ -277,7 +277,7 @@ export const CachedTab = memo(function CachedTab({
               key={song.id}
               onPress={() => onSelectSong({ id: song.id, videoId: song.videoId, name: song.title, artistName: song.artistName, artworkUrl: song.artworkUrl })}
               android_ripple={{ color: 'rgba(255,255,255,0.1)' }}
-              style={styles.songRow}
+              style={({ pressed }) => [styles.songRow, pressed && styles.songRowPressed]}
             >
               <Image source={{ uri: song.artworkUrl }} contentFit="cover" style={styles.songArt} />
               <View style={styles.songMeta}>
@@ -388,7 +388,7 @@ export const DownloadsTab = memo(function DownloadsTab({
                 key={song.id}
                 onPress={() => onSelectSong({ id: song.id, videoId: song.videoId, name: song.title, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                 android_ripple={{ color: 'rgba(255,255,255,0.1)' }}
-                style={styles.songRow}
+                style={({ pressed }) => [styles.songRow, pressed && styles.songRowPressed]}
               >
                 <Image source={{ uri: song.artworkUrl }} contentFit="cover" style={styles.songArt} />
                 <View style={styles.songMeta}>
@@ -446,8 +446,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     paddingVertical: 8,
-    paddingHorizontal: 4,
-    borderRadius: 12,
+    paddingHorizontal: 8,
+    marginHorizontal: -4,
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+  songRowPressed: {
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
   },
   songArt: { width: 50, height: 50, borderRadius: 10, backgroundColor: '#1C1C1E' },
   songMeta: { flex: 1 },
