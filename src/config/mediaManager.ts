@@ -46,13 +46,15 @@ function ensureProgressListener() {
   progressSub = subscribeDownloadProgress(event => {
     const current = activeDownloads[event.id];
     if (!current) return;
-    const progress = event.totalBytes > 0 ? Math.min(1, event.bytesWritten / event.totalBytes) : 0;
+    const safeWritten = Number.isFinite(event.bytesWritten) && event.bytesWritten >= 0 ? event.bytesWritten : 0;
+    const safeTotal = Number.isFinite(event.totalBytes) && event.totalBytes > 0 ? event.totalBytes : 0;
+    const progress = safeTotal > 0 ? Math.min(1, safeWritten / safeTotal) : 0;
     activeDownloads = {
       ...activeDownloads,
       [event.id]: {
         ...current,
-        bytesWritten: event.bytesWritten,
-        totalBytes: event.totalBytes,
+        bytesWritten: safeWritten,
+        totalBytes: safeTotal,
         progress,
         status: 'downloading',
       },
@@ -94,7 +96,8 @@ export function useActiveDownloads(): Record<string, ActiveDownload> {
 
 export async function startSongDownload(song: StoredSong): Promise<boolean> {
   if (activeDownloads[song.id]?.status === 'downloading') return true;
-  if (getDownloadedSong(song.id) && localAudioFileExists(getDownloadedSong(song.id)!.localUri)) {
+  const existingDownload = getDownloadedSong(song.id);
+  if (existingDownload && localAudioFileExists(existingDownload.localUri)) {
     return true;
   }
 

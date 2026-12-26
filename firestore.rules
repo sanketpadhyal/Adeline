@@ -13,7 +13,8 @@ service cloud.firestore {
           && (!('email' in data) || data.email == null || data.email is string)
           && (!('photoURL' in data) || data.photoURL == null || data.photoURL is string)
           && data.createdAt is timestamp && data.lastLoginAt is timestamp
-          && data.createdAt <= data.lastLoginAt && data.lastLoginAt <= request.time;
+          && data.createdAt <= data.lastLoginAt
+          && data.lastLoginAt <= request.time + duration.value(5, 'm');
       }
 
       function allowedKeys() {

@@ -143,6 +143,12 @@ function ensureTimers() {
   }
 }
 
+function parseTimeMs(raw: string | undefined, fallback: number): number {
+  if (!raw) return fallback;
+  const ms = new Date(raw).getTime();
+  return Number.isFinite(ms) && ms > 0 ? ms : fallback;
+}
+
 export async function initializeUserStore(uid: string | null): Promise<void> {
   ensureTimers();
   const targetOwner = uid ?? 'guest';
@@ -163,8 +169,8 @@ export async function initializeUserStore(uid: string | null): Promise<void> {
         email: user?.email ?? loaded.profile.email,
         name: user?.displayName ?? loaded.profile.name,
         photoURL: user?.photoURL ?? loaded.profile.photoURL,
-        joinedAt: user?.metadata.creationTime ? new Date(user.metadata.creationTime).getTime() : loaded.profile.joinedAt,
-        lastLoginAt: user?.metadata.lastSignInTime ? new Date(user.metadata.lastSignInTime).getTime() : now,
+        joinedAt: parseTimeMs(user?.metadata.creationTime, loaded.profile.joinedAt),
+        lastLoginAt: parseTimeMs(user?.metadata.lastSignInTime, now),
       },
       forYouUnlocked: loaded.forYouUnlocked || loaded.playedSongsHistory.length >= FOR_YOU_UNLOCK_PLAYS,
     };
@@ -213,7 +219,7 @@ export async function syncWithCloud(
       if (shouldPush) {
         const summary = formatPendingSummary(state);
         const payload = buildRemotePayload(merged, now);
-        await pushRemoteUserDoc(uid, payload);
+        await pushRemoteUserDoc(uid, payload, remote?.lastLoginAt);
         state = {
           ...merged,
           pendingTimeDeltaSec: 0,
@@ -244,6 +250,7 @@ export async function syncWithCloud(
       return true;
     } catch (err) {
       const kind = classifyCloudError(err);
+      const rawDetail = err instanceof Error ? err.message : '';
       const now = Date.now();
       const message =
         kind === 'quota'
@@ -251,8 +258,12 @@ export async function syncWithCloud(
           : kind === 'offline'
             ? 'Cloud unavailable — saved locally, will retry'
             : kind === 'permission'
-              ? 'Cloud permission blocked — update Firestore rules'
-              : 'Sync paused — saved locally, will retry';
+              ? 'Cloud permission blocked — publish latest Firestore rules'
+              : kind === 'invalid'
+                ? 'Sync data issue — saved locally'
+                : __DEV__ && rawDetail
+                  ? `Sync failed: ${rawDetail.slice(0, 72)}`
+                  : 'Sync paused — saved locally, will retry';
 
       state = {
         ...state,
@@ -263,7 +274,12 @@ export async function syncWithCloud(
       pushHistory({
         at: now,
         status: kind === 'quota' || kind === 'offline' ? 'pending' : 'failed',
-        summary: kind === 'quota' ? 'Quota full — queued locally' : 'Saved locally, waiting for server',
+        summary:
+          kind === 'quota'
+            ? 'Quota full — queued locally'
+            : kind === 'permission'
+              ? 'Firestore rules need update'
+              : 'Saved locally, waiting for server',
       });
       emit();
       await saveLocalState(state);

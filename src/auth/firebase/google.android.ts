@@ -1,6 +1,7 @@
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithCredential } from '@react-native-firebase/auth';
 import { requireNativeModule } from 'expo';
 import { syncGoogleProfile } from './profile.android';
+import { initializeUserStore } from '../../config';
 
 const config: {
   client: {
@@ -17,9 +18,15 @@ export function observeSession(update: (signedIn: boolean) => void, onSyncError:
   return onAuthStateChanged(auth, user => {
     update(user !== null);
     if (user) {
-      void syncGoogleProfile(user).catch(() => {
-        if (auth.currentUser?.uid === user.uid) onSyncError();
-      });
+      void syncGoogleProfile(user)
+        .catch(() => {
+          if (auth.currentUser?.uid === user.uid) onSyncError();
+        })
+        .finally(() => {
+          if (auth.currentUser?.uid === user.uid) void initializeUserStore(user.uid);
+        });
+    } else {
+      void initializeUserStore(null);
     }
   });
 }

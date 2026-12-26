@@ -16,6 +16,10 @@ import {
   type SearchHistoryEntry,
 } from './types';
 
+function finiteNonNeg(value: unknown, fallback = 0): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+
 function mergePlayedSongs(
   local: PlayedSongEntry[],
   remote: PlayedSongEntry[],
@@ -25,22 +29,28 @@ function mergePlayedSongs(
 
   for (const item of remote) {
     if (!item?.id) continue;
-    map.set(item.id, { ...item });
+    map.set(item.id, {
+      ...item,
+      playCount: Math.max(1, Math.floor(finiteNonNeg(item.playCount, 1))),
+      lastPlayedAt: finiteNonNeg(item.lastPlayedAt, 0),
+    });
   }
 
   for (const item of local) {
     if (!item?.id) continue;
+    const localCount = Math.max(1, Math.floor(finiteNonNeg(item.playCount, 1)));
+    const localTime = finiteNonNeg(item.lastPlayedAt, 0);
     const prev = map.get(item.id);
-    const delta = pendingDeltas[item.id] ?? 0;
+    const delta = Math.max(0, Math.floor(finiteNonNeg(pendingDeltas[item.id], 0)));
     if (!prev) {
-      map.set(item.id, { ...item });
+      map.set(item.id, { ...item, playCount: localCount, lastPlayedAt: localTime });
       continue;
     }
-    const baseCount = Math.max(prev.playCount, item.playCount - delta);
+    const baseCount = Math.max(prev.playCount, localCount - delta);
     map.set(item.id, {
-      ...(item.lastPlayedAt >= prev.lastPlayedAt ? item : prev),
-      playCount: Math.max(item.playCount, baseCount + delta),
-      lastPlayedAt: Math.max(prev.lastPlayedAt, item.lastPlayedAt),
+      ...(localTime >= prev.lastPlayedAt ? item : prev),
+      playCount: Math.max(localCount, baseCount + delta),
+      lastPlayedAt: Math.max(prev.lastPlayedAt, localTime),
     });
   }
 
@@ -58,22 +68,28 @@ function mergePlayedAlbums(
 
   for (const item of remote) {
     if (!item?.id) continue;
-    map.set(item.id, { ...item });
+    map.set(item.id, {
+      ...item,
+      playCount: Math.max(1, Math.floor(finiteNonNeg(item.playCount, 1))),
+      lastPlayedAt: finiteNonNeg(item.lastPlayedAt, 0),
+    });
   }
 
   for (const item of local) {
     if (!item?.id) continue;
+    const localCount = Math.max(1, Math.floor(finiteNonNeg(item.playCount, 1)));
+    const localTime = finiteNonNeg(item.lastPlayedAt, 0);
     const prev = map.get(item.id);
-    const delta = pendingDeltas[item.id] ?? 0;
+    const delta = Math.max(0, Math.floor(finiteNonNeg(pendingDeltas[item.id], 0)));
     if (!prev) {
-      map.set(item.id, { ...item });
+      map.set(item.id, { ...item, playCount: localCount, lastPlayedAt: localTime });
       continue;
     }
-    const baseCount = Math.max(prev.playCount, item.playCount - delta);
+    const baseCount = Math.max(prev.playCount, localCount - delta);
     map.set(item.id, {
-      ...(item.lastPlayedAt >= prev.lastPlayedAt ? item : prev),
-      playCount: Math.max(item.playCount, baseCount + delta),
-      lastPlayedAt: Math.max(prev.lastPlayedAt, item.lastPlayedAt),
+      ...(localTime >= prev.lastPlayedAt ? item : prev),
+      playCount: Math.max(localCount, baseCount + delta),
+      lastPlayedAt: Math.max(prev.lastPlayedAt, localTime),
     });
   }
 
@@ -157,8 +173,14 @@ export function mergeWithRemote(local: LocalUserState, remote: RemoteUserDoc): L
         : remote.lastSongPlayed
       : local.lastSongPlayed ?? remote.lastSongPlayed;
 
-  const baseTime = Math.max(remote.timeSpentSec, local.timeSpentSec - local.pendingTimeDeltaSec);
-  const timeSpentSec = Math.max(local.timeSpentSec, baseTime + local.pendingTimeDeltaSec);
+  const baseTime = Math.max(
+    finiteNonNeg(remote.timeSpentSec, 0),
+    finiteNonNeg(local.timeSpentSec, 0) - finiteNonNeg(local.pendingTimeDeltaSec, 0),
+  );
+  const timeSpentSec = Math.max(
+    finiteNonNeg(local.timeSpentSec, 0),
+    baseTime + finiteNonNeg(local.pendingTimeDeltaSec, 0),
+  );
 
   return {
     ...local,
@@ -166,8 +188,8 @@ export function mergeWithRemote(local: LocalUserState, remote: RemoteUserDoc): L
       email: local.profile.email ?? remote.email,
       name: local.profile.name ?? remote.name,
       photoURL: local.profile.photoURL ?? remote.photoURL,
-      joinedAt: Math.min(local.profile.joinedAt, remote.joinedAt || local.profile.joinedAt),
-      lastLoginAt: Math.max(local.profile.lastLoginAt, remote.lastLoginAt || 0),
+      joinedAt: Math.min(finiteNonNeg(local.profile.joinedAt, Date.now()), finiteNonNeg(remote.joinedAt, Date.now()) || Date.now()),
+      lastLoginAt: Math.max(finiteNonNeg(local.profile.lastLoginAt, 0), finiteNonNeg(remote.lastLoginAt, 0)),
     },
     lastSongPlayed,
     playedSongsHistory,

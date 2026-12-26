@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, Text, UIManager, View } from 'react-native';
 import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 import { formatDurationCompact, syncWithCloud, useTimeSpentSec, useUserData } from '../config';
@@ -21,7 +21,7 @@ const HistoryEntryRow = memo(function HistoryEntryRow({
   summary: string;
   timeText: string;
 }) {
-  const enter = useRef(new Animated.Value(0)).current;
+  const [enter] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     Animated.timing(enter, {
@@ -55,7 +55,7 @@ const HistoryEntryRow = memo(function HistoryEntryRow({
 });
 
 function formatSyncTime(ts: number | null): string {
-  if (!ts) return 'Not synced yet';
+  if (!ts || !Number.isFinite(ts) || ts <= 0) return 'Not synced yet';
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
   const d = new Date(ts);
   const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
