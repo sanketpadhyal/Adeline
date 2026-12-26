@@ -1,3 +1,5 @@
+import { notifyYouTubeRateLimit } from './notifications';
+
 export const INNER_TUBE_CLIENT_VERSION = '1.20250310.01.00';
 
 export const INNER_TUBE_HEADERS: Record<string, string> = {
@@ -142,6 +144,7 @@ export async function innerTubePost<T = Record<string, any>>(
             ? retryAfterDate - Date.now()
             : RATE_LIMIT_COOLDOWN_MS;
         cooldownUntil = Date.now() + Math.max(RATE_LIMIT_COOLDOWN_MS, retryAfterMs);
+        notifyYouTubeRateLimit();
         throw new Error(`YouTube Music HTTP ${res.status}`);
       }
       if (!res.ok) {

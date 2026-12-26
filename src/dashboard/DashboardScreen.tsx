@@ -38,6 +38,7 @@ import {
 } from '../config';
 import CloudSyncPanel from './CloudSyncPanel';
 import { CachedTab, DownloadsTab, LikedTab, RecentTab } from './LibraryTabs';
+import { subscribeToYouTubeRateLimit } from '../youtube/notifications';
 
 type CatalogMoodId = Exclude<MoodId, 'newbie'>;
 type MoodSectionId = 'songs' | 'albums' | 'artists' | 'moreSongs' | 'moreAlbums' | 'singles' | 'deepCuts' | 'artistMix' | 'albumMix';
@@ -95,11 +96,25 @@ export default function DashboardScreen({
   const activeDownloads = useActiveDownloads();
   const hasActiveDownloads = Object.values(activeDownloads).some(d => d.status === 'downloading');
   const [cloudPanelOpen, setCloudPanelOpen] = useState(false);
+  const [networkNoticeVisible, setNetworkNoticeVisible] = useState(false);
+  const networkNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const tabHistoryRef = useRef<NavTab[]>(['home']);
   const isNewbie = true;
   const [selectedMood, setSelectedMood] = useState<MoodId | null>(isNewbie ? 'newbie' : null);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToYouTubeRateLimit(() => {
+      setNetworkNoticeVisible(true);
+      if (networkNoticeTimerRef.current) clearTimeout(networkNoticeTimerRef.current);
+      networkNoticeTimerRef.current = setTimeout(() => setNetworkNoticeVisible(false), 5000);
+    });
+    return () => {
+      unsubscribe();
+      if (networkNoticeTimerRef.current) clearTimeout(networkNoticeTimerRef.current);
+    };
+  }, []);
 
   const continueSongs = useMemo(
     () =>
@@ -965,6 +980,17 @@ export default function DashboardScreen({
             </Animated.View>
           </View>
         </SafeAreaView>
+        {networkNoticeVisible && (
+          <Pressable
+            accessibilityRole="alert"
+            onPress={() => setNetworkNoticeVisible(false)}
+            style={[styles.networkNotice, { top: insets.top + 8 }]}
+          >
+            <Ionicons name="information-circle" size={22} color="#F2F2F2" />
+            <Text style={styles.networkNoticeText}>Music service is limiting requests. Try again shortly.</Text>
+            <Ionicons name="close" size={20} color="#A1A1AA" />
+          </Pressable>
+        )}
       </BlurTargetView>
 
       {activeTab === 'home' && (
@@ -1206,6 +1232,27 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
+  },
+  networkNotice: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    zIndex: 200,
+    elevation: 200,
+    minHeight: 54,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#303034',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  networkNoticeText: {
+    flex: 1,
+    color: '#F2F2F2',
+    fontSize: 14,
+    fontWeight: '600',
   },
   container: {
     flex: 1,

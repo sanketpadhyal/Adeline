@@ -1,3 +1,5 @@
+import { notifyYouTubeRateLimit } from './notifications';
+
 type InnertubeClientConfig = {
   id: string;
   clientName: string;
@@ -264,6 +266,7 @@ async function fetchClientStream(
 
     if (res.status === 429) {
       rateLimitUntilMs = Date.now() + 60_000;
+      notifyYouTubeRateLimit();
       throw new Error(`YouTube Music HTTP ${res.status}`);
     }
     if (!res.ok) return null;
