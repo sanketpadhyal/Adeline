@@ -212,7 +212,9 @@ export async function loadMoodFeed(
   const country = await detectUserCountry(signal);
   const cacheKey = `mood-feed:${country}:${mood}`;
   const cached = await getPersistentCached<MoodFeedData>(cacheKey);
-  if (cached) return cached;
+  if (cached && (cached.songs.length > 0 || cached.albums.length > 0 || cached.artists.length > 0)) {
+    return cached;
+  }
 
   const term = MOOD_SEARCH_TERMS[mood];
   const [songResults, albumResults] = await Promise.all([
@@ -242,7 +244,9 @@ export async function loadMoodFeed(
   }
 
   const result = { songs, albums, artists };
-  await setPersistentCached(cacheKey, result);
+  if (songs.length > 0 || albums.length > 0 || artists.length > 0) {
+    await setPersistentCached(cacheKey, result);
+  }
   return result;
 }
 

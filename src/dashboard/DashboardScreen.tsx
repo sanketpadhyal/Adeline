@@ -221,15 +221,11 @@ export default function DashboardScreen({
     const timeout = setTimeout(() => controller.abort(), 15000);
     loadMoodFeed(mood, controller.signal)
       .then(feed => {
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && (feed.songs.length > 0 || feed.albums.length > 0 || feed.artists.length > 0)) {
           setMoodFeeds(current => ({ ...current, [mood]: feed }));
         }
       })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setMoodFeeds(current => ({ ...current, [mood]: { songs: [], albums: [], artists: [] } }));
-        }
-      })
+      .catch(() => undefined)
       .finally(() => {
         clearTimeout(timeout);
         setLoadingMood(current => current === mood ? null : current);
@@ -325,6 +321,7 @@ export default function DashboardScreen({
 
   const visibleMoodFeed = useMemo(() => {
     if (!isCatalogMood(selectedMood) || !moodFeed) return null;
+    if (moodFeed.songs.length === 0 && moodFeed.albums.length === 0 && moodFeed.artists.length === 0) return null;
     const moodSeed = selectedMood.split('').reduce((sum, char) => sum + char.charCodeAt(0), moodShuffleVersion + 1);
     return {
       songs: shuffleWithSeed(moodFeed.songs, moodSeed),
@@ -720,7 +717,7 @@ export default function DashboardScreen({
                                     title={`${activeMoodName} picks for you`}
                                     songs={visibleMoodFeed.songs.slice(0, 16)}
                                     compact={compact}
-                                    onSelectSong={song => openCatalogItem(song.externalUrl)}
+                                    onSelectSong={handleSelectSong}
                                     onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                                   />
                                 );
@@ -751,7 +748,7 @@ export default function DashboardScreen({
                                     title={`More ${activeMoodName?.toLowerCase()} music`}
                                     songs={visibleMoodFeed.songs.slice(16)}
                                     compact={compact}
-                                    onSelectSong={song => openCatalogItem(song.externalUrl)}
+                                    onSelectSong={handleSelectSong}
                                     onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                                   />
                                 );
@@ -782,7 +779,7 @@ export default function DashboardScreen({
                                     title="Hidden gems"
                                     songs={visibleMoodFeed.songs.slice(32, 48)}
                                     compact={compact}
-                                    onSelectSong={song => openCatalogItem(song.externalUrl)}
+                                    onSelectSong={handleSelectSong}
                                     onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                                   />
                                 );
