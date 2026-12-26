@@ -627,6 +627,7 @@ export default function DashboardScreen({
                           onSelectSong={handleSelectSong}
                           onSelectOptions={song => setOptionsSong({ id: song.id, videoId: song.videoId, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                           onSelectAlbum={setActiveAlbum}
+                          onSelectArtist={handleSelectArtist}
                         />
                       ) : newbieFeed ? (
                         selectedMood === 'newbie' ? (
