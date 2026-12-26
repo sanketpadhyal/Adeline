@@ -36,18 +36,6 @@
 
 ---
 
-## App Preview
-
-| Welcome | Home | Now Playing |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/welcome.png" alt="Adeline Welcome screen" width="220" /> | <img src="docs/screenshots/home.png" alt="Adeline Home dashboard" width="220" /> | <img src="docs/screenshots/player.png" alt="Adeline Now Playing screen" width="220" /> |
-
-| Search | Cached Songs | Downloads |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/search.png" alt="Adeline Search screen" width="220" /> | <img src="docs/screenshots/cached.png" alt="Adeline Cached songs screen" width="220" /> | <img src="docs/screenshots/downloads.png" alt="Adeline Downloads screen" width="220" /> |
-
----
-
 ## How Adeline Works
 
 <p align="center">
