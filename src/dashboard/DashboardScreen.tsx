@@ -33,6 +33,7 @@ import {
   recordAlbumPlay,
   startSongDownload,
   toggleLikedSong,
+  useActiveDownloads,
   useUserData,
 } from '../config';
 import CloudSyncPanel from './CloudSyncPanel';
@@ -91,6 +92,8 @@ export default function DashboardScreen({
   const topScrimHeight = topBarHeight + topFeatherHeight;
   const topBlurEnd = topBarHeight / topScrimHeight;
   const userData = useUserData();
+  const activeDownloads = useActiveDownloads();
+  const hasActiveDownloads = Object.values(activeDownloads).some(d => d.status === 'downloading');
   const [cloudPanelOpen, setCloudPanelOpen] = useState(false);
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
@@ -1081,6 +1084,7 @@ export default function DashboardScreen({
       >
         <BottomNavbar
           activeTab={activeTab}
+          hasActiveDownloads={hasActiveDownloads}
           onSelect={handleTabSelect}
           onHomeDoubleTap={handleHomeDoubleTap}
           blurTarget={blurTargetRef}

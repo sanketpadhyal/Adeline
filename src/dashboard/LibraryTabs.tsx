@@ -206,7 +206,7 @@ export const LikedTab = memo(function LikedTab({
                         <Text numberOfLines={1} style={styles.albumSub}>{album.artistName}</Text>
                       </View>
                       <Pressable hitSlop={8} onPress={() => toggleLikedAlbum(album)}>
-                        <Ionicons name="heart" size={16} color="#B8F22E" />
+                        <Ionicons name="heart" size={16} color="#EF4444" />
                       </Pressable>
                     </View>
                   </View>
@@ -231,7 +231,7 @@ export const LikedTab = memo(function LikedTab({
                     <Text numberOfLines={1} style={styles.songSub}>{song.artistName}</Text>
                   </View>
                   <Pressable hitSlop={10} onPress={() => toggleLikedSong(song)}>
-                    <Ionicons name="heart" size={20} color="#B8F22E" />
+                    <Ionicons name="heart" size={20} color="#EF4444" />
                   </Pressable>
                 </Pressable>
               ))}

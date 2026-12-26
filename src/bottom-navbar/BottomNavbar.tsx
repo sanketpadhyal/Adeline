@@ -41,12 +41,14 @@ const NavItem = memo(function NavItem({
   tab,
   active,
   compact,
+  showDot = false,
   onPress,
   onMeasure,
 }: {
   tab: TabConfig;
   active: boolean;
   compact: boolean;
+  showDot?: boolean;
   onPress: () => void;
   onMeasure: (id: NavTab, x: number, width: number) => void;
 }) {
@@ -141,6 +143,9 @@ const NavItem = memo(function NavItem({
                 color={active ? '#0A0A0A' : 'rgba(247, 249, 249, 0.85)'}
               />
             )}
+            {showDot && (
+              <View style={[styles.badgeDot, active && styles.badgeDotActive]} />
+            )}
           </Animated.View>
 
           {active && (
@@ -171,11 +176,13 @@ const NavItem = memo(function NavItem({
 
 export default memo(function BottomNavbar({
   activeTab,
+  hasActiveDownloads = false,
   onSelect,
   onHomeDoubleTap,
   blurTarget,
 }: {
   activeTab: NavTab;
+  hasActiveDownloads?: boolean;
   onSelect: (tab: NavTab) => void;
   onHomeDoubleTap?: () => void;
   blurTarget?: RefObject<ComponentRef<typeof BlurTargetView> | null>;
@@ -305,6 +312,7 @@ export default memo(function BottomNavbar({
               key={tab.id}
               tab={tab}
               active={tab.id === activeTab}
+              showDot={tab.id === 'downloads' && hasActiveDownloads}
               compact={compact}
               onMeasure={handleMeasure}
               onPress={() => {
@@ -418,5 +426,18 @@ const styles = StyleSheet.create({
   },
   compactLabel: {
     fontSize: 12.5,
+  },
+  badgeDot: {
+    position: 'absolute',
+    top: -2,
+    right: -3,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#F59E0B',
+  },
+  badgeDotActive: {
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
   },
 });
