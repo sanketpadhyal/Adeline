@@ -74,7 +74,7 @@ function AmbientBackground({
   const total = artworkUrls.length;
   const moodGradient = moodKey && moodKey !== 'newbie' ? MOOD_BG_GRADIENTS[moodKey] : undefined;
   const dynamicReveal = useRef(new Animated.Value(showDynamic ? 1 : 0)).current;
-  const staticReveal = useRef(new Animated.Value(syncEnabled ? 0 : 1)).current;
+  const staticReveal = useRef(new Animated.Value(showDynamic ? 0 : 1)).current;
 
   useEffect(() => {
     Animated.timing(dynamicReveal, {
@@ -87,12 +87,12 @@ function AmbientBackground({
 
   useEffect(() => {
     Animated.timing(staticReveal, {
-      toValue: syncEnabled ? 0 : 1,
+      toValue: showDynamic ? 0 : 1,
       duration: 650,
       easing: FADE_EASE,
       useNativeDriver: true,
     }).start();
-  }, [syncEnabled, staticReveal]);
+  }, [showDynamic, staticReveal]);
 
   const translateY = scrollY.interpolate({
     inputRange: [0, meshHeight],
