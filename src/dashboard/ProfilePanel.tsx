@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { memo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -137,7 +136,11 @@ export default memo(function ProfilePanel({
                   }}
                   style={({ pressed }) => [styles.topIconBtn, pressed && styles.buttonPressed]}
                 >
-                  <Ionicons name="log-out-outline" size={19} color="rgba(255,255,255,0.88)" />
+                  <Image
+                    source={require('../../assets/logout-icon.png')}
+                    contentFit="contain"
+                    style={styles.logoutIcon}
+                  />
                 </Pressable>
               </View>
 
@@ -257,11 +260,13 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  logoutIcon: {
+    width: 20,
+    height: 20,
   },
   profileHeader: {
     alignItems: 'center',
