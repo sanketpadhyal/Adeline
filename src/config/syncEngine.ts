@@ -487,11 +487,14 @@ export function getDownloadedSong(songId: string): DownloadedSongEntry | undefin
   return state.downloads.find(item => item.id === songId);
 }
 
-export function upsertCachedSong(entry: CachedSongEntry) {
+export function upsertCachedSong(entry: CachedSongEntry): CachedSongEntry[] {
   const filtered = state.cachedSongs.filter(item => item.id !== entry.id);
-  state = { ...state, cachedSongs: [entry, ...filtered].slice(0, 150) };
+  const next = [entry, ...filtered];
+  const evicted = next.slice(150);
+  state = { ...state, cachedSongs: next.slice(0, 150) };
   emit();
   schedulePersist();
+  return evicted;
 }
 
 export function removeCachedSong(songId: string) {

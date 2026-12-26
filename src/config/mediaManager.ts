@@ -10,7 +10,7 @@ import {
   subscribeDownloadProgress,
 } from '../../modules/stream-proxy';
 import { showTopToast } from '../ui/TopToast';
-import { resolveAudioStream } from '../youtube/streamResolver';
+import { reportPlaybackFailure, resolveAudioStream } from '../youtube/streamResolver';
 import { searchYouTubeMusicSongs } from '../youtube/queue';
 import {
   clearAllCachedSongs,
@@ -36,8 +36,15 @@ type DownloadListener = () => void;
 const listeners = new Set<DownloadListener>();
 let activeDownloads: Record<string, ActiveDownload> = {};
 const cachingInFlight = new Set<string>();
+const cacheRuns = new Map<string, number>();
+const downloadRuns = new Map<string, number>();
 let currentCacheSongId: string | null = null;
 let progressSub: { remove(): void } | null = null;
+let nextRunId = 0;
+
+function wait(milliseconds: number) {
+  return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
 
 function emit() {
   for (const l of listeners) l();
@@ -102,6 +109,9 @@ export async function startSongDownload(song: StoredSong): Promise<boolean> {
   if (existingDownload && localAudioFileExists(existingDownload.localUri)) {
     return true;
   }
+  const runId = ++nextRunId;
+  downloadRuns.set(song.id, runId);
+  const isCurrentRun = () => downloadRuns.get(song.id) === runId;
 
   ensureProgressListener();
   activeDownloads = {
@@ -123,54 +133,49 @@ export async function startSongDownload(song: StoredSong): Promise<boolean> {
       videoId = results[0]?.videoId;
     }
     if (!videoId) throw new Error('Track not found');
-    const resolved = await resolveAudioStream(videoId);
-    if (!resolved) throw new Error('Stream unavailable');
-
-    if (activeDownloads[song.id]) {
-      activeDownloads = {
-        ...activeDownloads,
-        [song.id]: {
-          ...activeDownloads[song.id],
-          totalBytes: resolved.contentLength,
-        },
-      };
-      emit();
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      if (!isCurrentRun()) return false;
+      const resolved = await resolveAudioStream(videoId);
+      if (!isCurrentRun()) return false;
+      if (resolved && activeDownloads[song.id]) {
+        activeDownloads = {
+          ...activeDownloads,
+          [song.id]: {
+            ...activeDownloads[song.id],
+            totalBytes: resolved.contentLength,
+            bytesWritten: 0,
+            progress: 0,
+          },
+        };
+        emit();
+      }
+      const result = resolved
+        ? await downloadAudioToFile(song.id, resolved.url, resolved.userAgent, 'downloads', resolved.mimeType)
+        : null;
+      if (!isCurrentRun()) return false;
+      if (resolved && result) {
+        upsertDownloadedSong({
+          ...song,
+          videoId,
+          localUri: result.localUri,
+          sizeBytes: result.sizeBytes,
+          downloadedAt: Date.now(),
+          mimeType: result.mimeType,
+        });
+        const next = { ...activeDownloads };
+        delete next[song.id];
+        activeDownloads = next;
+        emit();
+        showTopToast(`Downloaded ${song.title}`);
+        showSystemNotification('Download complete', `${song.title} · ${song.artistName}`);
+        return true;
+      }
+      if (resolved) reportPlaybackFailure(videoId, resolved.clientId);
+      if (attempt < 2) await wait(400 * (attempt + 1));
     }
-
-    const result = await downloadAudioToFile(
-      song.id,
-      resolved.url,
-      resolved.userAgent,
-      'downloads',
-      resolved.mimeType,
-    );
-
-    if (!result) {
-      const next = { ...activeDownloads };
-      delete next[song.id];
-      activeDownloads = next;
-      emit();
-      return false;
-    }
-
-    upsertDownloadedSong({
-      ...song,
-      videoId,
-      localUri: result.localUri,
-      sizeBytes: result.sizeBytes,
-      downloadedAt: Date.now(),
-      mimeType: result.mimeType,
-    });
-
-    const next = { ...activeDownloads };
-    delete next[song.id];
-    activeDownloads = next;
-    emit();
-    showTopToast(`Downloaded ${song.title}`);
-    showSystemNotification('Download complete', `${song.title} · ${song.artistName}`);
-    return true;
+    throw new Error('Download attempts exhausted');
   } catch {
-    if (activeDownloads[song.id]) {
+    if (isCurrentRun() && activeDownloads[song.id]) {
       activeDownloads = {
         ...activeDownloads,
         [song.id]: {
@@ -179,13 +184,16 @@ export async function startSongDownload(song: StoredSong): Promise<boolean> {
         },
       };
       emit();
+      showTopToast(`Download failed: ${song.title}`);
     }
-    showTopToast(`Download failed: ${song.title}`);
     return false;
+  } finally {
+    if (downloadRuns.get(song.id) === runId) downloadRuns.delete(song.id);
   }
 }
 
 export function cancelSongDownload(songId: string) {
+  downloadRuns.delete(songId);
   cancelAudioDownload(songId);
   const next = { ...activeDownloads };
   delete next[songId];
@@ -202,6 +210,8 @@ export function deleteSongDownload(songId: string) {
 export function cancelBackgroundCache(exceptSongId?: string) {
   if (currentCacheSongId && currentCacheSongId !== exceptSongId) {
     cancelAudioDownload(currentCacheSongId);
+    cancelAudioDownload(`cache:${currentCacheSongId}`);
+    cacheRuns.delete(currentCacheSongId);
     cachingInFlight.delete(currentCacheSongId);
     currentCacheSongId = null;
   }
@@ -222,11 +232,18 @@ export function cacheSongInBackground(
   cancelBackgroundCache(song.id);
   currentCacheSongId = song.id;
   cachingInFlight.add(song.id);
+  const runId = ++nextRunId;
+  cacheRuns.set(song.id, runId);
+  const isCurrentRun = () => cacheRuns.get(song.id) === runId;
   void completeStreamCache(song.id)
-    .then(teed => teed ?? downloadAudioToFile(song.id, streamUrl, userAgent, 'cache', mimeType))
+    .then(teed => teed ?? downloadAudioToFile(`cache:${song.id}`, streamUrl, userAgent, 'cache', mimeType))
     .then(result => {
       if (!result) return;
-      upsertCachedSong({
+      if (!isCurrentRun()) {
+        deleteLocalAudioFile(result.localUri);
+        return;
+      }
+      const evicted = upsertCachedSong({
         ...song,
         localUri: result.localUri,
         sizeBytes: result.sizeBytes,
@@ -234,8 +251,11 @@ export function cacheSongInBackground(
         lastPlayedAt: Date.now(),
         mimeType: result.mimeType,
       });
+      for (const item of evicted) deleteLocalAudioFile(item.localUri);
     })
     .finally(() => {
+      if (cacheRuns.get(song.id) !== runId) return;
+      cacheRuns.delete(song.id);
       cachingInFlight.delete(song.id);
       if (currentCacheSongId === song.id) currentCacheSongId = null;
     });
@@ -248,6 +268,7 @@ export function deleteSingleCachedSong(songId: string) {
 }
 
 export function clearAudioCache() {
+  cancelBackgroundCache();
   clearAudioCacheBucket();
   clearAllCachedSongs();
 }

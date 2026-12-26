@@ -285,7 +285,7 @@ class StreamProxyModule : Module() {
           }
         }
 
-        if (downloaded < 4096L) {
+        if (downloaded < 4096L || (total > 0L && downloaded != total)) {
           temp.delete()
           return@Coroutine null
         }
