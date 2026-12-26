@@ -16,10 +16,13 @@ function formatListeningTime(totalSec: number): string {
   return `${secs}s`;
 }
 
-function formatJoined(ts: number): string {
+function formatFullDateTime(ts: number): string {
   if (!ts || ts <= 0) return '';
   try {
-    return new Date(ts).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+    const d = new Date(ts);
+    const date = d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    return `${date}, ${time}`;
   } catch {
     return '';
   }
@@ -108,7 +111,9 @@ export default memo(function ProfilePanel({
   const offlineCount = downloadsCount + cachedCount;
   const downloadsBytes = data.downloads.reduce((sum, item) => sum + (item.sizeBytes || 0), 0);
   const cachedBytes = data.cachedSongs.reduce((sum, item) => sum + (item.sizeBytes || 0), 0);
-  const joinedLabel = formatJoined(data.profile.joinedAt);
+  const statusDateLabel = formatFullDateTime(
+    signedIn ? (data.lastSyncedAt || data.profile.joinedAt) : data.profile.joinedAt,
+  );
 
   return (
     <>
@@ -193,8 +198,8 @@ export default memo(function ProfilePanel({
                     <View style={[styles.statusDot, signedIn && styles.statusDotOnline]} />
                     <Text style={styles.detailValueMuted}>
                       {signedIn
-                        ? (joinedLabel ? `Synced · ${joinedLabel}` : 'Synced')
-                        : 'Guest · Local'}
+                        ? (statusDateLabel ? `Synced · ${statusDateLabel}` : 'Synced')
+                        : (statusDateLabel ? `Guest · ${statusDateLabel}` : 'Guest · Local')}
                     </Text>
                   </View>
                 </View>
