@@ -582,6 +582,9 @@ export default function DashboardScreen({
           syncEnabled={(activeTab === 'search' && Boolean(searchArtworkUrl)) || (isNewbie && selectedMood === 'newbie')}
           moodKey={activeTab === 'home' ? selectedMood : null}
         />
+        {activeTab === 'recent' && (
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000000' }]} />
+        )}
         <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
           <View style={styles.container}>
             {activeTab !== 'home' && activeTab !== 'search' && (
