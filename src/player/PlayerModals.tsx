@@ -171,24 +171,26 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
   const heartScale = useRef(new Animated.Value(1)).current;
 
   function handleLikePress() {
-    Vibration.vibrate(10);
-    onToggleLike();
     heartScale.stopAnimation();
-    heartScale.setValue(0.82);
+    heartScale.setValue(0.88);
     Animated.sequence([
       Animated.timing(heartScale, {
-        toValue: 1.16,
-        duration: 110,
+        toValue: 1.12,
+        duration: 135,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.spring(heartScale, {
         toValue: 1,
-        speed: 20,
-        bounciness: 6,
+        speed: 24,
+        bounciness: 3,
         useNativeDriver: true,
       }),
     ]).start();
+    requestAnimationFrame(() => {
+      Vibration.vibrate(6);
+      onToggleLike();
+    });
   }
 
   return (
