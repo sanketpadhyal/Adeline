@@ -602,22 +602,32 @@ function PlayerSheet({
 
   function togglePlay() {
     if (playing) {
-      player.pause();
+      try {
+        player.pause();
+      } catch {
+        return;
+      }
       return;
     }
     const start = () => {
-      if (!status.isLoaded || status.duration <= 0) {
-        if (track.videoId) invalidateStream(track.videoId);
-        resumePosRef.current = lastPosRef.current;
-        setReloadNonce(n => n + 1);
+      try {
+        if (!status.isLoaded || status.duration <= 0) {
+          if (track.videoId) invalidateStream(track.videoId);
+          resumePosRef.current = lastPosRef.current;
+          setReloadNonce(n => n + 1);
+          return;
+        }
+        player.play();
+      } catch {
         return;
       }
-      player.play();
     };
     if (onBeforePlay) {
-      void onBeforePlay().then(allowed => {
-        if (allowed) start();
-      });
+      void onBeforePlay()
+        .then(allowed => {
+          if (allowed) start();
+        })
+        .catch(() => undefined);
       return;
     }
     start();
