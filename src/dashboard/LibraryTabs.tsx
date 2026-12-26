@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -376,7 +377,7 @@ export const CachedTab = memo(function CachedTab({
       )}
       <View style={styles.cacheSummary}>
         <View style={styles.cacheSummaryItem}>
-          <Ionicons name="musical-notes-outline" size={18} color="#B8F22E" />
+          <MaterialIcons name="library-music" size={20} color="#FFFFFF" />
           <View>
             <Text style={styles.cacheSummaryValue}>{data.cachedSongs.length}</Text>
             <Text style={styles.cacheSummaryLabel}>Songs stored</Text>
@@ -384,7 +385,7 @@ export const CachedTab = memo(function CachedTab({
         </View>
         <View style={styles.cacheSummaryDivider} />
         <View style={styles.cacheSummaryItem}>
-          <Ionicons name="cloud-download-outline" size={18} color="#B8F22E" />
+          <MaterialIcons name="storage" size={20} color="#FFFFFF" />
           <View>
             <Text style={styles.cacheSummaryValue}>{formatBytes(totalBytes)}</Text>
             <Text style={styles.cacheSummaryLabel}>On this device</Text>

@@ -144,7 +144,7 @@ export async function innerTubePost<T = Record<string, any>>(
             ? retryAfterDate - Date.now()
             : RATE_LIMIT_COOLDOWN_MS;
         cooldownUntil = Date.now() + Math.max(RATE_LIMIT_COOLDOWN_MS, retryAfterMs);
-        notifyYouTubeRateLimit();
+        notifyYouTubeRateLimit(endpoint);
         throw new Error(`YouTube Music HTTP ${res.status}`);
       }
       if (!res.ok) {

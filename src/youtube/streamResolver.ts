@@ -266,7 +266,7 @@ async function fetchClientStream(
 
     if (res.status === 429) {
       rateLimitUntilMs = Date.now() + 60_000;
-      notifyYouTubeRateLimit();
+      notifyYouTubeRateLimit('audio playback');
       throw new Error(`YouTube Music HTTP ${res.status}`);
     }
     if (!res.ok) return null;
