@@ -454,19 +454,19 @@ export default function DashboardScreen({
   };
 
   const handleTabSelect = useCallback((nextTab: NavTab) => {
+    if (activeTab === nextTab) return;
     setVisitedTabs(previous => previous[nextTab] ? previous : { ...previous, [nextTab]: true });
-    setActiveTab(prev => {
-      if (prev === nextTab) return prev;
-      tabScrollY.setValue(0);
-      const history = tabHistoryRef.current;
-      if (nextTab === 'home') {
-        tabHistoryRef.current = ['home'];
-      } else {
-        tabHistoryRef.current = [...history.filter(t => t !== nextTab), nextTab];
-      }
-      return nextTab;
-    });
-  }, []);
+    setActiveAlbum(null);
+    setAutoplayAlbumId(null);
+    tabScrollY.setValue(0);
+    const history = tabHistoryRef.current;
+    if (nextTab === 'home') {
+      tabHistoryRef.current = ['home'];
+    } else {
+      tabHistoryRef.current = [...history.filter(t => t !== nextTab), nextTab];
+    }
+    setActiveTab(nextTab);
+  }, [activeTab, tabScrollY]);
 
   useAppBackHandler(activeTab !== 'home', () => {
     const history = tabHistoryRef.current;

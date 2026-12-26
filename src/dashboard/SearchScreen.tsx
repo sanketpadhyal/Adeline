@@ -48,6 +48,24 @@ const SEARCH_KINDS: SearchKind[] = ['All', 'Songs', 'Videos', 'Albums', 'Artists
 const EMPTY_SEARCH_DATA: SearchData = { tracks: [], videos: [], albums: [], artists: [] };
 const EMPTY_SUGGESTIONS: SearchSuggestions = { queries: [], tracks: [], albums: [], artists: [] };
 
+function uniqueById<T extends { id: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter(item => {
+    if (!item.id || seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+}
+
+function normalizeSearchData(data: Partial<SearchData>): SearchData {
+  return {
+    tracks: uniqueById(data.tracks ?? []),
+    videos: uniqueById(data.videos ?? []),
+    albums: uniqueById(data.albums ?? []),
+    artists: uniqueById(data.artists ?? []),
+  };
+}
+
 function isCatalogAlbum(item: CatalogTrack | CatalogAlbum | CatalogArtist): item is CatalogAlbum {
   return 'kindLabel' in item;
 }
@@ -228,7 +246,7 @@ export default function SearchScreen({
               : undefined;
       void readSearchCache(normalized, kind).then(cached => {
         if (cached && !controller.signal.aborted) {
-          cachedData = { ...EMPTY_SEARCH_DATA, ...cached, videos: cached.videos ?? [] };
+          cachedData = normalizeSearchData(cached);
           setData(cachedData);
         }
         if (kind === 'All') {
@@ -301,7 +319,7 @@ export default function SearchScreen({
         return { tracks, videos: [], albums, artists };
       }).then(result => {
         if (!controller.signal.aborted) {
-          setData(result);
+          setData(normalizeSearchData(result));
           setSearched(true);
           setSearchFailed(false);
           void writeSearchCache(normalized, kind, result);
