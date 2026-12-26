@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { memo, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -131,7 +132,14 @@ export default memo(function ProfilePanel({
           {closePanel => (
             <View style={styles.sheet}>
               <View style={styles.topRow}>
-                <View style={styles.topSpacer} />
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel="Open Adeline GitHub repository"
+                  onPress={() => void Linking.openURL('https://github.com/sanketpadhyal/Adeline').catch(() => undefined)}
+                  style={({ pressed }) => [styles.topIconBtn, pressed && styles.buttonPressed]}
+                >
+                  <Ionicons name="logo-github" size={22} color="#101010" />
+                </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={signedIn ? 'Log out' : 'Exit guest mode'}
