@@ -576,20 +576,12 @@ export default function DashboardScreen({
     <View style={styles.screen}>
       <BlurTargetView ref={blurTargetRef} style={styles.blurTarget}>
         <AmbientBackground
-          scrollY={scrollY}
+          scrollY={activeTab === 'recent' ? tabScrollY : scrollY}
           progress={soundtrackProgress}
           artworkUrls={activeTab === 'search' && searchArtworkUrl ? [searchArtworkUrl] : soundtrackArtUrls}
-          syncEnabled={(activeTab === 'search' && Boolean(searchArtworkUrl)) || (isNewbie && selectedMood === 'newbie')}
-          moodKey={activeTab === 'home' ? selectedMood : null}
+          syncEnabled={(activeTab === 'search' && Boolean(searchArtworkUrl)) || (isNewbie && activeTab === 'home' && selectedMood === 'newbie')}
+          moodKey={activeTab === 'home' ? selectedMood : activeTab === 'recent' ? 'energize' : null}
         />
-        {activeTab === 'recent' && (
-          <LinearGradient
-            pointerEvents="none"
-            colors={['#1E3A1E', '#0D1F10', '#030303']}
-            locations={[0, 0.45, 0.85]}
-            style={StyleSheet.absoluteFill}
-          />
-        )}
         <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
           <View style={styles.container}>
             {activeTab !== 'home' && activeTab !== 'search' && (
