@@ -119,6 +119,14 @@ export function useActiveDownloads(): Record<string, ActiveDownload> {
   );
 }
 
+export function useHasActiveDownloads(): boolean {
+  return useSyncExternalStore(
+    subscribeActiveDownloads,
+    hasActiveManualDownload,
+    hasActiveManualDownload,
+  );
+}
+
 export async function startSongDownload(song: StoredSong): Promise<boolean> {
   if (activeDownloads[song.id]?.status === 'downloading') {
     showTopToast(`${song.title} is already downloading`);

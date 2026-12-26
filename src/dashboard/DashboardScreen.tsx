@@ -36,7 +36,7 @@ import {
   recordAlbumPlay,
   startSongDownload,
   toggleLikedSong,
-  useActiveDownloads,
+  useHasActiveDownloads,
   useUserData,
 } from '../config';
 import CloudSyncPanel from './CloudSyncPanel';
@@ -97,8 +97,7 @@ export default function DashboardScreen({
   const topScrimHeight = topBarHeight + topFeatherHeight;
   const topBlurEnd = topBarHeight / topScrimHeight;
   const userData = useUserData();
-  const activeDownloads = useActiveDownloads();
-  const hasActiveDownloads = Object.values(activeDownloads).some(d => d.status === 'downloading');
+  const hasActiveDownloads = useHasActiveDownloads();
   const [cloudPanelOpen, setCloudPanelOpen] = useState(false);
   const [networkNoticeVisible, setNetworkNoticeVisible] = useState(false);
   const networkNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1139,9 +1138,10 @@ export default function DashboardScreen({
             <BlurView
               blurTarget={blurTargetRef}
               blurMethod="dimezisBlurView"
-              intensity={28}
-              blurReductionFactor={4}
+              intensity={24}
+              blurReductionFactor={8}
               tint="systemChromeMaterialDark"
+              renderToHardwareTextureAndroid
               style={[styles.continuousBlur, { height: topBarHeight }]}
             />
             <LinearGradient

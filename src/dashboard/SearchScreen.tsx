@@ -706,7 +706,7 @@ export default function SearchScreen({
                     <Image
                       source={{ uri: data.artists[0].artworkUrl }}
                       contentFit="cover"
-                      blurRadius={42}
+                      blurRadius={24}
                       cachePolicy="memory-disk"
                       style={StyleSheet.absoluteFill}
                     />

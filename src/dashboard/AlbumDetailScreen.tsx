@@ -479,7 +479,7 @@ export default function AlbumDetailScreen({
             source={{ uri: hdArtworkUrl }}
             contentFit="cover"
             cachePolicy="memory-disk"
-            blurRadius={34}
+            blurRadius={22}
             style={StyleSheet.absoluteFill}
           />
           <LinearGradient

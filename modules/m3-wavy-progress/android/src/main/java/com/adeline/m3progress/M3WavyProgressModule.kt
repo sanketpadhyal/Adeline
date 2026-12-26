@@ -24,6 +24,9 @@ class M3WavyProgressView(context: Context, appContext: AppContext) : ExpoView(co
   private fun dp(v: Float): Int = (v * density).toInt().coerceAtLeast(1)
 
   private var hasAnimatedInitialProgress = false
+  private var lastProgressTarget = -1
+  private var lastPlayingState: Boolean? = null
+  private var lastIndicatorHex: String? = null
 
   private val indicator = LinearProgressIndicator(context).apply {
     isIndeterminate = false
@@ -63,16 +66,22 @@ class M3WavyProgressView(context: Context, appContext: AppContext) : ExpoView(co
   fun setProgressValue(value: Double) {
     val clamped = value.coerceIn(0.0, 1.0)
     val target = (clamped * 1000).toInt()
+    if (target == lastProgressTarget) return
+    lastProgressTarget = target
     val animateInitialProgress = target > 0 && !hasAnimatedInitialProgress
     indicator.setProgressCompat(target, animateInitialProgress)
     if (target > 0) hasAnimatedInitialProgress = true
   }
 
   fun setPlayingValue(playing: Boolean) {
+    if (lastPlayingState == playing) return
+    lastPlayingState = playing
     indicator.waveAmplitude = if (playing) dp(2f) else 0
   }
 
   fun setIndicatorColorValue(hex: String) {
+    if (lastIndicatorHex == hex) return
+    lastIndicatorHex = hex
     try {
       indicator.setIndicatorColor(Color.parseColor(hex))
     } catch (_: Exception) {

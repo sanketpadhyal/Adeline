@@ -1121,11 +1121,11 @@ function PlayerSheet({
             },
           ]}
         >
-          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <View pointerEvents="none" renderToHardwareTextureAndroid style={StyleSheet.absoluteFill}>
             <Image
               source={{ uri: toHdArtworkUrl(track.artworkUrl) }}
               contentFit="cover"
-              blurRadius={70}
+              blurRadius={36}
               cachePolicy="memory-disk"
               style={StyleSheet.absoluteFill}
             />
