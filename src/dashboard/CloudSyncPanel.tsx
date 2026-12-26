@@ -120,6 +120,11 @@ function CloudSyncPanel({
                 ? data.lastError
                 : `Last synced: ${formatSyncTime(data.lastSyncedAt)}`}
           </Text>
+          {signedIn && (
+            <Text style={styles.heroNote}>
+              All syncing happens automatically — just enjoy listening.
+            </Text>
+          )}
         </View>
 
         <View style={styles.statsRow}>
@@ -226,6 +231,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 4,
     lineHeight: 17,
+  },
+  heroNote: {
+    color: 'rgba(255, 255, 255, 0.45)',
+    fontSize: 11.5,
+    textAlign: 'center',
+    marginTop: 6,
   },
   statsRow: {
     flexDirection: 'row',
