@@ -43,6 +43,7 @@ type SearchData = { tracks: CatalogTrack[]; videos: CatalogTrack[]; albums: Cata
 type SearchKind = 'All' | 'Songs' | 'Videos' | 'Albums' | 'Artists';
 type SearchSuggestions = { queries: string[]; tracks: CatalogTrack[]; albums: CatalogAlbum[]; artists: CatalogArtist[] };
 
+const SEARCH_CACHE_VERSION = 3;
 const SEARCH_CACHE_KEY = '@adeline/catalog-search:';
 const SEARCH_KINDS: SearchKind[] = ['All', 'Songs', 'Videos', 'Albums', 'Artists'];
 const EMPTY_SEARCH_DATA: SearchData = { tracks: [], videos: [], albums: [], artists: [] };
@@ -66,6 +67,12 @@ function normalizeSearchData(data: Partial<SearchData>): SearchData {
   };
 }
 
+function formatTrackTime(milliseconds: unknown) {
+  if (typeof milliseconds !== 'number' || milliseconds <= 0) return '';
+  const seconds = Math.round(milliseconds / 1000);
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+
 function isCatalogAlbum(item: CatalogTrack | CatalogAlbum | CatalogArtist): item is CatalogAlbum {
   return 'kindLabel' in item;
 }
@@ -74,7 +81,7 @@ function isCatalogArtist(item: CatalogTrack | CatalogAlbum | CatalogArtist): ite
   return 'name' in item;
 }
 
-async function readSearchCache(query: string, kind: SearchKind): Promise<(SearchData & { expiresAt?: number }) | null> {
+async function readSearchCache(query: string, kind: SearchKind): Promise<(SearchData & { expiresAt?: number; version?: number }) | null> {
   try {
     const key = `${SEARCH_CACHE_KEY}${query.toLowerCase()}:${kind.toLowerCase()}`;
     const raw = await AsyncStorage.getItem(key);
@@ -86,7 +93,7 @@ async function readSearchCache(query: string, kind: SearchKind): Promise<(Search
 
 async function writeSearchCache(query: string, kind: SearchKind, data: SearchData) {
   try {
-    await AsyncStorage.setItem(`${SEARCH_CACHE_KEY}${query.toLowerCase()}:${kind.toLowerCase()}`, JSON.stringify({ ...data, expiresAt: Date.now() + 600000 }));
+    await AsyncStorage.setItem(`${SEARCH_CACHE_KEY}${query.toLowerCase()}:${kind.toLowerCase()}`, JSON.stringify({ ...data, version: SEARCH_CACHE_VERSION, expiresAt: Date.now() + 600000 }));
   } catch {
     return;
   }
@@ -247,7 +254,7 @@ export default function SearchScreen({
               : undefined;
       void readSearchCache(normalized, kind).then(cached => {
         if (controller.signal.aborted) throw new Error('aborted');
-        if (cached?.expiresAt) {
+        if (cached?.expiresAt && cached.version === SEARCH_CACHE_VERSION) {
           cachedData = normalizeSearchData(cached);
           if (cached.expiresAt > Date.now()) return cachedData;
           setData(cachedData);
@@ -290,7 +297,7 @@ export default function SearchScreen({
             videoId: '',
             title: String(item.trackName),
             artistName: String(item.artistName ?? ''),
-            subtitle: String(item.artistName ?? ''),
+            subtitle: [item.artistName, item.collectionName, formatTrackTime(item.trackTimeMillis)].filter(Boolean).join(' • '),
             artworkUrl: String(item.artworkUrl100).replace('100x100bb', '240x240bb'),
             externalUrl: String(item.trackViewUrl ?? ''),
           }));
@@ -588,6 +595,7 @@ export default function SearchScreen({
         </Animated.ScrollView>
       ) : !submitted ? (
         <Animated.ScrollView
+          key={searchRevision}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.results}
           scrollEventThrottle={16}
@@ -670,6 +678,7 @@ export default function SearchScreen({
         </Animated.ScrollView>
       ) : (
         <Animated.ScrollView
+          key={searchRevision}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.results}
           scrollEventThrottle={16}

@@ -74,7 +74,13 @@ function parseResponsiveItem(item: Record<string, any>, shelfTitle = '') {
   const titleRuns = item?.title?.runs ?? flex?.[0]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs;
   const subRuns = item?.subtitle?.runs ?? flex?.[1]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs;
   const title = joinRuns(titleRuns);
-  const subtitle = joinRuns(subRuns);
+  const details = [
+    joinRuns(subRuns),
+    ...(flex?.slice(2) ?? []).map((column: Record<string, any>) =>
+      joinRuns(column.musicResponsiveListItemFlexColumnRenderer?.text?.runs)),
+    joinRuns(item?.fixedColumns?.[0]?.musicResponsiveListItemFixedColumnRenderer?.text?.runs),
+  ];
+  const subtitle = [...new Set(details.filter(Boolean))].join(' • ');
   const thumbs = item?.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails;
   const artworkUrl = bestThumb(thumbs);
   const nav = item?.onTap ?? item?.navigationEndpoint ?? titleRuns?.[0]?.navigationEndpoint;
@@ -176,7 +182,9 @@ export async function searchYouTubeMusicSummary(
         artistName: p.artistName || topArtist?.name || '',
         artistId: p.artistId,
         isVideo: filter ? filter === 'video' : p.isVideo,
-        subtitle: p.subtitle.replace(/^(?:song|track|video)\s*•\s*/i, ''),
+        subtitle: p.subtitle
+          .replace(/^(?:song|track|video)\s*•\s*/i, '')
+          .replace(/(\d+:\d{2})\s*•\s*[\d,.]+[kmb]?\s*plays?$/i, '$1'),
         artworkUrl: p.artworkUrl,
         externalUrl: 'https://music.youtube.com/watch?v=' + p.videoId,
       };
@@ -216,9 +224,9 @@ export async function searchYouTubeMusicAll(query: string, signal?: AbortSignal)
   const key = normalize(query);
   const exactTitle = (track: YTSearchTrack) => normalize(track.title) === key;
   const artistHit = summary.artists.find(artist => normalize(artist.name) === key);
-  const songs = summary.tracks.filter(track => !track.isVideo);
+  const mixedSongs = summary.tracks.filter(track => !track.isVideo);
 
-  async function supplement(term: string, filter: YTSearchFilter) {
+  async function supplement(term: string, filter?: YTSearchFilter) {
     try {
       return await searchYouTubeMusicSummary(term, signal, filter);
     } catch (error) {
@@ -227,33 +235,52 @@ export async function searchYouTubeMusicAll(query: string, signal?: AbortSignal)
     }
   }
 
-  if (songs.length < 3 || (!artistHit && !songs.some(exactTitle))) {
-    const filtered = await supplement(query, 'song');
-    const seen = new Set(songs.map(track => track.videoId));
-    for (const track of filtered?.tracks ?? []) {
-      if (!seen.has(track.videoId)) songs.push(track);
-    }
-  }
-
-  const tracks = [...songs.filter(exactTitle), ...songs.filter(track => !exactTitle(track))];
-  const lead = tracks[0];
-  const name = lead?.artistName.split(/, | & | feat\. /i)[0].trim();
+  const exact = mixedSongs.find(exactTitle);
+  const needsSongs = mixedSongs.length < 3 || (!artistHit && (!exact || !/\d+:\d{2}/.test(exact.subtitle)));
+  const filtered = needsSongs ? await supplement(query, 'song') : null;
+  const filteredIds = new Set(filtered?.tracks.map(track => track.videoId));
+  const songs = filtered
+    ? [...filtered.tracks, ...mixedSongs.filter(track => !filteredIds.has(track.videoId))]
+    : mixedSongs;
+  const lead = songs.find(exactTitle) ?? songs[0];
+  const name = artistHit?.name ?? lead?.artistName.split(/, | & | feat\. /i)[0].trim();
+  const artistKey = normalize(name ?? '');
   const matchesLead = (artist: YTSearchArtist) =>
-    artist.id === lead?.artistId || normalize(artist.name) === normalize(name ?? '');
+    artist.id === lead?.artistId || normalize(artist.name) === artistKey;
+  const byArtist = (track: YTSearchTrack) =>
+    Boolean(lead?.artistId && lead.artistId === track.artistId) ||
+    track.artistName.split(/, | & | feat\. /i).some(part => normalize(part) === artistKey);
   let topArtist = artistHit ?? summary.artists.find(matchesLead);
-  if (!topArtist && name) {
-    const filtered = await supplement(name, 'artist');
-    topArtist = filtered?.artists.find(matchesLead);
-    if (!topArtist) {
-      topArtist = {
-        id: lead.artistId || 'artist-' + normalize(name),
-        name,
-        subtitle: 'Artist',
-        artworkUrl: lead.artworkUrl,
-        externalUrl: lead.artistId ? 'https://music.youtube.com/channel/' + lead.artistId : '',
-      };
+  const matchTitle = lead && exactTitle(lead);
+  const related = songs.filter(byArtist);
+  const needsArtistTracks = matchTitle && related.length < 3;
+  if (name && artistKey !== key && (!topArtist || needsArtistTracks)) {
+    const profile = await supplement(name, needsArtistTracks ? undefined : 'artist');
+    topArtist ??= profile?.artists.find(matchesLead);
+    if (needsArtistTracks) {
+      const seen = new Set(related.map(track => normalize(track.title)));
+      for (const track of profile?.tracks ?? []) {
+        if (track.isVideo || !byArtist(track) || seen.has(normalize(track.title))) continue;
+        seen.add(normalize(track.title));
+        related.push(track);
+        if (related.length === 3) break;
+      }
     }
   }
+  if (!topArtist && name && lead) {
+    topArtist = {
+      id: lead.artistId || 'artist-' + artistKey,
+      name,
+      subtitle: 'Artist',
+      artworkUrl: lead.artworkUrl,
+      externalUrl: lead.artistId ? 'https://music.youtube.com/channel/' + lead.artistId : '',
+    };
+  }
+  const highlights = matchTitle
+    ? [lead, ...related.filter(track => !exactTitle(track)).slice(0, 2)]
+    : [];
+  const highlightedIds = new Set(highlights.map(track => track.videoId));
+  const tracks = [...highlights, ...songs.filter(track => !highlightedIds.has(track.videoId))];
   topArtist ??= summary.artists[0];
   const artists = topArtist
     ? [topArtist, ...summary.artists.filter(artist => artist.id !== topArtist.id)]
