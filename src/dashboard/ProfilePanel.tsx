@@ -1,7 +1,6 @@
 import { Image } from 'expo-image';
 import { memo, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import M3WavyProgress from '../../modules/m3-wavy-progress';
 import { formatBytes, useTimeSpentSec, useUserData } from '../config';
 import { UniversalPanel } from '../panel/AlertPanel';
 
@@ -216,13 +215,7 @@ export default memo(function ProfilePanel({
                   onPress={() => void Linking.openURL('https://www.sanketpadhyal.site').catch(() => undefined)}
                   style={({ pressed }) => [styles.footerLinkWrap, pressed && styles.footerPressed]}
                 >
-                  <Text style={styles.footerLink}>sanketpadhyal.site</Text>
-                  <M3WavyProgress
-                    progress={1}
-                    playing
-                    indicatorColor="#B8F22E"
-                    style={styles.footerWave}
-                  />
+                  <Text style={styles.footerLink}>sanketpadhyal.site ↗</Text>
                 </Pressable>
               </View>
             </View>
@@ -411,34 +404,30 @@ const styles = StyleSheet.create({
   },
   footer: {
     alignItems: 'center',
-    paddingTop: 4,
-    gap: 3,
+    paddingTop: 2,
+    gap: 5,
   },
   footerMeta: {
-    color: 'rgba(255,255,255,0.48)',
+    color: 'rgba(255,255,255,0.46)',
     fontSize: 12,
     fontWeight: '500',
     textAlign: 'center',
   },
   footerAuthor: {
-    color: 'rgba(255,255,255,0.82)',
+    color: 'rgba(255,255,255,0.8)',
     fontWeight: '700',
   },
   footerLinkWrap: {
-    alignItems: 'center',
-    paddingHorizontal: 2,
+    paddingBottom: 2,
+    borderBottomWidth: 1.5,
+    borderBottomColor: '#B8F22E',
+    borderStyle: 'dotted',
   },
   footerLink: {
-    color: '#FFFFFF',
+    color: '#B8F22E',
     fontSize: 12.5,
     fontWeight: '700',
     letterSpacing: -0.1,
-  },
-  footerWave: {
-    width: '100%',
-    minWidth: 112,
-    height: 10,
-    marginTop: 1,
   },
   footerPressed: {
     opacity: 0.72,
