@@ -170,6 +170,7 @@ function PlayerSheet({
   const trackRef = useRef(track);
   const statusRef = useRef(status);
   const queueRef = useRef<TrackItem[]>([track]);
+  const queueLoadRef = useRef<Promise<TrackItem[]> | null>(null);
   const requestIdRef = useRef(0);
   const resumePosRef = useRef(0);
   const lastPosRef = useRef(0);
@@ -385,20 +386,28 @@ function PlayerSheet({
           })
           .catch(() => undefined);
 
-        fetchUpNextQueue(targetVideoId, controller.signal)
-          .then(({ queue: fetched, lyricsBrowseId }) => {
+        const queueRequest = fetchUpNextQueue(targetVideoId, controller.signal).then(({ queue: fetched, lyricsBrowseId }) => {
+          const fetchedTracks = fetched.map(s => ({
+            id: s.id,
+            videoId: s.videoId,
+            title: s.name,
+            artistName: s.artistName,
+            artworkUrl: s.artworkUrl,
+          }));
+          const mapped = fetchedTracks.some(item => item.videoId === targetVideoId)
+            ? fetchedTracks
+            : [track, ...fetchedTracks];
+          return { mapped, lyricsBrowseId };
+        });
+        queueLoadRef.current = queueRequest.then(({ mapped }) => mapped);
+        queueRequest
+          .then(({ mapped, lyricsBrowseId }) => {
             if (controller.signal.aborted) return;
-            if (needsQueueFetch && fetched.length > 0) {
-              const mapped = fetched.map(s => ({
-                id: s.id,
-                videoId: s.videoId,
-                title: s.name,
-                artistName: s.artistName,
-                artworkUrl: s.artworkUrl,
-              }));
+            if (needsQueueFetch && mapped.length > 0) {
+              queueRef.current = mapped;
               setQueue(mapped);
               const nextIds = mapped
-                .slice(1, 4)
+                .slice(1, 2)
                 .map(item => item.videoId)
                 .filter((id): id is string => Boolean(id));
               prefetchAudioStreams(nextIds);
@@ -714,12 +723,13 @@ function PlayerSheet({
     }
   }, [track]);
 
-  function skip(delta: number) {
+  async function skip(delta: number) {
+    const activeTrack = trackRef.current;
     if (delta < 0) {
       const history = userData.playedSongsHistory;
-      visitedBackIdsRef.current.add(track.id);
+      visitedBackIdsRef.current.add(activeTrack.id);
       const prevSong = history.find(
-        item => item.id !== track.id && !visitedBackIdsRef.current.has(item.id),
+        item => item.id !== activeTrack.id && !visitedBackIdsRef.current.has(item.id),
       );
       if (prevSong) {
         goingBackRef.current = true;
@@ -736,16 +746,36 @@ function PlayerSheet({
       player.seekTo(0).catch(() => undefined);
       return;
     }
-    if (queue.length < 2) {
-      player.seekTo(0).catch(() => undefined);
-      return;
+    let currentQueue = queueRef.current;
+    if (currentQueue.length < 2 && activeTrack.videoId) {
+      try {
+        const fetched = await (queueLoadRef.current ?? fetchUpNextQueue(activeTrack.videoId).then(({ queue: songs }) => songs.map(song => ({
+          id: song.id,
+          videoId: song.videoId,
+          title: song.name,
+          artistName: song.artistName,
+          artworkUrl: song.artworkUrl,
+        }))));
+        if (trackRef.current.id !== activeTrack.id) return;
+        if (fetched.length > 0) {
+          const activeExists = fetched.some(item => item.id === activeTrack.id || item.videoId === activeTrack.videoId);
+          currentQueue = activeExists ? fetched : [activeTrack, ...fetched];
+          queueRef.current = currentQueue;
+          setQueue(currentQueue);
+        }
+      } catch {
+        currentQueue = queueRef.current;
+      }
     }
-    const idx = queue.findIndex(q => q.id === track.id || (track.videoId && q.videoId === track.videoId));
-    const current = idx >= 0 ? idx : 0;
+    const idx = currentQueue.findIndex(q => q.id === activeTrack.id || (activeTrack.videoId && q.videoId === activeTrack.videoId));
+    const current = idx >= 0 ? idx : -1;
+    if (currentQueue.length < 2 || current < 0) return;
     const nextIdx = shuffle
-      ? Math.floor(Math.random() * queue.length)
-      : (current + delta + queue.length) % queue.length;
-    onChangeTrack(queue[nextIdx]);
+      ? Math.floor(Math.random() * (currentQueue.length - 1))
+      : (current + delta + currentQueue.length) % currentQueue.length;
+    const targetIndex = shuffle && nextIdx >= current ? nextIdx + 1 : nextIdx;
+    const nextTrack = currentQueue[targetIndex];
+    if (nextTrack && nextTrack.id !== activeTrack.id) onChangeTrack(nextTrack);
   }
 
   const skipRef = useRef(skip);

@@ -260,35 +260,17 @@ export async function searchYouTubeMusicSummary(
 }
 
 export async function searchYouTubeMusicAll(query: string, signal?: AbortSignal): Promise<YTSearchAll> {
-  const requests = await Promise.allSettled([
-    searchYouTubeMusicSummary(query, signal, 'song'),
-    searchYouTubeMusicSummary(query, signal, 'video'),
-    searchYouTubeMusicSummary(query, signal, 'album'),
-    searchYouTubeMusicSummary(query, signal, 'artist'),
-  ]);
-  const summaries = requests.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
-  if (summaries.length === 0) {
-    const failure = requests.find(result => result.status === 'rejected');
-    throw failure?.status === 'rejected' ? failure.reason : new Error('YouTube Music search failed');
-  }
-  const uniqueById = <T extends { id: string }>(items: T[]) => {
-    const seen = new Set<string>();
-    return items.filter(item => {
-      if (!item.id || seen.has(item.id)) return false;
-      seen.add(item.id);
-      return true;
-    });
-  };
-  const songSummary = requests[0].status === 'fulfilled' ? requests[0].value : null;
-  const videoSummary = requests[1].status === 'fulfilled' ? requests[1].value : null;
-  const albumSummary = requests[2].status === 'fulfilled' ? requests[2].value : null;
-  const artistSummary = requests[3].status === 'fulfilled' ? requests[3].value : null;
+  const summary = await searchYouTubeMusicSummary(query, signal);
+  const videos = summary.tracks.filter(track =>
+    track.subtitle.split('•').some(part => /^\s*video\s*$/i.test(part)),
+  );
+  const videoIds = new Set(videos.map(track => track.id));
   return {
-    tracks: uniqueById(songSummary?.tracks ?? []),
-    videos: uniqueById(videoSummary?.tracks ?? []),
-    albums: uniqueById(albumSummary?.albums ?? []),
-    artists: uniqueById(artistSummary?.artists ?? []),
-    topArtist: summaries.find(summary => summary.topArtist)?.topArtist ?? null,
+    tracks: summary.tracks.filter(track => !videoIds.has(track.id)),
+    videos,
+    albums: summary.albums,
+    artists: summary.artists,
+    topArtist: summary.topArtist,
   };
 }
 

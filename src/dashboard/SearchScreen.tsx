@@ -216,6 +216,7 @@ export default function SearchScreen({
     }
 
     const timer = setTimeout(() => {
+      let cachedData: SearchData | null = null;
       const searchFilter: YTSearchFilter | undefined = kind === 'Songs'
         ? 'song'
         : kind === 'Videos'
@@ -227,7 +228,8 @@ export default function SearchScreen({
               : undefined;
       void readSearchCache(normalized, kind).then(cached => {
         if (cached && !controller.signal.aborted) {
-          setData({ ...EMPTY_SEARCH_DATA, ...cached, videos: cached.videos ?? [] });
+          cachedData = { ...EMPTY_SEARCH_DATA, ...cached, videos: cached.videos ?? [] };
+          setData(cachedData);
         }
         if (kind === 'All') {
           return searchYouTubeMusicAll(normalized, controller.signal).then(yt => ({
@@ -245,6 +247,7 @@ export default function SearchScreen({
         }));
       }).catch(async () => {
         if (controller.signal.aborted) throw new Error('aborted');
+        if (cachedData) return cachedData;
         const country = 'IN';
         const entity = kind === 'Albums' ? 'album' : kind === 'Artists' ? 'musicArtist' : 'song';
         const [songRes, albumRes] = await Promise.all([

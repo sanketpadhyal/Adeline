@@ -99,12 +99,52 @@ type ClientHealth = {
   cooldownUntilMs: number;
 };
 
+type InFlightStream = {
+  controller: AbortController;
+  promise: Promise<ResolvedStream | null>;
+  subscribers: number;
+};
+
 const MAX_CACHE_ENTRIES = 64;
 const FAILED_CLIENT_TTL_MS = 120_000;
 const streamCache = new Map<string, ResolvedStream>();
-const inFlight = new Map<string, Promise<ResolvedStream | null>>();
+const inFlight = new Map<string, InFlightStream>();
 const failedByVideo = new Map<string, Map<string, number>>();
 const clientHealth = new Map<string, ClientHealth>();
+let rateLimitUntilMs = 0;
+
+function subscribeToStream(videoId: string, entry: InFlightStream, signal?: AbortSignal): Promise<ResolvedStream | null> {
+  if (signal?.aborted) return Promise.reject(new Error('Request aborted'));
+  entry.subscribers += 1;
+  return new Promise((resolve, reject) => {
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      signal?.removeEventListener('abort', onAbort);
+      entry.subscribers -= 1;
+      if (entry.subscribers === 0 && inFlight.get(videoId) === entry) {
+        inFlight.delete(videoId);
+        entry.controller.abort();
+      }
+    };
+    const onAbort = () => {
+      release();
+      reject(new Error('Request aborted'));
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+    entry.promise.then(
+      value => {
+        release();
+        resolve(value);
+      },
+      error => {
+        release();
+        reject(error);
+      },
+    );
+  });
+}
 
 function recordClientSuccess(clientId: string) {
   const prev = clientHealth.get(clientId);
@@ -193,55 +233,68 @@ async function fetchClientStream(
   client: InnertubeClientConfig,
   signal?: AbortSignal,
 ): Promise<ResolvedStream | null> {
-  const res = await fetch('https://music.youtube.com/youtubei/v1/player?prettyPrint=false', {
-    method: 'POST',
-    signal,
-    headers: {
-      'Content-Type': 'application/json',
-      'User-Agent': client.userAgent,
-      Origin: 'https://music.youtube.com',
-    },
-    body: JSON.stringify({
-      videoId,
-      contentCheckOk: true,
-      racyCheckOk: true,
-      context: {
-        client: {
-          clientName: client.clientName,
-          clientVersion: client.clientVersion,
-          hl: 'en',
-          gl: 'US',
-          ...client.extra,
-        },
+  const requestController = new AbortController();
+  const timeout = setTimeout(() => requestController.abort(), 8000);
+  const onAbort = () => requestController.abort();
+  signal?.addEventListener('abort', onAbort, { once: true });
+  try {
+    const res = await fetch('https://music.youtube.com/youtubei/v1/player?prettyPrint=false', {
+      method: 'POST',
+      signal: requestController.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': client.userAgent,
+        Origin: 'https://music.youtube.com',
       },
-    }),
-  });
+      body: JSON.stringify({
+        videoId,
+        contentCheckOk: true,
+        racyCheckOk: true,
+        context: {
+          client: {
+            clientName: client.clientName,
+            clientVersion: client.clientVersion,
+            hl: 'en',
+            gl: 'US',
+            ...client.extra,
+          },
+        },
+      }),
+    });
 
-  if (!res.ok) return null;
-  const data: PlayerResponse = await res.json();
-  if (data.playabilityStatus?.status !== 'OK') return null;
+    if (res.status === 429) {
+      rateLimitUntilMs = Date.now() + 60_000;
+      throw new Error(`YouTube Music HTTP ${res.status}`);
+    }
+    if (!res.ok) return null;
+    const data: PlayerResponse = await res.json();
+    if (data.playabilityStatus?.status !== 'OK') return null;
 
-  const format = pickBestAudioFormat(
-    data.streamingData?.adaptiveFormats ?? [],
-    data.streamingData?.formats ?? [],
-  );
-  if (!format?.url) return null;
+    const format = pickBestAudioFormat(
+      data.streamingData?.adaptiveFormats ?? [],
+      data.streamingData?.formats ?? [],
+    );
+    if (!format?.url) return null;
 
-  const ttlSec = Number(data.streamingData?.expiresInSeconds ?? 18000);
-  return {
-    videoId,
-    url: format.url,
-    mimeType: format.mimeType ?? 'audio/mp4',
-    bitrate: format.bitrate ?? 128000,
-    contentLength: Number(format.contentLength ?? 0),
-    itag: format.itag ?? 0,
-    durationSec: Number(data.videoDetails?.lengthSeconds ?? 0),
-    clientId: client.id,
-    clientName: client.clientName,
-    userAgent: client.userAgent,
-    directOk: Boolean(client.directOk),
-    expiresAt: Date.now() + ttlSec * 1000,
-  };
+    const ttlSec = Number(data.streamingData?.expiresInSeconds ?? 18000);
+    return {
+      videoId,
+      url: format.url,
+      mimeType: format.mimeType ?? 'audio/mp4',
+      bitrate: format.bitrate ?? 128000,
+      contentLength: Number(format.contentLength ?? 0),
+      itag: format.itag ?? 0,
+      durationSec: Number(data.videoDetails?.lengthSeconds ?? 0),
+      clientId: client.id,
+      clientName: client.clientName,
+      userAgent: client.userAgent,
+      directOk: Boolean(client.directOk),
+      expiresAt: Date.now() + ttlSec * 1000,
+    };
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener('abort', onAbort);
+  }
 }
 
 export function getCachedStream(videoId: string): ResolvedStream | null {
@@ -256,20 +309,24 @@ export async function resolveAudioStream(
   videoId: string,
   signal?: AbortSignal,
 ): Promise<ResolvedStream | null> {
+  if (signal?.aborted) throw new Error('Request aborted');
   const cached = getCachedStream(videoId);
   if (cached) return cached;
+  if (Date.now() < rateLimitUntilMs) return null;
 
   const existing = inFlight.get(videoId);
-  if (existing) return existing;
+  if (existing) return subscribeToStream(videoId, existing, signal);
 
-  const promise = (async () => {
+  const entry: InFlightStream = { controller: new AbortController(), promise: Promise.resolve(null), subscribers: 0 };
+  entry.promise = (async () => {
     try {
       const candidates = orderedClientsFor(videoId);
       const list = candidates.length > 0 ? candidates : CLIENT_CATALOG;
       for (const client of list) {
-        if (signal?.aborted) return null;
+        if (entry.controller.signal.aborted) return null;
+        if (Date.now() < rateLimitUntilMs) return null;
         try {
-          const resolved = await fetchClientStream(videoId, client, signal);
+          const resolved = await fetchClientStream(videoId, client, entry.controller.signal);
           if (resolved) {
             recordClientSuccess(client.id);
             cacheStream(videoId, resolved);
@@ -277,18 +334,19 @@ export async function resolveAudioStream(
           }
           recordClientFailure(client.id, videoId);
         } catch {
-          if (signal?.aborted) return null;
+          if (entry.controller.signal.aborted) return null;
+          if (Date.now() < rateLimitUntilMs) return null;
           recordClientFailure(client.id, videoId);
         }
       }
       return null;
     } finally {
-      inFlight.delete(videoId);
+      if (inFlight.get(videoId) === entry) inFlight.delete(videoId);
     }
   })();
 
-  inFlight.set(videoId, promise);
-  return promise;
+  inFlight.set(videoId, entry);
+  return subscribeToStream(videoId, entry, signal);
 }
 
 export function reportPlaybackFailure(videoId: string, clientId?: string) {
@@ -301,7 +359,7 @@ export function reportPlaybackFailure(videoId: string, clientId?: string) {
 export function prefetchAudioStreams(videoIds: string[]) {
   const targets = videoIds
     .filter(id => id && !getCachedStream(id) && !inFlight.has(id))
-    .slice(0, 3);
+    .slice(0, 1);
   for (const id of targets) {
     void resolveAudioStream(id).catch(() => undefined);
   }
@@ -315,4 +373,5 @@ export function clearStreamCache() {
   streamCache.clear();
   inFlight.clear();
   failedByVideo.clear();
+  rateLimitUntilMs = 0;
 }
