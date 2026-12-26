@@ -447,7 +447,7 @@ export default function DashboardScreen({
     tabFade.setValue(0);
     Animated.timing(tabFade, {
       toValue: 1,
-      duration: 280,
+      duration: 140,
       easing: Easing.bezier(0.22, 1, 0.36, 1),
       useNativeDriver: true,
     }).start();
@@ -862,36 +862,36 @@ export default function DashboardScreen({
                   </Animated.View>
                 </Animated.ScrollView>
               </View>
-              {activeTab === 'recent' && (
+              <View style={[styles.tabContent, activeTab !== 'recent' && styles.hiddenTab]}>
                 <RecentTab
                   topPadding={12}
                   scrollY={tabScrollY}
                   onSelectSong={handleSelectSong}
                   onSelectAlbum={setActiveAlbum}
                 />
-              )}
-              {activeTab === 'liked' && (
+              </View>
+              <View style={[styles.tabContent, activeTab !== 'liked' && styles.hiddenTab]}>
                 <LikedTab
                   topPadding={12}
                   scrollY={tabScrollY}
                   onSelectSong={handleSelectSong}
                   onSelectAlbum={setActiveAlbum}
                 />
-              )}
-              {activeTab === 'explore' && (
+              </View>
+              <View style={[styles.tabContent, activeTab !== 'explore' && styles.hiddenTab]}>
                 <CachedTab
                   topPadding={12}
                   scrollY={tabScrollY}
                   onSelectSong={handleSelectSong}
                 />
-              )}
-              {activeTab === 'downloads' && (
+              </View>
+              <View style={[styles.tabContent, activeTab !== 'downloads' && styles.hiddenTab]}>
                 <DownloadsTab
                   topPadding={12}
                   scrollY={tabScrollY}
                   onSelectSong={handleSelectSong}
                 />
-              )}
+              </View>
             </Animated.View>
           </View>
         </SafeAreaView>

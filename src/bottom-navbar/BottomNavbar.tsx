@@ -57,16 +57,16 @@ const NavItem = memo(function NavItem({
   useEffect(() => {
     Animated.timing(progress, {
       toValue: active ? 1 : 0,
-      duration: 220,
+      duration: 145,
       easing: SMOOTH_EASE,
       useNativeDriver: true,
     }).start();
     if (active) {
-      iconScale.setValue(0.82);
+      iconScale.setValue(0.86);
       Animated.spring(iconScale, {
         toValue: 1,
-        speed: 28,
-        bounciness: 10,
+        speed: 40,
+        bounciness: 6,
         useNativeDriver: true,
       }).start();
     }
