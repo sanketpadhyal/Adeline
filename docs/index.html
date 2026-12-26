@@ -185,12 +185,45 @@
     }
 
     .frame {
+      position: relative;
+      aspect-ratio: 540 / 1181;
       border-radius: 30px;
       overflow: hidden;
-      background: var(--surface);
+      background: #111114;
       border: 1px solid rgba(255, 255, 255, 0.08);
       box-shadow: 0 40px 90px rgba(0, 0, 0, 0.72);
       transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .frame::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        110deg,
+        rgba(255, 255, 255, 0.02) 25%,
+        rgba(255, 255, 255, 0.09) 50%,
+        rgba(255, 255, 255, 0.02) 75%
+      );
+      background-size: 200% 100%;
+      animation: shimmer 1.4s ease-in-out infinite;
+      transition: opacity 0.35s ease;
+    }
+
+    .frame.loaded::before {
+      opacity: 0;
+      animation: none;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .frame::before {
+        animation: none;
+      }
     }
 
     .frame:hover {
@@ -206,9 +239,18 @@
     }
 
     .frame img {
+      position: relative;
+      z-index: 1;
       width: 100%;
-      height: auto;
+      height: 100%;
+      object-fit: cover;
       display: block;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .frame.loaded img {
+      opacity: 1;
     }
 
     .details {
@@ -415,5 +457,20 @@
       </div>
     </footer>
   </main>
+
+  <script>
+    document.querySelectorAll('.frame img').forEach(function (img) {
+      var frame = img.parentElement;
+      function markLoaded() {
+        if (frame) frame.classList.add('loaded');
+      }
+      if (img.complete && img.naturalWidth > 0) {
+        markLoaded();
+      } else {
+        img.addEventListener('load', markLoaded, { once: true });
+        img.addEventListener('error', markLoaded, { once: true });
+      }
+    });
+  </script>
 </body>
 </html>
