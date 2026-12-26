@@ -149,6 +149,28 @@ function parseTimeMs(raw: string | undefined, fallback: number): number {
   return Number.isFinite(ms) && ms > 0 ? ms : fallback;
 }
 
+export async function hydrateLocalStore(uid: string | null): Promise<void> {
+  ensureTimers();
+  const targetOwner = uid ?? 'guest';
+  if (state.hydrated && state.ownerKey === targetOwner) return;
+  const loaded = await loadLocalState(targetOwner);
+  const user = uid ? getAuth().currentUser : null;
+  const now = Date.now();
+  state = {
+    ...loaded,
+    profile: {
+      email: user?.email ?? loaded.profile.email,
+      name: user?.displayName ?? loaded.profile.name,
+      photoURL: user?.photoURL ?? loaded.profile.photoURL,
+      joinedAt: parseTimeMs(user?.metadata.creationTime, loaded.profile.joinedAt),
+      lastLoginAt: parseTimeMs(user?.metadata.lastSignInTime, now),
+    },
+    forYouUnlocked: loaded.forYouUnlocked || loaded.playedSongsHistory.length >= FOR_YOU_UNLOCK_PLAYS,
+    hydrated: true,
+  };
+  emit();
+}
+
 export async function initializeUserStore(uid: string | null): Promise<void> {
   ensureTimers();
   const targetOwner = uid ?? 'guest';
