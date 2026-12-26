@@ -476,7 +476,7 @@ export const DownloadsTab = memo(function DownloadsTab({
 
 const styles = StyleSheet.create({
   tabPage: { flex: 1 },
-  entryLoader: { zIndex: 5, alignItems: 'center', justifyContent: 'center' },
+  entryLoader: { zIndex: 5, alignItems: 'center', justifyContent: 'center', transform: [{ translateY: -76 }] },
   scroll: { paddingHorizontal: 16, paddingBottom: 150 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   pageTitle: { color: '#FFFFFF', fontSize: 28, fontWeight: '800', letterSpacing: -0.6, marginBottom: 4 },
