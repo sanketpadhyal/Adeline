@@ -104,9 +104,6 @@ export default function AlertPanel({ name, onClose, onConfirm, diagnostic }: Pro
       <Pressable accessibilityRole="button" onPress={onConfirm ? () => { onClose(); onConfirm(); } : onClose} style={[styles.button, compact && styles.compactButton]}>
         <Text style={styles.label}>{name === 'guestConfirmation' ? panels.guestConfirmation.confirmLabel : 'OK'}</Text>
       </Pressable>
-      {onConfirm && <Pressable accessibilityRole="button" onPress={onClose} style={[styles.cancel, compact && styles.compactCancel]}>
-        <Text style={styles.cancelLabel}>Cancel</Text>
-      </Pressable>}
     </UniversalPanel>
   );
 }
