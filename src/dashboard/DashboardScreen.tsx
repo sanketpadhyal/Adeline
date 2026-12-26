@@ -717,20 +717,23 @@ export default function DashboardScreen({
           {signedIn && userData.syncPending && <View style={styles.cloudPendingDot} />}
         </Pressable>
         <HeaderUpdateButton compact={compact} onPress={() => setUpdatePanelOpen(true)} />
-        {profilePhoto && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Account"
-            android_ripple={{ color: 'rgba(184, 242, 46, 0.22)', borderless: false, foreground: true }}
-            style={({ pressed }) => [
-              styles.profileButton,
-              compact && styles.compactProfilePhoto,
-              pressed && styles.pressed,
-            ]}
-          >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={profilePhoto ? 'Account' : 'Guest account'}
+          android_ripple={{ color: 'rgba(184, 242, 46, 0.22)', borderless: false, foreground: true }}
+          style={({ pressed }) => [
+            styles.profileButton,
+            !profilePhoto && styles.guestProfileButton,
+            compact && styles.compactProfilePhoto,
+            pressed && styles.pressed,
+          ]}
+        >
+          {profilePhoto ? (
             <Image source={{ uri: profilePhoto }} contentFit="cover" style={styles.profileImage} />
-          </Pressable>
-        )}
+          ) : (
+            <Ionicons name="person-circle" size={compact ? 36 : 40} color="#9CA3AF" />
+          )}
+        </Pressable>
       </View>
     </Animated.View>
   );
@@ -1455,7 +1458,8 @@ const styles = StyleSheet.create({
   brand: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   logo: { width: 36, height: 36, borderRadius: 10 },
   compactLogo: { width: 32, height: 32, borderRadius: 9 },
-  profileButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#292929', overflow: 'hidden' },
+  profileButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#292929', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  guestProfileButton: { backgroundColor: '#FFFFFF' },
   profileImage: { width: '100%', height: '100%' },
   compactProfilePhoto: { width: 34, height: 34, borderRadius: 17 },
   headerActions: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, gap: 4 },
