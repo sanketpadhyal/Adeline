@@ -126,6 +126,38 @@ export default function DashboardScreen({
       })),
     [userData.playedAlbumsHistory],
   );
+
+  const mostPlayedSongs = useMemo(
+    () =>
+      [...userData.playedSongsHistory]
+        .sort((a, b) => b.playCount - a.playCount)
+        .slice(0, 12)
+        .map(s => ({
+          id: s.id,
+          videoId: s.videoId,
+          name: s.title,
+          artistName: s.artistName,
+          artworkUrl: s.artworkUrl,
+          externalUrl: '',
+        })),
+    [userData.playedSongsHistory],
+  );
+
+  const likedHomeSongs = useMemo(
+    () =>
+      userData.likedSongs
+        .filter(s => s.liked)
+        .slice(0, 12)
+        .map(s => ({
+          id: s.id,
+          videoId: s.videoId,
+          name: s.title,
+          artistName: s.artistName,
+          artworkUrl: s.artworkUrl,
+          externalUrl: '',
+        })),
+    [userData.likedSongs],
+  );
   const [soundtrackArtUrls, setSoundtrackArtUrls] = useState<string[]>([]);
   const [searchArtworkUrl, setSearchArtworkUrl] = useState<string | null>(null);
   const [newbieFeed, setNewbieFeed] = useState<NewbieFeedData | null>(null);
@@ -748,6 +780,38 @@ export default function DashboardScreen({
                               compact={compact}
                               onSelectSong={handleSelectSong}
                               onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                            />
+                            {mostPlayedSongs.length > 0 && (
+                              <SongCarouselSection
+                                title="Your most played"
+                                songs={mostPlayedSongs}
+                                compact={compact}
+                                onSelectSong={handleSelectSong}
+                                onSelectOptions={song => setOptionsSong({ id: song.id, videoId: song.videoId, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                              />
+                            )}
+                            {likedHomeSongs.length > 0 && (
+                              <SongCarouselSection
+                                title="From your likes"
+                                songs={likedHomeSongs}
+                                compact={compact}
+                                onSelectSong={handleSelectSong}
+                                onSelectOptions={song => setOptionsSong({ id: song.id, videoId: song.videoId, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                              />
+                            )}
+                            <SongCarouselSection
+                              title="Hidden gems"
+                              songs={[...newbieFeed.globalHits].reverse().slice(0, 12)}
+                              compact={compact}
+                              onSelectSong={handleSelectSong}
+                              onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                            />
+                            <AlbumCarouselSection
+                              title="More to"
+                              boldSuffix="discover"
+                              albums={[...newbieFeed.freshAlbums, ...newbieFeed.lateNight].reverse().slice(0, 12)}
+                              compact={compact}
+                              onSelectAlbum={setActiveAlbum}
                             />
                           </>
                         ) : visibleMoodFeed ? (
