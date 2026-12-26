@@ -53,6 +53,20 @@ export async function fetchRemoteUserDoc(uid: string): Promise<RemoteUserDoc | n
   };
 }
 
+function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map(item => stripUndefined(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object' && !(value instanceof Timestamp)) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) out[k] = stripUndefined(v);
+    }
+    return out as T;
+  }
+  return value;
+}
+
 export async function pushRemoteUserDoc(uid: string, payload: RemoteUserDoc): Promise<void> {
   const db = getFirestore();
   const ref = doc(db, 'users', uid);
@@ -60,7 +74,7 @@ export async function pushRemoteUserDoc(uid: string, payload: RemoteUserDoc): Pr
   const safeLastLoginAt = Timestamp.fromMillis(Math.min(Math.max(payload.lastLoginAt, payload.joinedAt), Date.now()));
   await setDoc(
     ref,
-    {
+    stripUndefined({
       email: payload.email,
       name: payload.name,
       photoURL: payload.photoURL,
@@ -74,7 +88,7 @@ export async function pushRemoteUserDoc(uid: string, payload: RemoteUserDoc): Pr
       likedAlbums: payload.likedAlbums,
       searchHistory: payload.searchHistory,
       lastSyncedAt: Timestamp.fromMillis(payload.lastSyncedAt ?? Date.now()),
-    },
+    }),
     { merge: true },
   );
 }
