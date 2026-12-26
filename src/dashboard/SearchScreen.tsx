@@ -229,6 +229,14 @@ export default function SearchScreen({
         if (cached && !controller.signal.aborted) {
           setData({ ...EMPTY_SEARCH_DATA, ...cached, videos: cached.videos ?? [] });
         }
+        if (kind === 'All') {
+          return searchYouTubeMusicAll(normalized, controller.signal).then(yt => ({
+            tracks: yt.tracks,
+            videos: yt.videos,
+            albums: yt.albums.map(a => ({ ...a, externalUrl: a.externalUrl ?? '' })),
+            artists: yt.artists,
+          }));
+        }
         return searchYouTubeMusicSummary(normalized, controller.signal, searchFilter).then(yt => ({
           tracks: kind === 'Videos' ? [] : yt.tracks,
           videos: kind === 'Videos' ? yt.tracks : [],
