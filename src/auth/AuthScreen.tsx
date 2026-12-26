@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Linking, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import AlertPanel from '../panel/AlertPanel';
+import AlertPanel, { UniversalPanel } from '../panel/AlertPanel';
 import type { PanelName } from '../panel/config';
 import { signInWithGoogle } from './firebase/google';
 import Loader from './Loader';
@@ -12,6 +12,7 @@ import MusicArtwork from './MusicArtwork';
 import SignInOptions from './SignInOptions';
 
 const REPO_URL = 'https://github.com/sanketpadhyal/Adeline';
+const DEV_SITE_URL = 'https://www.sanketpadhyal.site';
 
 export default function AuthScreen({
   onContinueAsGuest,
@@ -23,6 +24,7 @@ export default function AuthScreen({
   const { colors } = useTheme();
   const [pending, setPending] = useState<'google' | 'guest' | null>(null);
   const [panel, setPanel] = useState<PanelName | null>(null);
+  const [devPanelOpen, setDevPanelOpen] = useState(false);
   const [diagnostic, setDiagnostic] = useState('');
   const [guestHovered, setGuestHovered] = useState(false);
 
@@ -126,8 +128,9 @@ export default function AuthScreen({
             </View>
             <View style={styles.brandActions}>
               <Pressable
-                accessibilityRole="link"
-                accessibilityLabel="Open Adeline website"
+                accessibilityRole="button"
+                accessibilityLabel="Meet the developer"
+                onPress={() => setDevPanelOpen(true)}
                 style={({ pressed }) => [styles.actionButton, pressed && styles.actionPressed]}
               >
                 <Ionicons name="globe-outline" size={25} color={colors.onSurface} />
@@ -195,6 +198,32 @@ export default function AuthScreen({
       </SafeAreaView>
       </Animated.View>
       {panel && <AlertPanel name={panel} diagnostic={diagnostic} onClose={() => setPanel(null)} onConfirm={panel === 'guestConfirmation' ? onContinueAsGuest : undefined} />}
+      {devPanelOpen && (
+        <UniversalPanel visible onClose={() => setDevPanelOpen(false)}>
+          {closePanel => (
+            <View style={styles.devSheet}>
+              <Text accessibilityRole="header" style={styles.devTitle}>Meet Developer</Text>
+              <View style={styles.devAvatarWrap}>
+                <Image source={require('../../assets/developer-avatar.png')} style={styles.devAvatar} />
+              </View>
+              <Text style={styles.devName}>Sanket Padhyal</Text>
+              <Text style={styles.devSubtitle}>Creator of the adeline</Text>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel="Visit sanketpadhyal.site"
+                onPress={() => {
+                  closePanel();
+                  void Linking.openURL(DEV_SITE_URL).catch(() => undefined);
+                }}
+                style={({ pressed }) => [styles.devButton, pressed && styles.devButtonPressed]}
+              >
+                <Ionicons name="globe-outline" size={19} color="#101010" />
+                <Text style={styles.devButtonLabel}>Visit sanketpadhyal.site</Text>
+              </Pressable>
+            </View>
+          )}
+        </UniversalPanel>
+      )}
     </SafeAreaView>
   );
 }
@@ -376,5 +405,65 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 14,
     lineHeight: 18,
+  },
+  devSheet: {
+    alignItems: 'center',
+    paddingTop: 4,
+  },
+  devTitle: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+    marginBottom: 14,
+    textAlign: 'center',
+  },
+  devAvatarWrap: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    marginBottom: 14,
+  },
+  devAvatar: {
+    width: 108,
+    height: 118,
+    resizeMode: 'contain',
+    marginTop: 8,
+  },
+  devName: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  devSubtitle: {
+    color: 'rgba(255,255,255,0.6)',
+    fontSize: 13.5,
+    marginTop: 2,
+    marginBottom: 22,
+    textAlign: 'center',
+  },
+  devButton: {
+    width: '100%',
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  devButtonPressed: {
+    opacity: 0.86,
+    transform: [{ scale: 0.98 }],
+  },
+  devButtonLabel: {
+    color: '#101010',
+    fontSize: 15.5,
+    fontWeight: '800',
   },
 });
