@@ -14,6 +14,7 @@ import {
   type StoredAlbum,
   type StoredSong,
 } from '../config';
+import { UniversalPanel } from '../panel/AlertPanel';
 import type { FeedAlbum } from './newbieData';
 import M3WavyProgress, { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 
@@ -522,6 +523,7 @@ export const DownloadsTab = memo(function DownloadsTab({
   const data = useUserData();
   const activeMap = useActiveDownloads();
   const activeList = useMemo(() => Object.values(activeMap), [activeMap]);
+  const [cancelTarget, setCancelTarget] = useState<StoredSong | null>(null);
   const totalBytes = useMemo(
     () => data.downloads.reduce((sum, item) => sum + (item.sizeBytes || 0), 0),
     [data.downloads],
@@ -603,7 +605,7 @@ export const DownloadsTab = memo(function DownloadsTab({
                       <Ionicons name="refresh" size={20} color="#FFFFFF" />
                     </Pressable>
                   ) : (
-                    <Pressable hitSlop={8} onPress={() => cancelSongDownload(item.song.id)} style={styles.downloadActionBtn}>
+                    <Pressable hitSlop={8} onPress={() => setCancelTarget(item.song)} style={styles.downloadActionBtn}>
                       <Ionicons name="close" size={18} color="rgba(255,255,255,0.85)" />
                     </Pressable>
                   )}
@@ -659,6 +661,32 @@ export const DownloadsTab = memo(function DownloadsTab({
       )}
       </Animated.ScrollView>
       <EntrySkeleton visible={visible} />
+      {cancelTarget && (
+        <UniversalPanel visible onClose={() => setCancelTarget(null)}>
+          {closePanel => (
+            <View style={styles.cancelSheet}>
+              <Image source={{ uri: cancelTarget.artworkUrl }} contentFit="cover" style={styles.cancelArt} />
+              <Text accessibilityRole="alert" style={styles.cancelTitle}>Cancel download?</Text>
+              <Text numberOfLines={2} style={styles.cancelSongName}>{cancelTarget.title}</Text>
+              {cancelTarget.artistName ? (
+                <Text numberOfLines={1} style={styles.cancelArtist}>{cancelTarget.artistName}</Text>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Yes, cancel download"
+                onPress={() => {
+                  const id = cancelTarget.id;
+                  closePanel();
+                  cancelSongDownload(id);
+                }}
+                style={({ pressed }) => [styles.cancelYesButton, pressed && styles.cancelYesPressed]}
+              >
+                <Text style={styles.cancelYesLabel}>Yes, cancel</Text>
+              </Pressable>
+            </View>
+          )}
+        </UniversalPanel>
+      )}
     </View>
   );
 });
@@ -777,4 +805,54 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '700', marginBottom: 6 },
   emptySubtitle: { color: 'rgba(255,255,255,0.58)', fontSize: 13, textAlign: 'center', lineHeight: 19 },
+  cancelSheet: {
+    alignItems: 'center',
+    paddingTop: 6,
+  },
+  cancelArt: {
+    width: 96,
+    height: 96,
+    borderRadius: 16,
+    backgroundColor: '#1C1C1E',
+    marginBottom: 16,
+  },
+  cancelTitle: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  cancelSongName: {
+    color: 'rgba(255,255,255,0.9)',
+    fontSize: 15,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginBottom: 2,
+  },
+  cancelArtist: {
+    color: 'rgba(255,255,255,0.58)',
+    fontSize: 13,
+    textAlign: 'center',
+    marginBottom: 22,
+  },
+  cancelYesButton: {
+    width: '100%',
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 6,
+  },
+  cancelYesPressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.98 }],
+  },
+  cancelYesLabel: {
+    color: '#101010',
+    fontSize: 15.5,
+    fontWeight: '800',
+  },
 });
