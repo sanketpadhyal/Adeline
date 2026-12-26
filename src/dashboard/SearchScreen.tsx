@@ -389,39 +389,6 @@ export default function SearchScreen({
     return available.filter(section => section.enabled && section.items.length > 0);
   }, [data, kind]);
 
-  const topArtist = useMemo(() => {
-    if (data.artists[0]) return { artist: data.artists[0], isCatalogArtist: true, track: undefined };
-    const track = data.tracks[0] ?? data.videos[0];
-    if (track) {
-      return {
-        artist: {
-          id: `search-artist-${track.artistName.toLowerCase()}`,
-          name: track.artistName || 'Top match',
-          artworkUrl: track.artworkUrl,
-          externalUrl: '',
-        },
-        isCatalogArtist: false,
-        track,
-      };
-    }
-    const album = data.albums[0];
-    if (album) {
-      return {
-        artist: {
-          id: `search-artist-${album.artistName.toLowerCase()}`,
-          name: album.artistName || 'Top match',
-          artworkUrl: album.artworkUrl,
-          externalUrl: album.externalUrl,
-        },
-        isCatalogArtist: false,
-        track: undefined,
-      };
-    }
-    return null;
-  }, [data]);
-
-  const topTracks = useMemo(() => [...data.tracks, ...data.videos].slice(0, 3), [data]);
-
   useEffect(() => {
     const artwork = data.artists[0]?.artworkUrl || data.albums[0]?.artworkUrl || data.tracks[0]?.artworkUrl || data.videos[0]?.artworkUrl || null;
     onArtworkChange?.(artwork);
@@ -709,14 +676,14 @@ export default function SearchScreen({
               />
             ))}
           </ScrollView>
-          {kind === 'All' && topArtist && (
+          {kind === 'All' && (data.artists.length > 0 || data.tracks.length > 0 || data.videos.length > 0) && (
             <View style={styles.topResultsSection}>
               <Text style={styles.sectionHeading}>Top results</Text>
               <View style={styles.topResultsCard}>
-                {topArtist.artist.artworkUrl ? (
+                {data.artists[0]?.artworkUrl ? (
                   <View pointerEvents="none" style={StyleSheet.absoluteFill}>
                     <Image
-                      source={{ uri: topArtist.artist.artworkUrl }}
+                      source={{ uri: data.artists[0].artworkUrl }}
                       contentFit="cover"
                       blurRadius={42}
                       cachePolicy="memory-disk"
@@ -729,42 +696,27 @@ export default function SearchScreen({
                     />
                   </View>
                 ) : null}
-                <Pressable
-                  key={`top-${topArtist.artist.id}`}
-                  onPress={() => {
-                    if (topArtist.isCatalogArtist) {
-                      onSelectArtist?.({
-                        id: topArtist.artist.id,
-                        name: topArtist.artist.name,
-                        artworkUrl: topArtist.artist.artworkUrl,
-                        externalUrl: topArtist.artist.externalUrl,
-                      });
-                    } else if (topArtist.track) {
-                      onSelectSong?.({
-                        id: topArtist.track.id,
-                        videoId: topArtist.track.videoId,
-                        name: topArtist.track.title,
-                        artistName: topArtist.track.artistName,
-                        artworkUrl: topArtist.track.artworkUrl,
-                      });
-                    }
-                  }}
-                  android_ripple={{ color: 'rgba(255,255,255,0.12)', borderless: false, foreground: true }}
-                  style={styles.topResultHeroRow}
-                >
-                  {topArtist.artist.artworkUrl ? (
-                    <Image source={{ uri: topArtist.artist.artworkUrl }} recyclingKey={topArtist.artist.id} contentFit="cover" cachePolicy="memory-disk" allowDownscaling transition={0} style={styles.topHeroArt} />
-                  ) : (
-                    <View style={[styles.topHeroArt, styles.artFallback]}>
-                      <MaterialIcons name="person" size={28} color="#A1A1AA" />
+                {data.artists.slice(0, 1).map(artist => (
+                  <Pressable
+                    key={`top-${artist.id}`}
+                    onPress={() => onSelectArtist?.({ id: artist.id, name: artist.name, artworkUrl: artist.artworkUrl, externalUrl: artist.externalUrl })}
+                    android_ripple={{ color: 'rgba(255,255,255,0.12)', borderless: false, foreground: true }}
+                    style={styles.topResultHeroRow}
+                  >
+                    {artist.artworkUrl ? (
+                      <Image source={{ uri: artist.artworkUrl }} recyclingKey={artist.id} contentFit="cover" cachePolicy="memory-disk" allowDownscaling transition={0} style={styles.topHeroArt} />
+                    ) : (
+                      <View style={[styles.topHeroArt, styles.artFallback]}>
+                        <MaterialIcons name="person" size={28} color="#A1A1AA" />
+                      </View>
+                    )}
+                    <View style={styles.resultMeta}>
+                      <Text numberOfLines={1} style={styles.topHeroTitle}>{artist.name}</Text>
+                      <Text numberOfLines={1} style={styles.resultSubtitle}>Artist</Text>
                     </View>
-                  )}
-                  <View style={styles.resultMeta}>
-                    <Text numberOfLines={1} style={styles.topHeroTitle}>{topArtist.artist.name}</Text>
-                    <Text numberOfLines={1} style={styles.resultSubtitle}>{topArtist.isCatalogArtist ? 'Artist' : 'Top match'}</Text>
-                  </View>
-                </Pressable>
-                {topTracks.map(track => (
+                  </Pressable>
+                ))}
+                {data.tracks.slice(0, 3).map(track => (
                   <Pressable
                     key={`top-${track.id}`}
                     onPress={() => onSelectSong?.({ id: track.id, videoId: track.videoId, name: track.title, artistName: track.artistName, artworkUrl: track.artworkUrl })}
