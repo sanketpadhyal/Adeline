@@ -245,6 +245,7 @@ export default function AlbumDetailScreen({
   isPlaying = false,
   isLoading = false,
   onPlayTrack,
+  onSelectOptions,
   autoplayFirstTrack = false,
   onAutoplayHandled,
 }: {
@@ -254,6 +255,7 @@ export default function AlbumDetailScreen({
   isPlaying?: boolean;
   isLoading?: boolean;
   onPlayTrack?: (track: TrackItem, queue: TrackItem[]) => void;
+  onSelectOptions?: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
   autoplayFirstTrack?: boolean;
   onAutoplayHandled?: () => void;
 }) {
@@ -509,9 +511,7 @@ export default function AlbumDetailScreen({
                     {active.title}
                   </Text>
                 </Animated.View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Share album" onPress={shareAlbum} hitSlop={12} style={styles.headerButton}>
-                  <Ionicons name="ellipsis-vertical" size={21} color="#FFFFFF" />
-                </Pressable>
+                <View style={styles.headerSpacer} />
               </View>
             </View>
             <Animated.ScrollView
@@ -633,7 +633,17 @@ export default function AlbumDetailScreen({
                     <Text numberOfLines={1} style={styles.trackArtist}>{track.artistName}</Text>
                   </View>
                   {track.durationMs > 0 && <Text style={styles.trackDuration}>{track.duration}</Text>}
-                  <Pressable accessibilityRole="button" accessibilityLabel={`More options for ${track.name}`} hitSlop={8} onPress={() => playTrack(track)}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`More options for ${track.name}`}
+                    hitSlop={8}
+                    onPress={() => onSelectOptions?.({
+                      id: String(track.id),
+                      name: track.name,
+                      artistName: track.artistName,
+                      artworkUrl: hdArtworkUrl,
+                    })}
+                  >
                     <Ionicons name="ellipsis-vertical" size={18} color="#A4A4A8" />
                   </Pressable>
                 </Pressable>
@@ -661,6 +671,7 @@ const styles = StyleSheet.create({
   headerThumb: { width: 32, height: 32, borderRadius: 6, backgroundColor: '#202024' },
   headerTitle: { flex: 1, color: '#FFFFFF', fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
   headerButton: { width: 42, height: 42, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 15, 15, 0.34)' },
+  headerSpacer: { width: 42, height: 42 },
   content: { paddingHorizontal: 20, paddingTop: 2, paddingBottom: 210 },
   radioHero: { paddingTop: 8, paddingBottom: 6, alignItems: 'center', gap: 5 },
   radioArtworkWrap: {

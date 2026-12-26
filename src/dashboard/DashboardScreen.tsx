@@ -1330,6 +1330,7 @@ export default function DashboardScreen({
         isPlaying={isTrackPlaying}
         isLoading={isTrackBusy}
         onPlayTrack={(track, queue) => void startPlayback(track, queue, undefined, activeAlbum ?? undefined)}
+        onSelectOptions={handleSelectOptions}
         onClose={() => {
           setActiveAlbum(null);
           setAutoplayAlbumId(null);
