@@ -24,6 +24,23 @@ export type DownloadProgressEvent = {
   totalBytes: number;
 };
 
+export type AppVersionInfo = {
+  versionName: string;
+  versionCode: number;
+};
+
+export type UpdateDownloadResult = {
+  localUri: string;
+  sizeBytes: number;
+};
+
+export type UpdateProgressEvent = {
+  bytesWritten: number;
+  totalBytes: number;
+};
+
+export type InstallApkStatus = 'launched' | 'permission_required' | 'missing' | 'error';
+
 type StreamProxyNative = {
   registerStream(
     url: string,
@@ -47,9 +64,13 @@ type StreamProxyNative = {
   fileExists?(localUri: string): boolean;
   clearCacheBucket?(): boolean;
   showNotification?(title: string, body: string): boolean;
+  getAppVersion?(): AppVersionInfo | null;
+  downloadApkUpdate?(url: string): Promise<UpdateDownloadResult | null>;
+  cancelApkUpdate?(): void;
+  installApk?(localUri: string): InstallApkStatus;
   addListener?(
-    eventName: 'onDownloadProgress',
-    listener: (event: DownloadProgressEvent) => void,
+    eventName: 'onDownloadProgress' | 'onUpdateProgress',
+    listener: (event: DownloadProgressEvent | UpdateProgressEvent) => void,
   ): { remove(): void };
 };
 
@@ -173,5 +194,45 @@ export function subscribeDownloadProgress(
   listener: (event: DownloadProgressEvent) => void,
 ): { remove(): void } {
   if (!NativeProxy?.addListener) return { remove: () => undefined };
-  return NativeProxy.addListener('onDownloadProgress', listener);
+  return NativeProxy.addListener('onDownloadProgress', event => listener(event as DownloadProgressEvent));
+}
+
+export function getInstalledAppVersion(): AppVersionInfo {
+  try {
+    return NativeProxy?.getAppVersion?.() ?? { versionName: '1.0.0', versionCode: 1 };
+  } catch {
+    return { versionName: '1.0.0', versionCode: 1 };
+  }
+}
+
+export async function downloadApkUpdate(url: string): Promise<UpdateDownloadResult | null> {
+  if (!NativeProxy?.downloadApkUpdate) return null;
+  try {
+    return await NativeProxy.downloadApkUpdate(url);
+  } catch {
+    return null;
+  }
+}
+
+export function cancelApkUpdate(): void {
+  try {
+    NativeProxy?.cancelApkUpdate?.();
+  } catch {
+    return;
+  }
+}
+
+export function installDownloadedApk(localUri: string): InstallApkStatus {
+  try {
+    return NativeProxy?.installApk?.(localUri) ?? 'error';
+  } catch {
+    return 'error';
+  }
+}
+
+export function subscribeUpdateProgress(
+  listener: (event: UpdateProgressEvent) => void,
+): { remove(): void } {
+  if (!NativeProxy?.addListener) return { remove: () => undefined };
+  return NativeProxy.addListener('onUpdateProgress', event => listener(event as UpdateProgressEvent));
 }

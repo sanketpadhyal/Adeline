@@ -40,12 +40,46 @@ import {
   useUserData,
 } from '../config';
 import CloudSyncPanel from './CloudSyncPanel';
+import UpdatePanel from '../panel/UpdatePanel';
+import { checkForAppUpdate, useAppUpdate } from '../update/appUpdater';
 import { CachedTab, DownloadsTab, LikedTab, RecentTab } from './LibraryTabs';
 import { subscribeToYouTubeRateLimit } from '../youtube/notifications';
 
 type CatalogMoodId = Exclude<MoodId, 'newbie'>;
 type CacheConfirmation = { kind: 'song'; song: TrackItem } | { kind: 'all'; song: TrackItem; cachedCount: number; cachedBytes: number };
 type MoodSectionId = 'songs' | 'albums' | 'artists' | 'moreSongs' | 'moreAlbums' | 'singles' | 'deepCuts' | 'artistMix' | 'albumMix';
+
+function HeaderUpdateButton({
+  compact,
+  onPress,
+}: {
+  compact: boolean;
+  onPress: () => void;
+}) {
+  const update = useAppUpdate();
+  const hasUpdate = update.status === 'available' || update.status === 'readyToInstall' || update.status === 'permissionRequired';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={hasUpdate ? 'Update available' : 'Check for app updates'}
+      onPress={onPress}
+      android_ripple={{ color: 'rgba(255, 255, 255, 0.16)', borderless: false, foreground: true }}
+      style={({ pressed }) => [
+        styles.updateButton,
+        compact && styles.compactActionButton,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Image
+        source={require('../../assets/update-icon.png')}
+        contentFit="contain"
+        tintColor={hasUpdate ? '#B8F22E' : '#F2F2F2'}
+        style={compact ? styles.compactUpdateIcon : styles.updateIcon}
+      />
+      {hasUpdate && <View style={styles.updateDot} />}
+    </Pressable>
+  );
+}
 const MOOD_SECTION_ORDER: MoodSectionId[] = ['songs', 'albums', 'artists', 'moreSongs', 'moreAlbums', 'singles', 'deepCuts', 'artistMix', 'albumMix'];
 
 function shuffleItems<T>(items: T[]): T[] {
@@ -99,6 +133,7 @@ export default function DashboardScreen({
   const userData = useUserData();
   const hasActiveDownloads = useHasActiveDownloads();
   const [cloudPanelOpen, setCloudPanelOpen] = useState(false);
+  const [updatePanelOpen, setUpdatePanelOpen] = useState(false);
   const [networkNoticeVisible, setNetworkNoticeVisible] = useState(false);
   const networkNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [panel, setPanel] = useState<PanelName | null>(null);
@@ -107,6 +142,10 @@ export default function DashboardScreen({
   const tabHistoryRef = useRef<NavTab[]>(['home']);
   const isNewbie = true;
   const [selectedMood, setSelectedMood] = useState<MoodId | null>(isNewbie ? 'newbie' : null);
+
+  useEffect(() => {
+    void checkForAppUpdate({ silent: true });
+  }, []);
 
   useEffect(() => {
     const unsubscribe = subscribeToYouTubeRateLimit(() => {
@@ -677,24 +716,7 @@ export default function DashboardScreen({
           />
           {signedIn && userData.syncPending && <View style={styles.cloudPendingDot} />}
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Check for app updates"
-          onPress={() => setPanel('updateUnavailable')}
-          android_ripple={{ color: 'rgba(255, 255, 255, 0.16)', borderless: false, foreground: true }}
-          style={({ pressed }) => [
-            styles.updateButton,
-            compact && styles.compactActionButton,
-            pressed && styles.pressed,
-          ]}
-        >
-          <Image
-            source={require('../../assets/update-icon.png')}
-            contentFit="contain"
-            tintColor="#F2F2F2"
-            style={compact ? styles.compactUpdateIcon : styles.updateIcon}
-          />
-        </Pressable>
+        <HeaderUpdateButton compact={compact} onPress={() => setUpdatePanelOpen(true)} />
         {profilePhoto && (
           <Pressable
             accessibilityRole="button"
@@ -1349,6 +1371,10 @@ export default function DashboardScreen({
         onClose={() => setCloudPanelOpen(false)}
         signedIn={signedIn}
       />
+      <UpdatePanel
+        visible={updatePanelOpen}
+        onClose={() => setUpdatePanelOpen(false)}
+      />
       {panel && <AlertPanel name={panel} onClose={() => setPanel(null)} />}
     </View>
   );
@@ -1438,6 +1464,7 @@ const styles = StyleSheet.create({
   updatePill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#1C1C1C', overflow: 'hidden' },
   cloudButton: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1C1C1C', overflow: 'hidden' },
   cloudPendingDot: { position: 'absolute', top: 6, right: 6, width: 6, height: 6, borderRadius: 3, backgroundColor: '#F59E0B' },
+  updateDot: { position: 'absolute', top: 6, right: 6, width: 6, height: 6, borderRadius: 3, backgroundColor: '#B8F22E' },
   compactCloudButton: { width: 32, height: 32, borderRadius: 11 },
   updatePillPressed: { borderRadius: 9, opacity: 0.9 },
   compactUpdatePill: { height: 32, paddingHorizontal: 12, borderRadius: 11, gap: 5 },

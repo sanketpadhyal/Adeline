@@ -3,10 +3,14 @@ package com.adeline.streamproxy
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -137,6 +141,7 @@ class StreamProxyModule : Module() {
   private val captureWriteExecutor = Executors.newSingleThreadExecutor()
   private val downloadMutex = Mutex()
   private val activeDownloadCount = AtomicInteger(0)
+  @Volatile private var activeUpdateCancel: AtomicBoolean? = null
   @Volatile private var currentStreamId: String? = null
   @Volatile private var serverSocket: ServerSocket? = null
   @Volatile private var serverPort: Int = 0
@@ -145,7 +150,7 @@ class StreamProxyModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("StreamProxy")
-    Events("onDownloadProgress")
+    Events("onDownloadProgress", "onUpdateProgress")
 
     AsyncFunction("getPoToken") { videoId: String ->
       val bundle = minter.getPoToken(videoId) ?: return@AsyncFunction null
@@ -415,8 +420,173 @@ class StreamProxyModule : Module() {
       }
     }
 
+    Function("getAppVersion") {
+      try {
+        val context = appContext.reactContext ?: return@Function null
+        val pm = context.packageManager
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          pm.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+        } else {
+          @Suppress("DEPRECATION")
+          pm.getPackageInfo(context.packageName, 0)
+        }
+        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+          info.longVersionCode.toDouble()
+        } else {
+          @Suppress("DEPRECATION")
+          info.versionCode.toDouble()
+        }
+        mapOf(
+          "versionName" to (info.versionName ?: "1.0.0"),
+          "versionCode" to code,
+        )
+      } catch (_: Exception) {
+        null
+      }
+    }
+
+    AsyncFunction("downloadApkUpdate") Coroutine { url: String ->
+      withContext(Dispatchers.IO) {
+        val context = appContext.reactContext ?: return@withContext null
+        val dir = File(context.cacheDir, "adeline_updates")
+        if (!dir.exists()) dir.mkdirs()
+        val target = File(dir, "adeline-update.apk")
+        val temp = File(dir, "adeline-update.apk.part")
+        if (target.exists()) target.delete()
+        if (temp.exists()) temp.delete()
+
+        val canceled = AtomicBoolean(false)
+        activeUpdateCancel?.set(true)
+        activeUpdateCancel = canceled
+        var conn: HttpURLConnection? = null
+        try {
+          var currentUrl = url
+          var hops = 0
+          while (hops < 6) {
+            if (canceled.get()) return@withContext null
+            conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+              connectTimeout = 15000
+              readTimeout = 30000
+              instanceFollowRedirects = true
+              setRequestProperty("Accept", "application/octet-stream")
+              setRequestProperty("User-Agent", "Adeline-Android-Updater")
+            }
+            val code = conn.responseCode
+            if (code in 301..308) {
+              val location = conn.getHeaderField("Location")
+              conn.disconnect()
+              if (location.isNullOrBlank()) return@withContext null
+              currentUrl = location
+              hops += 1
+              continue
+            }
+            if (code !in 200..299) return@withContext null
+            break
+          }
+          val activeConn = conn ?: return@withContext null
+          val total = activeConn.contentLengthLong.coerceAtLeast(0L)
+          val buffer = ByteArray(65536)
+          var written = 0L
+          var lastEmitBytes = 0L
+          var lastEmitAt = 0L
+
+          activeConn.inputStream.use { input ->
+            FileOutputStream(temp).use { output ->
+              while (true) {
+                if (canceled.get()) {
+                  temp.delete()
+                  return@withContext null
+                }
+                val read = input.read(buffer)
+                if (read <= 0) break
+                output.write(buffer, 0, read)
+                written += read
+                val now = System.currentTimeMillis()
+                if (
+                  written - lastEmitBytes >= PROGRESS_MIN_BYTES ||
+                  now - lastEmitAt >= 180L ||
+                  (total > 0L && written >= total)
+                ) {
+                  lastEmitBytes = written
+                  lastEmitAt = now
+                  sendEvent(
+                    "onUpdateProgress",
+                    mapOf(
+                      "bytesWritten" to written.toDouble(),
+                      "totalBytes" to total.toDouble(),
+                    ),
+                  )
+                }
+              }
+              output.flush()
+            }
+          }
+
+          if (written < 102400L || (total > 0L && written != total)) {
+            temp.delete()
+            return@withContext null
+          }
+          if (target.exists()) target.delete()
+          if (!temp.renameTo(target)) {
+            temp.copyTo(target, overwrite = true)
+            temp.delete()
+          }
+          mapOf(
+            "localUri" to "file://${target.absolutePath}",
+            "sizeBytes" to target.length().toDouble(),
+          )
+        } catch (_: Exception) {
+          temp.delete()
+          null
+        } finally {
+          if (activeUpdateCancel === canceled) activeUpdateCancel = null
+          conn?.disconnect()
+        }
+      }
+    }
+
+    Function("cancelApkUpdate") {
+      activeUpdateCancel?.set(true)
+      activeUpdateCancel = null
+      Unit
+    }
+
+    Function("installApk") { localUri: String ->
+      try {
+        val context = appContext.reactContext ?: return@Function "error"
+        val path = localUri.removePrefix("file://")
+        val file = File(path)
+        if (!file.exists() || file.length() < 102400L) return@Function "missing"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+          val settingsIntent = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:${context.packageName}"),
+          ).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          }
+          context.startActivity(settingsIntent)
+          return@Function "permission_required"
+        }
+        val contentUri = FileProvider.getUriForFile(
+          context,
+          "${context.packageName}.adeline.fileprovider",
+          file,
+        )
+        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+          setDataAndType(contentUri, "application/vnd.android.package-archive")
+          addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(installIntent)
+        "launched"
+      } catch (_: Exception) {
+        "error"
+      }
+    }
+
     OnDestroy {
       activeCancels.values.forEach { it.set(true) }
+      activeUpdateCancel?.set(true)
       captures.clear()
       try {
         serverSocket?.close()
