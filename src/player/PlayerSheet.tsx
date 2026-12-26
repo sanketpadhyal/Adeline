@@ -610,16 +610,19 @@ function PlayerSheet({
       return;
     }
     const start = () => {
+      const reloadFromLastPosition = () => {
+        if (track.videoId) invalidateStream(track.videoId);
+        resumePosRef.current = lastPosRef.current;
+        setReloadNonce(n => n + 1);
+      };
       try {
-        if (!status.isLoaded || status.duration <= 0) {
-          if (track.videoId) invalidateStream(track.videoId);
-          resumePosRef.current = lastPosRef.current;
-          setReloadNonce(n => n + 1);
+        if (!status.isLoaded || status.duration <= 0 || status.playbackState === 'failed' || status.error) {
+          reloadFromLastPosition();
           return;
         }
         player.play();
       } catch {
-        return;
+        reloadFromLastPosition();
       }
     };
     if (onBeforePlay) {
