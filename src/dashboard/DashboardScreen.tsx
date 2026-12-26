@@ -36,10 +36,9 @@ import {
   useUserData,
 } from '../config';
 import CloudSyncPanel from './CloudSyncPanel';
-import ForYouFeed from './ForYouFeed';
 import { CachedTab, DownloadsTab, LikedTab, RecentTab } from './LibraryTabs';
 
-type CatalogMoodId = Exclude<MoodId, 'newbie' | 'for_you'>;
+type CatalogMoodId = Exclude<MoodId, 'newbie'>;
 type MoodSectionId = 'songs' | 'albums' | 'artists' | 'moreSongs' | 'moreAlbums' | 'singles' | 'deepCuts' | 'artistMix' | 'albumMix';
 const MOOD_SECTION_ORDER: MoodSectionId[] = ['songs', 'albums', 'artists', 'moreSongs', 'moreAlbums', 'singles', 'deepCuts', 'artistMix', 'albumMix'];
 
@@ -64,7 +63,7 @@ function shuffleWithSeed<T>(items: T[], seed: number): T[] {
 }
 
 function isCatalogMood(mood: MoodId | null): mood is CatalogMoodId {
-  return mood !== null && mood !== 'newbie' && mood !== 'for_you';
+  return mood !== null && mood !== 'newbie';
 }
 
 function moodLabel(mood: CatalogMoodId) {
@@ -93,19 +92,37 @@ export default function DashboardScreen({
   const topBlurEnd = topBarHeight / topScrimHeight;
   const userData = useUserData();
   const [cloudPanelOpen, setCloudPanelOpen] = useState(false);
-  const prevForYouUnlockedRef = useRef(userData.forYouUnlocked);
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const tabHistoryRef = useRef<NavTab[]>(['home']);
   const isNewbie = true;
-  const [selectedMood, setSelectedMood] = useState<MoodId | null>(userData.forYouUnlocked ? 'for_you' : isNewbie ? 'newbie' : null);
+  const [selectedMood, setSelectedMood] = useState<MoodId | null>(isNewbie ? 'newbie' : null);
 
-  useEffect(() => {
-    if (!prevForYouUnlockedRef.current && userData.forYouUnlocked) {
-      prevForYouUnlockedRef.current = true;
-      setSelectedMood('for_you');
-    }
-  }, [userData.forYouUnlocked]);
+  const continueSongs = useMemo(
+    () =>
+      userData.playedSongsHistory.slice(0, 12).map(s => ({
+        id: s.id,
+        videoId: s.videoId,
+        name: s.title,
+        artistName: s.artistName,
+        artworkUrl: s.artworkUrl,
+        externalUrl: '',
+      })),
+    [userData.playedSongsHistory],
+  );
+
+  const continueAlbums = useMemo<FeedAlbum[]>(
+    () =>
+      userData.playedAlbumsHistory.slice(0, 12).map(a => ({
+        id: a.id,
+        title: a.title,
+        artistName: a.artistName,
+        artworkUrl: a.artworkUrl,
+        kindLabel: a.kindLabel === 'Single' ? 'Single' : 'Album',
+        externalUrl: a.externalUrl ?? '',
+      })),
+    [userData.playedAlbumsHistory],
+  );
   const [soundtrackArtUrls, setSoundtrackArtUrls] = useState<string[]>([]);
   const [searchArtworkUrl, setSearchArtworkUrl] = useState<string | null>(null);
   const [newbieFeed, setNewbieFeed] = useState<NewbieFeedData | null>(null);
@@ -616,19 +633,6 @@ export default function DashboardScreen({
                         <View style={styles.moodLoadingWrap}>
                           <M3LoadingIndicator size={46} color="#FFFFFF" />
                         </View>
-                      ) : !userData.hydrated ? (
-                        <View style={styles.moodLoadingWrap}>
-                          <M3LoadingIndicator size={46} color="#FFFFFF" />
-                        </View>
-                      ) : selectedMood === 'for_you' ? (
-                        <ForYouFeed
-                          compact={compact}
-                          refreshKey={refreshKey}
-                          onSelectSong={handleSelectSong}
-                          onSelectOptions={song => setOptionsSong({ id: song.id, videoId: song.videoId, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
-                          onSelectAlbum={setActiveAlbum}
-                          onSelectArtist={handleSelectArtist}
-                        />
                       ) : newbieFeed ? (
                         selectedMood === 'newbie' ? (
                           <>
@@ -639,6 +643,24 @@ export default function DashboardScreen({
                               onSlidesLoaded={setSoundtrackArtUrls}
                               onPress={handleSoundtrackPlay}
                             />
+                            {continueSongs.length > 0 && (
+                              <SongCarouselSection
+                                title="Continue listening"
+                                songs={continueSongs}
+                                compact={compact}
+                                onSelectSong={handleSelectSong}
+                                onSelectOptions={song => setOptionsSong({ id: song.id, videoId: song.videoId, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                              />
+                            )}
+                            {continueAlbums.length > 0 && (
+                              <AlbumCarouselSection
+                                title="Last played"
+                                boldSuffix="albums"
+                                albums={continueAlbums}
+                                compact={compact}
+                                onSelectAlbum={setActiveAlbum}
+                              />
+                            )}
                             <TrendingSongs
                               compact={compact}
                               refreshKey={refreshKey}

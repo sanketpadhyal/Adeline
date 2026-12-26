@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 
 export type MoodId =
-  | 'for_you'
   | 'newbie'
   | 'workout'
   | 'feel_good'
@@ -34,7 +33,6 @@ type MoodItem = {
   label: string;
 };
 
-const FOR_YOU_CHIP: MoodItem = { id: 'for_you', label: 'For you' };
 const NEWBIE_CHIP: MoodItem = { id: 'newbie', label: 'Newbie' };
 
 const MOODS: MoodItem[] = [
@@ -61,11 +59,13 @@ function MoodChip({
   mood,
   selected,
   compact,
+  showForYouIcon = false,
   onPress,
 }: {
   mood: MoodItem;
   selected: boolean;
   compact: boolean;
+  showForYouIcon?: boolean;
   onPress: () => void;
 }) {
   return (
@@ -92,7 +92,7 @@ function MoodChip({
           selected && styles.selectedChip,
         ]}
       >
-        {mood.id === 'for_you' && (
+        {showForYouIcon && (
           <Image
             source={require('../../assets/for-you-icon.png')}
             contentFit="contain"
@@ -129,18 +129,17 @@ export default function MoodChips({
   selected?: MoodId | null;
   onSelect?: (mood: MoodId | null) => void;
 }) {
-  const defaultMood: MoodId | null = forYouUnlocked ? 'for_you' : isNewbie ? 'newbie' : null;
+  const defaultMood: MoodId | null = isNewbie ? 'newbie' : null;
   const [internalSelected, setInternalSelected] = useState<MoodId | null>(defaultMood);
   const selected = controlledSelected !== undefined ? controlledSelected : internalSelected;
-  const lead: MoodItem[] = [
-    ...(forYouUnlocked ? [FOR_YOU_CHIP] : []),
-    ...(isNewbie ? [NEWBIE_CHIP] : []),
-  ];
-  const chips = [...lead, ...MOODS];
+  const primaryChip: MoodItem = forYouUnlocked
+    ? { id: 'newbie', label: 'For you' }
+    : NEWBIE_CHIP;
+  const chips = isNewbie ? [primaryChip, ...MOODS] : MOODS;
 
   function toggle(id: MoodId) {
-    const fallback: MoodId | null = forYouUnlocked ? 'for_you' : isNewbie ? 'newbie' : null;
-    const next = id === 'newbie' || id === 'for_you' ? id : selected === id ? fallback : id;
+    const fallback: MoodId | null = isNewbie ? 'newbie' : null;
+    const next = id === 'newbie' ? 'newbie' : selected === id ? fallback : id;
     if (controlledSelected === undefined) setInternalSelected(next);
     onSelect?.(next);
   }
@@ -158,6 +157,7 @@ export default function MoodChips({
             mood={mood}
             selected={selected === mood.id}
             compact={compact}
+            showForYouIcon={forYouUnlocked && mood.id === 'newbie'}
             onPress={() => toggle(mood.id)}
           />
         ))}
