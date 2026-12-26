@@ -13,7 +13,7 @@ import {
   SongCarouselSection,
 } from './FeedSections';
 import MoodChips, { type MoodId } from './MoodChips';
-import { loadMoodFeed, loadNewbieFeed, type FeedAlbum, type MoodFeedData, type NewbieFeedData } from './newbieData';
+import { loadMoodFeed, loadNewbieFeed, type FeedAlbum, type FeedSong, type MoodFeedData, type NewbieFeedData } from './newbieData';
 import PopularAlbums from './PopularAlbums';
 import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 import SoundtrackCard from './SoundtrackCard';
@@ -186,6 +186,20 @@ export default function DashboardScreen({
   const [activeAlbum, setActiveAlbum] = useState<FeedAlbum | null>(null);
   const [playingAlbum, setPlayingAlbum] = useState<FeedAlbum | null>(null);
   const [optionsSong, setOptionsSong] = useState<TrackItem | null>(null);
+  const handleSelectOptions = useCallback((song: FeedSong) => {
+    setOptionsSong({
+      id: song.id,
+      videoId: song.videoId,
+      title: song.name,
+      artistName: song.artistName,
+      artworkUrl: song.artworkUrl,
+    });
+  }, []);
+  const hiddenGems = useMemo(() => newbieFeed?.globalHits.slice().reverse().slice(0, 12) ?? [], [newbieFeed]);
+  const discoverAlbums = useMemo(
+    () => [...(newbieFeed?.freshAlbums ?? []), ...(newbieFeed?.lateNight ?? [])].reverse().slice(0, 12),
+    [newbieFeed],
+  );
   const [isTrackPlaying, setIsTrackPlaying] = useState(false);
   const [isTrackBusy, setIsTrackBusy] = useState(false);
   const tabChipsAnim = useRef(new Animated.Value(1)).current;
@@ -707,7 +721,7 @@ export default function DashboardScreen({
                                 songs={continueSongs}
                                 compact={compact}
                                 onSelectSong={handleSelectSong}
-                                onSelectOptions={song => setOptionsSong({ id: song.id, videoId: song.videoId, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                                onSelectOptions={handleSelectOptions}
                               />
                             )}
                             {continueAlbums.length > 0 && (
@@ -723,7 +737,7 @@ export default function DashboardScreen({
                               compact={compact}
                               refreshKey={refreshKey}
                               onSelectSong={handleSelectSong}
-                              onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                              onSelectOptions={handleSelectOptions}
                             />
                         <PopularAlbums
                           compact={compact}
@@ -735,7 +749,7 @@ export default function DashboardScreen({
                               songs={newbieFeed.quickPicks}
                               compact={compact}
                               onSelectSong={handleSelectSong}
-                              onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                              onSelectOptions={handleSelectOptions}
                             />
                             <ArtistCarouselSection
                               title="Featured artists"
@@ -748,7 +762,7 @@ export default function DashboardScreen({
                               songs={newbieFeed.globalHits}
                               compact={compact}
                               onSelectSong={handleSelectSong}
-                              onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                              onSelectOptions={handleSelectOptions}
                             />
                             <AlbumCarouselSection
                               title="Late night"
@@ -762,7 +776,7 @@ export default function DashboardScreen({
                               songs={newbieFeed.energyBoost}
                               compact={compact}
                               onSelectSong={handleSelectSong}
-                              onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                              onSelectOptions={handleSelectOptions}
                             />
                             <AlbumCarouselSection
                               title="Fresh"
@@ -776,7 +790,7 @@ export default function DashboardScreen({
                               songs={newbieFeed.classics}
                               compact={compact}
                               onSelectSong={handleSelectSong}
-                              onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                              onSelectOptions={handleSelectOptions}
                             />
                             {mostPlayedSongs.length > 0 && (
                               <SongCarouselSection
@@ -784,7 +798,7 @@ export default function DashboardScreen({
                                 songs={mostPlayedSongs}
                                 compact={compact}
                                 onSelectSong={handleSelectSong}
-                                onSelectOptions={song => setOptionsSong({ id: song.id, videoId: song.videoId, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                                onSelectOptions={handleSelectOptions}
                               />
                             )}
                             {likedHomeSongs.length > 0 && (
@@ -793,20 +807,20 @@ export default function DashboardScreen({
                                 songs={likedHomeSongs}
                                 compact={compact}
                                 onSelectSong={handleSelectSong}
-                                onSelectOptions={song => setOptionsSong({ id: song.id, videoId: song.videoId, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                                onSelectOptions={handleSelectOptions}
                               />
                             )}
                             <SongCarouselSection
                               title="Hidden gems"
-                              songs={[...newbieFeed.globalHits].reverse().slice(0, 12)}
+                              songs={hiddenGems}
                               compact={compact}
                               onSelectSong={handleSelectSong}
-                              onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                              onSelectOptions={handleSelectOptions}
                             />
                             <AlbumCarouselSection
                               title="More to"
                               boldSuffix="discover"
-                              albums={[...newbieFeed.freshAlbums, ...newbieFeed.lateNight].reverse().slice(0, 12)}
+                              albums={discoverAlbums}
                               compact={compact}
                               onSelectAlbum={setActiveAlbum}
                             />
@@ -822,7 +836,7 @@ export default function DashboardScreen({
                                     songs={visibleMoodFeed.songs.slice(0, 16)}
                                     compact={compact}
                                     onSelectSong={handleSelectSong}
-                                    onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                                    onSelectOptions={handleSelectOptions}
                                   />
                                 );
                               case 'albums':
@@ -853,7 +867,7 @@ export default function DashboardScreen({
                                     songs={visibleMoodFeed.songs.slice(16)}
                                     compact={compact}
                                     onSelectSong={handleSelectSong}
-                                    onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                                    onSelectOptions={handleSelectOptions}
                                   />
                                 );
                               case 'moreAlbums':
@@ -884,7 +898,7 @@ export default function DashboardScreen({
                                     songs={visibleMoodFeed.songs.slice(32, 48)}
                                     compact={compact}
                                     onSelectSong={handleSelectSong}
-                                    onSelectOptions={song => setOptionsSong({ id: song.id, title: song.name, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                                    onSelectOptions={handleSelectOptions}
                                   />
                                 );
                               case 'artistMix':
