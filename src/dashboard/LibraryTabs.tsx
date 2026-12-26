@@ -580,10 +580,10 @@ export const DownloadsTab = memo(function DownloadsTab({
 
       {activeList.length > 0 && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Downloading</Text>
           {activeList.map(item => {
             const pct = Math.round(item.progress * 100);
             const failed = item.status === 'failed';
+            const preparing = !failed && item.totalBytes <= 0;
             return (
               <View key={item.song.id} style={styles.downloadCard}>
                 <View style={styles.downloadTop}>
@@ -592,33 +592,28 @@ export const DownloadsTab = memo(function DownloadsTab({
                     <Text numberOfLines={1} style={styles.songTitle}>{item.song.title}</Text>
                     <Text numberOfLines={1} style={styles.songSub}>
                       {failed
-                        ? 'Download failed'
-                        : item.totalBytes > 0
-                          ? `${formatBytes(item.bytesWritten)} / ${formatBytes(item.totalBytes)} · ${pct}%`
-                          : 'Preparing download...'}
+                        ? 'Download failed · Tap retry'
+                        : preparing
+                          ? 'Preparing download...'
+                          : `${formatBytes(item.bytesWritten)} / ${formatBytes(item.totalBytes)} · ${pct}%`}
                     </Text>
                   </View>
                   {failed ? (
-                    <Pressable hitSlop={8} onPress={() => void startSongDownload(item.song)}>
+                    <Pressable hitSlop={8} onPress={() => void startSongDownload(item.song)} style={styles.downloadActionBtn}>
                       <Ionicons name="refresh" size={20} color="#B8F22E" />
                     </Pressable>
                   ) : (
-                    <Pressable hitSlop={8} onPress={() => cancelSongDownload(item.song.id)}>
-                      <Ionicons name="close-circle-outline" size={22} color="rgba(255,255,255,0.7)" />
+                    <Pressable hitSlop={8} onPress={() => cancelSongDownload(item.song.id)} style={styles.downloadActionBtn}>
+                      <Ionicons name="close" size={18} color="rgba(255,255,255,0.85)" />
                     </Pressable>
                   )}
                 </View>
-                <View style={styles.hProgressTrack}>
-                  <View
-                    style={[
-                      styles.hProgressFill,
-                      {
-                        width: `${failed ? 100 : Math.max(4, pct)}%`,
-                        backgroundColor: failed ? '#F87171' : '#B8F22E',
-                      },
-                    ]}
-                  />
-                </View>
+                <M3WavyProgress
+                  progress={failed ? 1 : Math.max(0.02, item.progress)}
+                  playing={!failed}
+                  indicatorColor={failed ? '#F87171' : '#B8F22E'}
+                  style={styles.downloadWavyProgress}
+                />
               </View>
             );
           })}
@@ -736,12 +731,26 @@ const styles = StyleSheet.create({
   songTitle: { color: '#FFFFFF', fontSize: 14.5, fontWeight: '700' },
   songSub: { color: 'rgba(255,255,255,0.58)', fontSize: 12, marginTop: 2 },
   downloadCard: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 16,
-    padding: 12,
+    backgroundColor: 'rgba(255,255,255,0.07)',
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 10,
     marginBottom: 10,
   },
-  downloadTop: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
+  downloadTop: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
+  downloadActionBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  downloadWavyProgress: {
+    height: 22,
+    width: '100%',
+  },
   hProgressTrack: {
     height: 6,
     borderRadius: 3,
