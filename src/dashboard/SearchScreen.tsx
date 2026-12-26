@@ -226,14 +226,8 @@ export default function SearchScreen({
               ? 'artist'
               : undefined;
       void readSearchCache(normalized, kind).then(cached => {
-        if (cached && !controller.signal.aborted) setData({ ...EMPTY_SEARCH_DATA, ...cached, videos: cached.videos ?? [] });
-        if (kind === 'All') {
-          return searchYouTubeMusicAll(normalized, controller.signal).then(yt => ({
-            tracks: yt.tracks,
-            videos: yt.videos,
-            albums: yt.albums.map(a => ({ ...a, externalUrl: a.externalUrl ?? '' })),
-            artists: yt.artists,
-          }));
+        if (cached && !controller.signal.aborted) {
+          setData({ ...EMPTY_SEARCH_DATA, ...cached, videos: cached.videos ?? [] });
         }
         return searchYouTubeMusicSummary(normalized, controller.signal, searchFilter).then(yt => ({
           tracks: kind === 'Videos' ? [] : yt.tracks,
@@ -241,6 +235,43 @@ export default function SearchScreen({
           albums: yt.albums.map(a => ({ ...a, externalUrl: a.externalUrl ?? '' })),
           artists: yt.artists,
         }));
+      }).catch(async () => {
+        if (controller.signal.aborted) throw new Error('aborted');
+        const country = 'IN';
+        const entity = kind === 'Albums' ? 'album' : kind === 'Artists' ? 'musicArtist' : 'song';
+        const [songRes, albumRes] = await Promise.all([
+          kind === 'Albums'
+            ? Promise.resolve({ results: [] as Array<Record<string, unknown>> })
+            : fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(normalized)}&entity=${entity}&limit=25&country=${country}`, { signal: controller.signal }).then(r => r.json()).catch(() => ({ results: [] })),
+          kind === 'Songs' || kind === 'Videos'
+            ? Promise.resolve({ results: [] as Array<Record<string, unknown>> })
+            : fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(normalized)}&entity=album&limit=16&country=${country}`, { signal: controller.signal }).then(r => r.json()).catch(() => ({ results: [] })),
+        ]);
+        const songItems: Array<Record<string, unknown>> = Array.isArray(songRes?.results) ? songRes.results : [];
+        const albumItems: Array<Record<string, unknown>> = Array.isArray(albumRes?.results) ? albumRes.results : [];
+        const tracks = kind === 'Videos' || kind === 'Albums' ? [] : songItems
+          .filter(item => typeof item.trackName === 'string' && typeof item.artworkUrl100 === 'string')
+          .map(item => ({
+            id: `itunes-${String(item.trackId ?? item.trackName)}`,
+            videoId: '',
+            title: String(item.trackName),
+            artistName: String(item.artistName ?? ''),
+            subtitle: String(item.artistName ?? ''),
+            artworkUrl: String(item.artworkUrl100).replace('100x100bb', '240x240bb'),
+            externalUrl: String(item.trackViewUrl ?? ''),
+          }));
+        const albums = kind === 'Songs' || kind === 'Videos' ? [] : albumItems
+          .filter(item => typeof item.collectionName === 'string' && typeof item.artworkUrl100 === 'string')
+          .map(item => ({
+            id: `itunes-album-${String(item.collectionId ?? item.collectionName)}`,
+            title: String(item.collectionName),
+            artistName: String(item.artistName ?? ''),
+            artworkUrl: String(item.artworkUrl100).replace('100x100bb', '240x240bb'),
+            kindLabel: (item.collectionType === 'Single' ? 'Single' : 'Album') as 'Album' | 'Single',
+            externalUrl: String(item.collectionViewUrl ?? ''),
+          }));
+        if (tracks.length === 0 && albums.length === 0) throw new Error('Search unavailable');
+        return { tracks, videos: [], albums, artists: [] };
       }).then(result => {
         if (!controller.signal.aborted) {
           setData(result);
