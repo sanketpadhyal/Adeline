@@ -202,7 +202,7 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
 
         <Pressable style={styles.menuRow} onPress={handleLikePress}>
           <Animated.View style={{ transform: [{ scale: heartScale }] }}>
-            <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? '#B8F22E' : '#E4E4E7'} />
+            <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? '#EF4444' : '#E4E4E7'} />
           </Animated.View>
           <Text style={styles.menuLabel}>{liked ? 'Remove from Liked songs' : 'Add to Liked songs'}</Text>
         </Pressable>
