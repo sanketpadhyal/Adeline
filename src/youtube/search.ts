@@ -1,4 +1,5 @@
 import type { FeedAlbum } from '../dashboard/newbieData';
+import { innerTubePost } from './client';
 
 export type YTSearchTrack = {
   id: string;
@@ -48,14 +49,6 @@ const SEARCH_FILTER_PARAMS: Record<YTSearchFilter, string> = {
   video: 'EgWKAQIQAWoKEAkQChAFEAMQBA%3D%3D',
   album: 'EgWKAQIYAWoKEAkQChAFEAMQBA%3D%3D',
   artist: 'EgWKAQIgAWoKEAkQChAFEAMQBA%3D%3D',
-};
-
-const WEB_REMIX_HEADERS = {
-  'Content-Type': 'application/json',
-  'User-Agent':
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
-  Origin: 'https://music.youtube.com',
-  Referer: 'https://music.youtube.com/',
 };
 
 function bestThumb(thumbs: unknown): string {
@@ -114,26 +107,17 @@ export async function searchYouTubeMusicSummary(
   const trimmed = query.trim();
   if (!trimmed) return empty;
 
-  const res = await fetch('https://music.youtube.com/youtubei/v1/search?prettyPrint=false', {
-    method: 'POST',
-    signal,
-    headers: WEB_REMIX_HEADERS,
-    body: JSON.stringify({
-      context: {
-        client: {
-          clientName: 'WEB_REMIX',
-          clientVersion: '1.20250101.01.00',
-          hl: 'en',
-          gl: 'IN',
-        },
-      },
+  const json = await innerTubePost(
+    'search',
+    {
       query: trimmed,
       ...(filter ? { params: SEARCH_FILTER_PARAMS[filter] } : {}),
-    }),
-  });
-  if (!res.ok) throw new Error(`YouTube Music search failed with HTTP ${res.status}`);
-
-  const json = await res.json();
+    },
+    {
+      signal,
+      cacheKey: `search:${filter ?? 'all'}:${trimmed.toLowerCase()}`,
+    },
+  );
   const sections: any[] =
     json?.contents?.tabbedSearchResultsRenderer?.tabs?.[0]?.tabRenderer?.content?.sectionListRenderer?.contents ??
     json?.contents?.sectionListRenderer?.contents ?? [];
@@ -322,24 +306,15 @@ export async function getYouTubeMusicSearchSuggestions(
   if (!trimmed) return empty;
 
   try {
-    const res = await fetch('https://music.youtube.com/youtubei/v1/music/get_search_suggestions?prettyPrint=false', {
-      method: 'POST',
-      signal,
-      headers: WEB_REMIX_HEADERS,
-      body: JSON.stringify({
-        context: {
-          client: {
-            clientName: 'WEB_REMIX',
-            clientVersion: '1.20250101.01.00',
-            hl: 'en',
-            gl: 'IN',
-          },
-        },
-        input: trimmed,
-      }),
-    });
-    if (!res.ok) return empty;
-    const json = await res.json();
+    const json = await innerTubePost(
+      'music/get_search_suggestions',
+      { input: trimmed },
+      {
+        signal,
+        cacheKey: `suggest:${trimmed.toLowerCase()}`,
+        ttlMs: 3 * 60 * 1000,
+      },
+    );
     const contents: any[] = json?.contents ?? [];
     const queryRows: any[] = contents[0]?.searchSuggestionsSectionRenderer?.contents ?? [];
     const queries = queryRows.flatMap(entry => {

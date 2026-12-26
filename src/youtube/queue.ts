@@ -1,6 +1,5 @@
 import type { InnertubeSong } from '../dashboard/innertube';
-
-const CLIENT_VERSION = '1.20250310.01.00';
+import { innerTubePost } from './client';
 
 type TextRun = { text?: string };
 type Thumbnail = { url?: string };
@@ -91,30 +90,21 @@ export async function fetchUpNextQueue(
   videoId: string,
   signal?: AbortSignal,
 ): Promise<{ queue: InnertubeSong[]; lyricsBrowseId: string | null }> {
-  const res = await fetch('https://music.youtube.com/youtubei/v1/next?prettyPrint=false', {
-    method: 'POST',
-    signal,
-    headers: {
-      'Content-Type': 'application/json',
-      Origin: 'https://music.youtube.com',
-    },
-    body: JSON.stringify({
+  const data = await innerTubePost<NextResponse>(
+    'next',
+    {
       videoId,
       playlistId: `RDAMVM${videoId}`,
       isAudioOnly: true,
-      context: {
-        client: {
-          clientName: 'WEB_REMIX',
-          clientVersion: CLIENT_VERSION,
-          hl: 'en',
-          gl: 'US',
-        },
-      },
-    }),
-  });
+    },
+    {
+      signal,
+      cacheKey: `next:${videoId}`,
+      ttlMs: 10 * 60 * 1000,
+    },
+  ).catch(() => null);
 
-  if (!res.ok) return { queue: [], lyricsBrowseId: null };
-  const data: NextResponse = await res.json();
+  if (!data) return { queue: [], lyricsBrowseId: null };
   const tabs =
     data.contents?.singleColumnMusicWatchNextResultsRenderer?.tabbedRenderer
       ?.watchNextTabbedResultsRenderer?.tabs ?? [];
@@ -155,29 +145,19 @@ export async function searchYouTubeMusicSongs(
   query: string,
   signal?: AbortSignal,
 ): Promise<InnertubeSong[]> {
-  const res = await fetch('https://music.youtube.com/youtubei/v1/search?prettyPrint=false', {
-    method: 'POST',
-    signal,
-    headers: {
-      'Content-Type': 'application/json',
-      Origin: 'https://music.youtube.com',
-    },
-    body: JSON.stringify({
+  const data = await innerTubePost<SearchResponse>(
+    'search',
+    {
       query,
       params: 'EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D',
-      context: {
-        client: {
-          clientName: 'WEB_REMIX',
-          clientVersion: CLIENT_VERSION,
-          hl: 'en',
-          gl: 'US',
-        },
-      },
-    }),
-  });
+    },
+    {
+      signal,
+      cacheKey: `song-search:${query.toLowerCase().trim()}`,
+    },
+  ).catch(() => null);
 
-  if (!res.ok) return [];
-  const data: SearchResponse = await res.json();
+  if (!data) return [];
   const sections =
     data.contents?.tabbedSearchResultsRenderer?.tabs?.[0]?.tabRenderer?.content
       ?.sectionListRenderer?.contents ?? [];

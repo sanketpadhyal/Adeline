@@ -1,3 +1,5 @@
+import { innerTubePost } from './client';
+
 export type YTBrowseTrack = {
   id: string;
   videoId: string;
@@ -46,24 +48,16 @@ export async function fetchYouTubeBrowseTracks(
   signal?: AbortSignal,
 ): Promise<YTBrowseTrack[]> {
   if (!browseId) return [];
-  const res = await fetch('https://music.youtube.com/youtubei/v1/browse?prettyPrint=false', {
-    method: 'POST',
-    signal,
-    headers: WEB_REMIX_HEADERS,
-    body: JSON.stringify({
-      context: {
-        client: {
-          clientName: 'WEB_REMIX',
-          clientVersion: '1.20250101.01.00',
-          hl: 'en',
-          gl: 'IN',
-        },
-      },
-      browseId,
-    }),
-  });
-  if (!res.ok) return [];
-  const json = await res.json();
+  const json = await innerTubePost(
+    'browse',
+    { browseId },
+    {
+      signal,
+      cacheKey: `browse:${browseId}`,
+      ttlMs: 10 * 60 * 1000,
+    },
+  ).catch(() => null);
+  if (!json) return [];
 
   const sections: any[] =
     json?.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer?.contents ??
