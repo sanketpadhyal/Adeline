@@ -188,7 +188,6 @@ export default function DashboardScreen({
   const [showMoodSkeleton, setShowMoodSkeleton] = useState(false);
   const [moodRevealReady, setMoodRevealReady] = useState(false);
   const [activeAlbum, setActiveAlbum] = useState<FeedAlbum | null>(null);
-  const [playingAlbum, setPlayingAlbum] = useState<FeedAlbum | null>(null);
   const [optionsSong, setOptionsSong] = useState<TrackItem | null>(null);
   const [optionsSongIsCached, setOptionsSongIsCached] = useState(false);
   const [optionsSongFromLiked, setOptionsSongFromLiked] = useState(false);
@@ -261,14 +260,22 @@ export default function DashboardScreen({
     }).start();
   }, [activeTab, tabChipsAnim]);
   const [autoplayAlbumId, setAutoplayAlbumId] = useState<string | null>(null);
-  const [activeTrack, setActiveTrack] = useState<TrackItem | null>(null);
-  const [playbackQueueOverride, setPlaybackQueueOverride] = useState<TrackItem[] | null>(null);
-  const [playbackQueueOfflineOnly, setPlaybackQueueOfflineOnly] = useState(false);
+  const playbackRequest = useRef(0);
+  const [playback, setPlayback] = useState<{
+    track: TrackItem;
+    queue: TrackItem[];
+    offlineOnly?: boolean;
+    album?: FeedAlbum;
+    restorePosition?: number;
+  } | null>(null);
+  const activeTrack = playback?.track;
 
   useEffect(() => {
     let active = true;
-    loadPlaybackState().then(saved => {
-      if (active && saved) setActiveTrack(saved.track);
+    void loadPlaybackState().then(saved => {
+      if (active && saved && playbackRequest.current === 0) {
+        setPlayback({ track: saved.track, queue: [saved.track], restorePosition: saved.positionSec });
+      }
     });
     return () => { active = false; };
   }, []);
@@ -371,23 +378,39 @@ export default function DashboardScreen({
     return true;
   }, [onRequirePermissions]);
 
+  const startPlayback = useCallback(async (
+    track: TrackItem,
+    queue: TrackItem[] = [track],
+    offlineOnly = false,
+    album?: FeedAlbum,
+  ) => {
+    const request = ++playbackRequest.current;
+    if (!await ensurePlaybackPermissions() || request !== playbackRequest.current) return;
+    setPlayback({ track, queue, offlineOnly, album });
+    if (album) recordAlbumPlay(album);
+  }, [ensurePlaybackPermissions]);
+
+  const changeTrack = useCallback((track: TrackItem) => {
+    playbackRequest.current += 1;
+    setPlayback(current => current && {
+      ...current,
+      track,
+      restorePosition: undefined,
+      album: current.queue.some(item => item.id === track.id) ? current.album : undefined,
+    });
+  }, []);
+
   const handleSelectSong = useCallback(
-    (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => {
-      void ensurePlaybackPermissions().then(allowed => {
-        if (!allowed) return;
-        setPlaybackQueueOverride(null);
-        setPlaybackQueueOfflineOnly(false);
-        setPlayingAlbum(null);
-        setActiveTrack({
-          id: song.id,
-          videoId: song.videoId,
-          title: song.name,
-          artistName: song.artistName,
-          artworkUrl: song.artworkUrl,
-        });
-      });
+    (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }, queue?: TrackItem[]) => {
+      void startPlayback({
+        id: song.id,
+        videoId: song.videoId,
+        title: song.name,
+        artistName: song.artistName,
+        artworkUrl: song.artworkUrl,
+      }, queue);
     },
-    [ensurePlaybackPermissions],
+    [startPlayback],
   );
   const startLikedQueue = useCallback((songId?: string) => {
     const likedTracks = userData.likedSongs
@@ -402,14 +425,8 @@ export default function DashboardScreen({
     if (likedTracks.length === 0) return;
     const startIndex = songId ? Math.max(0, likedTracks.findIndex(song => song.id === songId)) : 0;
     const orderedQueue = [...likedTracks.slice(startIndex), ...likedTracks.slice(0, startIndex)];
-    void ensurePlaybackPermissions().then(allowed => {
-      if (!allowed) return;
-      setPlaybackQueueOverride(orderedQueue);
-      setPlaybackQueueOfflineOnly(false);
-      setPlayingAlbum(null);
-      setActiveTrack(orderedQueue[0]);
-    });
-  }, [ensurePlaybackPermissions, userData.likedSongs]);
+    void startPlayback(orderedQueue[0], orderedQueue, false);
+  }, [startPlayback, userData.likedSongs]);
   const handleSelectLikedSong = useCallback((song: { id: string }) => {
     startLikedQueue(song.id);
   }, [startLikedQueue]);
@@ -427,14 +444,8 @@ export default function DashboardScreen({
     if (cachedTracks.length === 0) return;
     const startIndex = songId ? Math.max(0, cachedTracks.findIndex(song => song.id === songId)) : 0;
     const orderedQueue = [...cachedTracks.slice(startIndex), ...cachedTracks.slice(0, startIndex)];
-    void ensurePlaybackPermissions().then(allowed => {
-      if (!allowed) return;
-      setPlaybackQueueOverride(orderedQueue);
-      setPlaybackQueueOfflineOnly(true);
-      setPlayingAlbum(null);
-      setActiveTrack(orderedQueue[0]);
-    });
-  }, [ensurePlaybackPermissions, userData.cachedSongs]);
+    void startPlayback(orderedQueue[0], orderedQueue, true);
+  }, [startPlayback, userData.cachedSongs]);
   const handleSelectCachedSong = useCallback((song: { id: string }) => {
     startCachedQueue(song.id);
   }, [startCachedQueue]);
@@ -1233,18 +1244,8 @@ export default function DashboardScreen({
               message: `${optionsSong.title} - ${optionsSong.artistName}`,
             }).catch(() => {});
           }}
-          onOpenLyrics={() => {
-            const target = optionsSong;
-            void ensurePlaybackPermissions().then(allowed => {
-              if (allowed) setActiveTrack(target);
-            });
-          }}
-          onOpenQueue={() => {
-            const target = optionsSong;
-            void ensurePlaybackPermissions().then(allowed => {
-              if (allowed) setActiveTrack(target);
-            });
-          }}
+          onOpenLyrics={() => void startPlayback(optionsSong)}
+          onOpenQueue={() => void startPlayback(optionsSong)}
         />
       )}
 
@@ -1268,24 +1269,7 @@ export default function DashboardScreen({
         activeTrackId={activeTrack?.id}
         isPlaying={isTrackPlaying}
         isLoading={isTrackBusy}
-        onPlayTrack={track => {
-          const album = activeAlbum;
-          void ensurePlaybackPermissions().then(allowed => {
-            if (!allowed) return;
-            if (album) {
-              setPlayingAlbum(album);
-              recordAlbumPlay({
-                id: album.id,
-                title: album.title,
-                artistName: album.artistName,
-                artworkUrl: album.artworkUrl,
-                kindLabel: album.kindLabel,
-                externalUrl: album.externalUrl,
-              });
-            }
-            setActiveTrack(track);
-          });
-        }}
+        onPlayTrack={(track, queue) => void startPlayback(track, queue, false, activeAlbum ?? undefined)}
         onClose={() => {
           setActiveAlbum(null);
           setAutoplayAlbumId(null);
@@ -1325,20 +1309,17 @@ export default function DashboardScreen({
         >
           <PlayerSheet
             track={activeTrack}
-            queueOverride={playbackQueueOverride}
-            queueOfflineOnly={playbackQueueOfflineOnly}
+            queueOverride={playback.queue}
+            restorePosition={playback.restorePosition}
+            queueOfflineOnly={playback.offlineOnly}
             bottomInsetOffset={(compact ? 54 : 58) + Math.max(insets.bottom, 10)}
             onBeforePlay={ensurePlaybackPermissions}
-            onChangeTrack={next => {
-              void ensurePlaybackPermissions().then(allowed => {
-                if (allowed) setActiveTrack(next);
-              });
-            }}
+            onChangeTrack={changeTrack}
             onPlayingChange={setIsTrackPlaying}
             onBufferingChange={setIsTrackBusy}
             onOpenAlbum={() => {
               setActiveAlbum(
-                playingAlbum ?? {
+                playback.album ?? {
                   id: activeTrack.id,
                   title: activeTrack.title,
                   artistName: activeTrack.artistName,

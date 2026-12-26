@@ -3,7 +3,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentRef, memo, useCallback, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, memo, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { showTopToast } from '../ui/TopToast';
 import {
   Animated,
@@ -40,14 +40,13 @@ import { fetchSongLyrics, fetchSyncedLyricsLrc, type LyricsData } from '../youtu
 import { fetchUpNextQueue, searchYouTubeMusicSongs } from '../youtube/queue';
 import { FullLyricsModal, MoreOptionsModal, QueueModal, SleepTimerModal } from './PlayerModals';
 import {
-  getCachedStream,
   invalidateStream,
   prefetchAudioStreams,
   reportPlaybackFailure,
   resolveAudioStream,
 } from '../youtube/streamResolver';
 import WavyProgressBar from './WavyProgressBar';
-import { loadPlaybackState, savePlaybackState } from './playbackPersistence';
+import { savePlaybackState } from './playbackPersistence';
 
 export type TrackItem = {
   id: string;
@@ -84,7 +83,7 @@ function shuffleTrackItems(items: TrackItem[]): TrackItem[] {
   return shuffled;
 }
 
-function appendRandomTracks(queue: TrackItem[], incoming: TrackItem[]): TrackItem[] {
+function appendTracks(queue: TrackItem[], incoming: TrackItem[], randomize: boolean): TrackItem[] {
   const knownIds = new Set(queue.flatMap(item => [item.id, item.videoId].filter((id): id is string => Boolean(id))));
   const unique = incoming.filter(item => {
     const keys = [item.id, item.videoId].filter((id): id is string => Boolean(id));
@@ -92,12 +91,13 @@ function appendRandomTracks(queue: TrackItem[], incoming: TrackItem[]): TrackIte
     keys.forEach(key => knownIds.add(key));
     return true;
   });
-  return [...queue, ...shuffleTrackItems(unique)];
+  return [...queue, ...(randomize ? shuffleTrackItems(unique) : unique)];
 }
 
 function PlayerSheet({
   track,
   queueOverride,
+  restorePosition,
   queueOfflineOnly = false,
   bottomInsetOffset,
   onBeforePlay,
@@ -107,7 +107,8 @@ function PlayerSheet({
   onBufferingChange,
 }: {
   track: TrackItem;
-  queueOverride?: TrackItem[] | null;
+  queueOverride: TrackItem[];
+  restorePosition?: number;
   queueOfflineOnly?: boolean;
   bottomInsetOffset: number;
   onBeforePlay?: () => Promise<boolean>;
@@ -168,7 +169,7 @@ function PlayerSheet({
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [fallbackDuration, setFallbackDuration] = useState(0);
-  const [queue, setQueue] = useState<TrackItem[]>(queueOverride?.length ? queueOverride : [track]);
+  const [queue, setQueue] = useState<TrackItem[]>(queueOverride);
   const [trackBarWidth, setTrackBarWidth] = useState(width - 44);
   const [artStageHeight, setArtStageHeight] = useState(height * 0.45);
   const [scrubRatio, setScrubRatio] = useState<number | null>(null);
@@ -193,25 +194,23 @@ function PlayerSheet({
   const durationRef = useRef(0);
   const trackRef = useRef(track);
   const statusRef = useRef(status);
-  const queueRef = useRef<TrackItem[]>(queueOverride?.length ? queueOverride : [track]);
-  const curatedQueueRef = useRef(Boolean(queueOverride?.length));
-  const offlineQueueOnlyRef = useRef(queueOfflineOnly);
-  const curatedTailLoadedRef = useRef(false);
-  const queueLoadRef = useRef<Promise<TrackItem[]> | null>(null);
+  const queueRef = useRef<TrackItem[]>(queueOverride);
+  const queueSourceRef = useRef(queueOverride);
+  const queueLoadRef = useRef<Promise<void> | null>(null);
+  const skipRequestRef = useRef(0);
+  const activeVideoIdRef = useRef<string | undefined>(undefined);
+  const playingLocalRef = useRef(false);
+  const bypassLocalRef = useRef(false);
   const requestIdRef = useRef(0);
   const resumePosRef = useRef(0);
   const lastPosRef = useRef(0);
   const activeClientIdRef = useRef<string | undefined>(undefined);
   const recoveryAttemptsRef = useRef(0);
   const prevTrackIdRef = useRef(track.id);
-  const isInitialMountRef = useRef(true);
   const metaSyncedForTrackRef = useRef('');
   const modalOpenRef = useRef(false);
   modalOpenRef.current = optionsOpen || queueOpen || lyricsOpen || sleepModalOpen;
   const hydratedTrackRef = useRef('');
-  const visitedBackIdsRef = useRef<Set<string>>(new Set());
-  const goingBackRef = useRef(false);
-  const lastTrackedRef = useRef<TrackItem>(track);
   const pendingCacheRef = useRef<{
     song: TrackItem;
     url: string;
@@ -232,6 +231,7 @@ function PlayerSheet({
   statusRef.current = status;
 
   useEffect(() => {
+    if (hydratedTrackRef.current !== track.id || buffering) return;
     if (elapsed > 0) lastPosRef.current = elapsed;
     const pending = pendingCacheRef.current;
     if (pending && !pending.started && status.playing && !buffering) {
@@ -242,12 +242,11 @@ function PlayerSheet({
       }
     }
     latestPlaybackRef.current = { track, positionSec: elapsed, wasPlaying: status.playing };
-    if (hydratedTrackRef.current !== track.id) return;
     const now = Date.now();
     if (now - lastPersistedAtRef.current < 1600) return;
     lastPersistedAtRef.current = now;
     void savePlaybackState({ track, positionSec: elapsed, wasPlaying: status.playing, updatedAt: now });
-  }, [elapsed, status.playing, track]);
+  }, [elapsed, status.playing, track, buffering]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
@@ -278,18 +277,13 @@ function PlayerSheet({
   }, [buffering, status.isBuffering, onBufferingChange]);
 
   useEffect(() => {
-    queueRef.current = queue;
-  }, [queue]);
-
-  useEffect(() => {
-    curatedQueueRef.current = Boolean(queueOverride?.length);
-    offlineQueueOnlyRef.current = queueOfflineOnly;
-    curatedTailLoadedRef.current = false;
-    if (queueOverride?.length) {
-      queueRef.current = queueOverride;
-      setQueue(queueOverride);
+    if (queueOfflineOnly || buffering || !playing || hydratedTrackRef.current !== track.id) return;
+    const index = queue.findIndex(item => item.id === track.id);
+    const next = queue[index + 1];
+    if (index >= 0 && next?.videoId && !getBestPlayableLocalUri(next.id)) {
+      prefetchAudioStreams([next.videoId]);
     }
-  }, [queueOverride, queueOfflineOnly]);
+  }, [queue, queueOfflineOnly, track.id, playing, buffering]);
 
   useEffect(() => {
     Animated.timing(likeAnim, {
@@ -353,6 +347,8 @@ function PlayerSheet({
     }).catch(() => undefined);
   }, []);
 
+  const getPlaybackOptions = useEffectEvent(() => ({ liked, repeat }));
+
   useEffect(() => {
     const reqId = ++requestIdRef.current;
     pendingCacheRef.current = null;
@@ -366,254 +362,179 @@ function PlayerSheet({
     lastScrolledLyricRef.current = -1;
     setFallbackDuration(0);
     hydratedTrackRef.current = '';
-    if (prevTrackIdRef.current !== track.id) {
+    const sourceChanged = queueSourceRef.current !== queueOverride;
+    if (sourceChanged) {
+      queueSourceRef.current = queueOverride;
+      queueRef.current = queueOverride;
+      setQueue(queueOverride);
+    }
+    if (sourceChanged || prevTrackIdRef.current !== track.id) {
       prevTrackIdRef.current = track.id;
       recoveryAttemptsRef.current = 0;
+      bypassLocalRef.current = false;
       lastPosRef.current = 0;
+      resumePosRef.current = 0;
     }
     const controller = new AbortController();
     player.pause();
-
+    activeVideoIdRef.current = track.videoId;
+    activeClientIdRef.current = undefined;
+    playingLocalRef.current = false;
+    queueLoadRef.current = null;
     const currentQueue = queueRef.current;
-    const inQueueIdx = currentQueue.findIndex(
-      q => q.id === track.id || (track.videoId && q.videoId === track.videoId),
-    );
-    const needsQueueFetch =
-      !offlineQueueOnlyRef.current && (
-      (curatedQueueRef.current && !curatedTailLoadedRef.current) ||
-      currentQueue.length <= 1 ||
-      inQueueIdx < 0 ||
-      inQueueIdx >= currentQueue.length - 3
-      );
-
-    if (inQueueIdx >= 0 && currentQueue.length > 1) {
-      const upcomingIds: string[] = [];
-      for (const offset of [1, 2, -1]) {
-        const idx = (inQueueIdx + offset + currentQueue.length) % currentQueue.length;
-        const vid = currentQueue[idx]?.videoId;
-        if (vid) upcomingIds.push(vid);
-      }
-      prefetchAudioStreams(upcomingIds);
-    }
-
-    const cachedImmediate = track.videoId ? getCachedStream(track.videoId) : null;
-    setBuffering(!cachedImmediate);
+    const index = currentQueue.findIndex(item => item.id === track.id);
+    const needsQueueFetch = index >= currentQueue.length - 3;
+    const restoring = restorePosition !== undefined && reloadNonce === 0;
+    const resumePosition = restoring ? restorePosition : resumePosRef.current;
+    const shouldResumePlaying = !restoring;
+    resumePosRef.current = resumePosition;
+    lastPosRef.current = resumePosition;
+    latestPlaybackRef.current = { track, positionSec: resumePosition, wasPlaying: shouldResumePlaying };
+    setBuffering(true);
 
     async function loadAndPlay() {
       try {
-        const savedPlayback = await loadPlaybackState();
-        const savedTrack = savedPlayback?.track.id === track.id ? savedPlayback : null;
-        const resumePosition = savedTrack?.positionSec ?? 0;
-        const shouldResumePlaying = isInitialMountRef.current && savedTrack ? false : true;
-        isInitialMountRef.current = false;
-        resumePosRef.current = resumePosition;
-        lastPosRef.current = resumePosition;
-        latestPlaybackRef.current = { track, positionSec: resumePosition, wasPlaying: shouldResumePlaying };
-        const localOfflineUri = getBestPlayableLocalUri(track.id);
-        if (offlineQueueOnlyRef.current && !localOfflineUri) {
-          setBuffering(false);
-          showTopToast('Cached audio is unavailable on this device');
-          return;
+        const localOfflineUri = bypassLocalRef.current ? null : getBestPlayableLocalUri(track.id);
+        if (queueOfflineOnly && !localOfflineUri) {
+          throw new Error('Cached audio is unavailable on this device');
         }
-        let targetVideoId = track.videoId;
-        if (!targetVideoId && !localOfflineUri && !offlineQueueOnlyRef.current) {
-          const results = await searchYouTubeMusicSongs(`${track.title} ${track.artistName}`, controller.signal);
-          targetVideoId = results[0]?.videoId;
-        }
-        if ((!targetVideoId && !localOfflineUri) || controller.signal.aborted || reqId !== requestIdRef.current) {
-          if (reqId === requestIdRef.current) setBuffering(false);
-          return;
-        }
+        const videoIdRequest = track.videoId || queueOfflineOnly || (localOfflineUri && !needsQueueFetch)
+          ? Promise.resolve(track.videoId)
+          : searchYouTubeMusicSongs(track.title + ' ' + track.artistName, controller.signal)
+              .then(results => results[0]?.videoId)
+              .catch(() => undefined);
 
-        if (targetVideoId && !offlineQueueOnlyRef.current) fetchSyncedLyricsLrc(track.title, track.artistName, undefined, controller.signal)
-          .then(synced => {
-            if (controller.signal.aborted || !synced) return;
-            lyricLineYRef.current = {};
-            lastScrolledLyricRef.current = -1;
-            setLyrics(synced);
-            setLyricsLoading(false);
-          })
-          .catch(() => undefined);
+        const syncedLyrics = queueOfflineOnly
+          ? Promise.resolve(null)
+          : fetchSyncedLyricsLrc(track.title, track.artistName, undefined, controller.signal).catch(() => null);
+        void syncedLyrics.then(synced => {
+          if (controller.signal.aborted || !synced) return;
+          lyricLineYRef.current = {};
+          lastScrolledLyricRef.current = -1;
+          setLyrics(synced);
+          setLyricsLoading(false);
+        });
 
-        const queueRequest = !offlineQueueOnlyRef.current && targetVideoId
-          ? fetchUpNextQueue(targetVideoId, controller.signal).then(({ queue: fetched, lyricsBrowseId }) => {
-              const fetchedTracks = fetched.map(s => ({
-                id: s.id,
-                videoId: s.videoId,
-                title: s.name,
-                artistName: s.artistName,
-                artworkUrl: s.artworkUrl,
+        queueLoadRef.current = videoIdRequest.then(async videoId => {
+          if (!videoId || queueOfflineOnly || controller.signal.aborted) {
+            if (!controller.signal.aborted) setLyricsLoading(false);
+            return;
+          }
+          activeVideoIdRef.current = videoId;
+          if (!needsQueueFetch && ((await syncedLyrics)?.timed.length || controller.signal.aborted)) return;
+          const { queue: fetched, lyricsBrowseId } = await fetchUpNextQueue(videoId, controller.signal);
+          if (controller.signal.aborted || reqId !== requestIdRef.current) return;
+          if (needsQueueFetch) {
+            const incoming = fetched
+              .filter(song => song.videoId !== videoId)
+              .map(song => ({
+                id: song.id,
+                videoId: song.videoId,
+                title: song.name,
+                artistName: song.artistName,
+                artworkUrl: song.artworkUrl,
               }));
-              const mapped = fetchedTracks.some(item => item.videoId === targetVideoId)
-                ? fetchedTracks
-                : [track, ...fetchedTracks];
-              return { mapped, lyricsBrowseId };
-            })
-          : Promise.resolve({ mapped: [] as TrackItem[], lyricsBrowseId: null });
-        queueLoadRef.current = queueRequest.then(({ mapped }) => mapped);
-        queueRequest
-          .then(({ mapped, lyricsBrowseId }) => {
-            if (controller.signal.aborted) return;
-            if (needsQueueFetch && mapped.length > 0) {
-              const nextQueue = curatedQueueRef.current
-                ? appendRandomTracks(queueRef.current, mapped)
-                : mapped;
-              if (curatedQueueRef.current && nextQueue.length > queueRef.current.length) {
-                curatedTailLoadedRef.current = true;
-              }
+            const nextQueue = appendTracks(currentQueue, incoming, queueOverride.length > 1);
+            if (nextQueue.length !== currentQueue.length) {
               queueRef.current = nextQueue;
               setQueue(nextQueue);
-              const nextIds = nextQueue
-                .slice(-1)
-                .map(item => item.videoId)
-                .filter((id): id is string => Boolean(id));
-              prefetchAudioStreams(nextIds);
             }
-            if (lyricsBrowseId) {
-              fetchSongLyrics(lyricsBrowseId, controller.signal)
-                .then(l => {
-                  if (!controller.signal.aborted && l) {
-                    setLyrics(prev => {
-                      if (prev && prev.timed.length > 0 && l.timed.length === 0) return prev;
-                      lyricLineYRef.current = {};
-                      lastScrolledLyricRef.current = -1;
-                      return l;
-                    });
-                  }
-                })
-                .catch(() => undefined)
-                .finally(() => {
-                  if (!controller.signal.aborted) setLyricsLoading(false);
-                });
-            } else {
-              setLyricsLoading(false);
-            }
-          })
-          .catch(() => {
-            if (!controller.signal.aborted) setLyricsLoading(false);
-          });
-
-        if (localOfflineUri) {
-          player.replace({ uri: localOfflineUri });
-          hydratedTrackRef.current = track.id;
-          lastPersistedAtRef.current = Date.now();
-          if (resumePosRef.current > 1) {
-            player.seekTo(resumePosRef.current).catch(() => undefined);
-            resumePosRef.current = 0;
           }
-          const hdArtworkUrl = toHdArtworkUrl(track.artworkUrl);
-          player.setActiveForLockScreen(
-            true,
-            {
-              title: track.title,
-              artist: track.artistName,
-              artworkUrl: hdArtworkUrl,
-              isLiked: liked,
-            },
-            {
-              showNextTrack: true,
-              showPreviousTrack: false,
-              showLike: true,
-              showSeekForward: false,
-              showSeekBackward: false,
-            },
-          );
-          player.loop = repeat;
-          if (shouldResumePlaying) {
-            player.play();
-            recordSongPlay({
-              id: track.id,
-              videoId: targetVideoId,
-              title: track.title,
-              artistName: track.artistName,
-              artworkUrl: track.artworkUrl,
+          if (!lyricsBrowseId) {
+            setLyricsLoading(false);
+            return;
+          }
+          void fetchSongLyrics(lyricsBrowseId, controller.signal)
+            .then(result => {
+              if (controller.signal.aborted || !result) return;
+              lyricLineYRef.current = {};
+              lastScrolledLyricRef.current = -1;
+              setLyrics(prev => prev?.timed.length && !result.timed.length ? prev : result);
+            })
+            .catch(() => undefined)
+            .finally(() => {
+              if (!controller.signal.aborted) setLyricsLoading(false);
             });
-          } else {
-            player.pause();
-          }
-          setBuffering(false);
-          return;
-        }
+        }).catch(() => {
+          if (!controller.signal.aborted) setLyricsLoading(false);
+        });
 
-        if (!targetVideoId) {
-          setBuffering(false);
-          return;
-        }
-        const resolved = cachedImmediate ?? (await resolveAudioStream(targetVideoId, controller.signal));
-        if (!resolved || controller.signal.aborted || reqId !== requestIdRef.current) {
-          if (reqId === requestIdRef.current) setBuffering(false);
-          return;
-        }
-        pendingCacheRef.current = {
-          song: {
-            id: track.id,
-            videoId: targetVideoId,
-            title: track.title,
-            artistName: track.artistName,
-            artworkUrl: track.artworkUrl,
-          },
-          url: resolved.url,
-          userAgent: resolved.userAgent,
-          mimeType: resolved.mimeType,
-          durationSec: resolved.durationSec,
-          started: false,
+        const targetVideoId = localOfflineUri ? track.videoId : await videoIdRequest;
+        if (controller.signal.aborted || reqId !== requestIdRef.current) return;
+        if (!targetVideoId && !localOfflineUri) throw new Error('Song unavailable. Tap play to retry.');
+
+        const song = {
+          id: track.id,
+          videoId: targetVideoId,
+          title: track.title,
+          artistName: track.artistName,
+          artworkUrl: track.artworkUrl,
         };
-        if (shouldResumePlaying) {
-          recordSongPlay({
-            id: track.id,
-            videoId: targetVideoId,
-            title: track.title,
-            artistName: track.artistName,
-            artworkUrl: track.artworkUrl,
-          });
-        }
-        setFallbackDuration(resolved.durationSec);
-        activeClientIdRef.current = resolved.clientId;
-        if (resolved.directOk) {
-          player.replace({
-            uri: resolved.url,
-            headers: { 'User-Agent': resolved.userAgent },
-          });
-        } else {
-          const playableUri = getProxiedStreamUrl(
-            resolved.url,
-            resolved.userAgent,
-            resolved.contentLength,
-            resolved.mimeType,
-            track.id,
-          );
-          player.replace({ uri: playableUri });
+        let durationMs: number | undefined;
+        if (localOfflineUri) {
+          playingLocalRef.current = true;
+          player.replace({ uri: localOfflineUri });
+        } else if (targetVideoId) {
+          const resolved = await resolveAudioStream(targetVideoId, controller.signal);
+          if (controller.signal.aborted || reqId !== requestIdRef.current) return;
+          if (!resolved) throw new Error('Stream unavailable. Tap play to retry.');
+          pendingCacheRef.current = {
+            song,
+            url: resolved.url,
+            userAgent: resolved.userAgent,
+            mimeType: resolved.mimeType,
+            durationSec: resolved.durationSec,
+            started: false,
+          };
+          setFallbackDuration(resolved.durationSec);
+          durationMs = Math.round(resolved.durationSec * 1000);
+          activeClientIdRef.current = resolved.clientId;
+          const source = resolved.directOk
+            ? { uri: resolved.url, headers: { 'User-Agent': resolved.userAgent } }
+            : { uri: getProxiedStreamUrl(
+                resolved.url,
+                resolved.userAgent,
+                resolved.contentLength,
+                resolved.mimeType,
+                track.id,
+              ) };
+          player.replace(source);
         }
         hydratedTrackRef.current = track.id;
         lastPersistedAtRef.current = Date.now();
-        if (resumePosRef.current > 1) {
-          player.seekTo(resumePosRef.current).catch(() => undefined);
-          resumePosRef.current = 0;
+        if (resumePosition > 1) {
+          void player.seekTo(resumePosition).catch(() => undefined);
         }
-        const hdArtworkUrl = toHdArtworkUrl(track.artworkUrl);
-        const lockScreenMetadata = {
-          title: track.title,
-          artist: track.artistName,
-          artworkUrl: hdArtworkUrl,
-          isLiked: liked,
-          durationMs: Math.round(resolved.durationSec * 1000),
-        };
+        resumePosRef.current = 0;
+        const options = getPlaybackOptions();
         player.setActiveForLockScreen(
           true,
-          lockScreenMetadata,
+          {
+            title: track.title,
+            artist: track.artistName,
+            artworkUrl: toHdArtworkUrl(track.artworkUrl),
+            isLiked: options.liked,
+            ...(durationMs ? { durationMs } : {}),
+          },
           {
             showNextTrack: true,
-            showPreviousTrack: false,
+            showPreviousTrack: true,
             showLike: true,
             showSeekForward: false,
             showSeekBackward: false,
           },
         );
-        player.loop = repeat;
-        if (shouldResumePlaying) player.play();
-        else player.pause();
+        player.loop = options.repeat;
+        if (shouldResumePlaying) {
+          player.play();
+          if (!recoveryAttemptsRef.current) recordSongPlay(song);
+        }
       } catch (err) {
         if (!controller.signal.aborted && reqId === requestIdRef.current) {
+          if (!hydratedTrackRef.current) {
+            player.replace(null);
+            setLyricsLoading(false);
+          }
           const raw = err instanceof Error ? err.message : '';
           const msg = raw
             ? `Playback error: ${raw}`
@@ -627,15 +548,17 @@ function PlayerSheet({
 
     void loadAndPlay();
     return () => {
+      skipRequestRef.current += 1;
       controller.abort();
     };
-  }, [track, player, reloadNonce]);
+  }, [track, player, reloadNonce, queueOverride, queueOfflineOnly, restorePosition]);
 
   useEffect(() => {
     player.loop = repeat;
   }, [repeat, player]);
 
   useEffect(() => {
+    if (hydratedTrackRef.current !== track.id) return;
     const lockScreenDuration = status.duration > 0 ? status.duration : fallbackDuration;
     const syncKey = `${track.id}:${liked ? 1 : 0}:${Math.round(lockScreenDuration * 1000)}`;
     if (lockScreenDuration > 0 && metaSyncedForTrackRef.current !== syncKey) {
@@ -651,23 +574,36 @@ function PlayerSheet({
     }
   }, [status.duration, fallbackDuration, liked, track, player]);
 
+  const advanceOnFinish = useEffectEvent(() => {
+    if (!repeat && hydratedTrackRef.current === track.id) void skip(1);
+  });
+
   useEffect(() => {
-    if (status.didJustFinish && !repeat) {
-      skip(1);
-    }
-  }, [status.didJustFinish, repeat]);
+    if (status.didJustFinish) advanceOnFinish();
+  }, [status.didJustFinish]);
 
   useAppBackHandler(expanded, closeSheet);
   useAppBackHandler(expanded && lyricsInline, () => setLyricsInline(false));
 
-  useEffect(() => {
-    if (status.playbackState === 'error' && recoveryAttemptsRef.current < 2) {
-      recoveryAttemptsRef.current += 1;
-      if (track.videoId) reportPlaybackFailure(track.videoId, activeClientIdRef.current);
-      resumePosRef.current = lastPosRef.current;
-      setReloadNonce(n => n + 1);
+  const recoverPlayback = useEffectEvent(() => {
+    if (hydratedTrackRef.current !== track.id) return;
+    hydratedTrackRef.current = '';
+    if (queueOfflineOnly || recoveryAttemptsRef.current >= 2) {
+      showTopToast(queueOfflineOnly ? 'Cached audio could not be played' : 'Playback stopped. Tap play to retry.');
+      return;
     }
-  }, [status.playbackState, track.videoId]);
+    recoveryAttemptsRef.current += 1;
+    if (playingLocalRef.current) bypassLocalRef.current = true;
+    else if (activeVideoIdRef.current) reportPlaybackFailure(activeVideoIdRef.current, activeClientIdRef.current);
+    resumePosRef.current = lastPosRef.current;
+    setReloadNonce(n => n + 1);
+  });
+
+  useEffect(() => {
+    if (status.error || status.playbackState === 'error' || status.playbackState === 'failed') {
+      recoverPlayback();
+    }
+  }, [status.playbackState, status.error]);
 
   function togglePlay() {
     if (playing) {
@@ -678,14 +614,16 @@ function PlayerSheet({
       }
       return;
     }
+    const request = requestIdRef.current;
     const start = () => {
+      if (request !== requestIdRef.current) return;
       const reloadFromLastPosition = () => {
-        if (track.videoId) invalidateStream(track.videoId);
+        if (activeVideoIdRef.current) invalidateStream(activeVideoIdRef.current);
         resumePosRef.current = lastPosRef.current;
         setReloadNonce(n => n + 1);
       };
       try {
-        if (!status.isLoaded || status.duration <= 0 || status.playbackState === 'failed' || status.error) {
+        if (hydratedTrackRef.current !== track.id || !status.isLoaded || status.duration <= 0 || status.playbackState === 'failed' || status.error) {
           reloadFromLastPosition();
           return;
         }
@@ -773,82 +711,40 @@ function PlayerSheet({
     });
   }
 
-  useEffect(() => {
-    if (lastTrackedRef.current.id !== track.id) {
-      if (!goingBackRef.current) {
-        visitedBackIdsRef.current.clear();
+  async function skip(delta: 1 | -1) {
+    const request = ++skipRequestRef.current;
+    const active = trackRef.current;
+    const index = queueRef.current.findIndex(item => item.id === active.id);
+    if (index < 0) return;
+    if (delta < 0 && index === 0) {
+      if (hydratedTrackRef.current === active.id) {
+        void player.seekTo(0).catch(() => undefined);
       }
-      goingBackRef.current = false;
-      lastTrackedRef.current = track;
-    }
-  }, [track]);
-
-  async function skip(delta: number) {
-    const activeTrack = trackRef.current;
-    if (delta < 0) {
-      const history = userData.playedSongsHistory;
-      visitedBackIdsRef.current.add(activeTrack.id);
-      const prevSong = history.find(
-        item => item.id !== activeTrack.id && !visitedBackIdsRef.current.has(item.id),
-      );
-      if (prevSong) {
-        goingBackRef.current = true;
-        onChangeTrack({
-          id: prevSong.id,
-          videoId: prevSong.videoId,
-          title: prevSong.title,
-          artistName: prevSong.artistName,
-          artworkUrl: prevSong.artworkUrl,
-        });
-        return;
-      }
-      visitedBackIdsRef.current.clear();
-      player.seekTo(0).catch(() => undefined);
       return;
     }
-    let currentQueue = queueRef.current;
-    if (currentQueue.length < 2 && activeTrack.videoId && !offlineQueueOnlyRef.current) {
-      try {
-        const fetched = await (queueLoadRef.current ?? fetchUpNextQueue(activeTrack.videoId).then(({ queue: songs }) => songs.map(song => ({
-          id: song.id,
-          videoId: song.videoId,
-          title: song.name,
-          artistName: song.artistName,
-          artworkUrl: song.artworkUrl,
-        }))));
-        if (trackRef.current.id !== activeTrack.id) return;
-        if (fetched.length > 0) {
-          const activeExists = fetched.some(item => item.id === activeTrack.id || item.videoId === activeTrack.videoId);
-          currentQueue = activeExists ? fetched : [activeTrack, ...fetched];
-          queueRef.current = currentQueue;
-          setQueue(currentQueue);
-        }
-      } catch {
-        currentQueue = queueRef.current;
-      }
+    if (delta > 0 && index + 1 === queueRef.current.length && queueLoadRef.current) {
+      await queueLoadRef.current;
+      if (request !== skipRequestRef.current || trackRef.current !== active) return;
     }
-    const idx = currentQueue.findIndex(q => q.id === activeTrack.id || (activeTrack.videoId && q.videoId === activeTrack.videoId));
-    const current = idx >= 0 ? idx : -1;
-    if (currentQueue.length < 2 || current < 0) return;
-    const nextIdx = shuffle
-      ? Math.floor(Math.random() * (currentQueue.length - 1))
-      : curatedQueueRef.current && delta > 0
-        ? current + delta
-        : (current + delta + currentQueue.length) % currentQueue.length;
-    const targetIndex = shuffle && nextIdx >= current ? nextIdx + 1 : nextIdx;
-    const nextTrack = currentQueue[targetIndex];
-    if (nextTrack && nextTrack.id !== activeTrack.id) onChangeTrack(nextTrack);
+    const items = queueRef.current;
+    let target = index + delta;
+    if (delta > 0 && shuffle && items.length > 1) {
+      target = Math.floor(Math.random() * (items.length - 1));
+      if (target >= index) target += 1;
+    }
+    const next = items[target];
+    if (next) onChangeTrack(next);
+    else showTopToast(queueOfflineOnly ? 'End of cached songs' : 'No more songs in the queue');
   }
 
-  const skipRef = useRef(skip);
-  skipRef.current = skip;
+  const remoteSkip = useEffectEvent(skip);
 
   useEffect(() => {
     const subNext = player.addListener('remoteNext', () => {
-      skipRef.current(1);
+      void remoteSkip(1);
     });
     const subPrev = player.addListener('remotePrevious', () => {
-      skipRef.current(-1);
+      void remoteSkip(-1);
     });
     const subLike = player.addListener('remoteToggleLike', () => {
       toggleLike();

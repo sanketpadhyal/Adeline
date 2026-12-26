@@ -1,4 +1,5 @@
 import type { InnertubeSong } from '../dashboard/innertube';
+import { searchYouTubeMusicSummary } from './search';
 import { innerTubePost } from './client';
 
 type TextRun = { text?: string };
@@ -35,40 +36,6 @@ type NextResponse = {
           }[];
         };
       };
-    };
-  };
-};
-
-type SearchResponse = {
-  contents?: {
-    tabbedSearchResultsRenderer?: {
-      tabs?: {
-        tabRenderer?: {
-          content?: {
-            sectionListRenderer?: {
-              contents?: {
-                musicShelfRenderer?: {
-                  contents?: {
-                    musicResponsiveListItemRenderer?: {
-                      playlistItemData?: { videoId?: string };
-                      flexColumns?: {
-                        musicResponsiveListItemFlexColumnRenderer?: {
-                          text?: { runs?: TextRun[] };
-                        };
-                      }[];
-                      thumbnail?: {
-                        musicThumbnailRenderer?: {
-                          thumbnail?: { thumbnails?: Thumbnail[] };
-                        };
-                      };
-                    };
-                  }[];
-                };
-              }[];
-            };
-          };
-        };
-      }[];
     };
   };
 };
@@ -126,9 +93,9 @@ export async function fetchUpNextQueue(
       const artistName = runsText(r.shortBylineText?.runs);
       const thumbs = r.thumbnail?.thumbnails;
       const artworkUrl = sizeThumb(thumbs?.[thumbs.length - 1]?.url, 120);
-      if (title && artworkUrl) {
+      if (title) {
         queue.push({
-          id: `q-${r.videoId}`,
+          id: r.videoId,
           videoId: r.videoId,
           name: title,
           artistName: artistName || 'YouTube Music',
@@ -145,45 +112,12 @@ export async function searchYouTubeMusicSongs(
   query: string,
   signal?: AbortSignal,
 ): Promise<InnertubeSong[]> {
-  const data = await innerTubePost<SearchResponse>(
-    'search',
-    {
-      query,
-      params: 'EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D',
-    },
-    {
-      signal,
-      cacheKey: `song-search:${query.toLowerCase().trim()}`,
-    },
-  ).catch(() => null);
-
-  if (!data) return [];
-  const sections =
-    data.contents?.tabbedSearchResultsRenderer?.tabs?.[0]?.tabRenderer?.content
-      ?.sectionListRenderer?.contents ?? [];
-
-  const songs: InnertubeSong[] = [];
-  for (const sec of sections) {
-    const items = sec.musicShelfRenderer?.contents ?? [];
-    for (let i = 0; i < items.length; i += 1) {
-      const r = items[i].musicResponsiveListItemRenderer;
-      if (!r) continue;
-      const videoId = r.playlistItemData?.videoId;
-      const cols = r.flexColumns ?? [];
-      const name = runsText(cols[0]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs);
-      const artistName = runsText(cols[1]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs);
-      const thumbs = r.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails;
-      const artworkUrl = sizeThumb(thumbs?.[thumbs.length - 1]?.url, 120);
-      if (videoId && name && artworkUrl) {
-        songs.push({
-          id: `sr-${videoId}-${i}`,
-          videoId,
-          name,
-          artistName: artistName || 'YouTube Music',
-          artworkUrl,
-        });
-      }
-    }
-  }
-  return songs;
+  const { tracks } = await searchYouTubeMusicSummary(query, signal, 'song');
+  return tracks.map(track => ({
+    id: track.id,
+    videoId: track.videoId,
+    name: track.title,
+    artistName: track.artistName,
+    artworkUrl: track.artworkUrl,
+  }));
 }

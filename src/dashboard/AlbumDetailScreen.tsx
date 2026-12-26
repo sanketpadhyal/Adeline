@@ -135,7 +135,9 @@ function EqualizerBars({ playing }: { playing: boolean }) {
 }
 
 type AlbumTrack = {
-  id: number;
+  id: number | string;
+  videoId?: string;
+  artworkUrl?: string;
   number: number;
   name: string;
   artistName: string;
@@ -143,6 +145,16 @@ type AlbumTrack = {
   durationMs: number;
   externalUrl?: string;
 };
+
+function buildQueue(tracks: AlbumTrack[], album: FeedAlbum): TrackItem[] {
+  return tracks.map(item => ({
+    id: String(item.id),
+    videoId: item.videoId,
+    title: item.name,
+    artistName: item.artistName,
+    artworkUrl: item.artworkUrl || album.artworkUrl,
+  }));
+}
 
 type SearchResult = {
   collectionId?: number;
@@ -175,7 +187,7 @@ async function loadAlbumTracks(album: FeedAlbum, signal: AbortSignal): Promise<A
     const ytTracks = await fetchYouTubeBrowseTracks(album.id, album.artistName, album.artworkUrl, signal);
     if (ytTracks.length > 0) {
       return ytTracks.map(t => ({
-        id: Number(String(t.number) + '0000') + t.number,
+        id: t.videoId,
         number: t.number,
         name: t.name,
         artistName: t.artistName,
@@ -184,7 +196,7 @@ async function loadAlbumTracks(album: FeedAlbum, signal: AbortSignal): Promise<A
         externalUrl: `https://music.youtube.com/watch?v=${t.videoId}`,
         videoId: t.videoId,
         artworkUrl: t.artworkUrl,
-      } as AlbumTrack));
+      }));
     }
   }
   const country = await detectUserCountry(signal);
@@ -241,7 +253,7 @@ export default function AlbumDetailScreen({
   activeTrackId?: string;
   isPlaying?: boolean;
   isLoading?: boolean;
-  onPlayTrack?: (track: TrackItem) => void;
+  onPlayTrack?: (track: TrackItem, queue: TrackItem[]) => void;
   autoplayFirstTrack?: boolean;
   onAutoplayHandled?: () => void;
 }) {
@@ -251,6 +263,7 @@ export default function AlbumDetailScreen({
   const [loading, setLoading] = useState(false);
   const [saved, setSaved] = useState(false);
   const [startingTrack, setStartingTrack] = useState(false);
+  const loadedAlbumRef = useRef<string | null>(null);
   const didAutoplayRef = useRef<string | null>(null);
   const slideAnim = useRef(new Animated.Value(0)).current;
   const dragY = useRef(new Animated.Value(0)).current;
@@ -368,13 +381,16 @@ export default function AlbumDetailScreen({
   useEffect(() => {
     if (!album) return;
     const controller = new AbortController();
+    loadedAlbumRef.current = null;
     didAutoplayRef.current = null;
     setSaved(false);
     setTracks([]);
     setLoading(true);
     loadAlbumTracks(album, controller.signal)
       .then(result => {
-        if (!controller.signal.aborted) setTracks(result);
+        if (controller.signal.aborted) return;
+        loadedAlbumRef.current = album.id;
+        setTracks(result);
       })
       .catch(() => undefined)
       .finally(() => {
@@ -384,36 +400,21 @@ export default function AlbumDetailScreen({
   }, [album]);
 
   useEffect(() => {
-    if (!album || !autoplayFirstTrack || loading || didAutoplayRef.current === album.id) return;
+    if (!album || !autoplayFirstTrack || loading || !tracks.length) return;
+    if (loadedAlbumRef.current !== album.id || didAutoplayRef.current === album.id) return;
     didAutoplayRef.current = album.id;
-    const firstTrack = tracks[0];
-    const url = firstTrack?.externalUrl ?? album.externalUrl;
-    if (url) void Linking.openURL(url).catch(() => undefined);
+    const queue = buildQueue(tracks, album);
+    onPlayTrack?.(queue[0], queue);
     onAutoplayHandled?.();
-  }, [album, autoplayFirstTrack, loading, onAutoplayHandled, tracks]);
+  }, [album, autoplayFirstTrack, loading, onAutoplayHandled, onPlayTrack, tracks]);
 
-  const buildQueue = (sourceTracks: AlbumTrack[], startTrack: AlbumTrack, currentAlbum: FeedAlbum): TrackItem[] => {
-    const mapped = sourceTracks.map(item => ({
-      id: String(item.id),
-      title: item.name,
-      artistName: item.artistName,
-      artworkUrl: currentAlbum.artworkUrl,
-    }));
-    const startIdx = sourceTracks.findIndex(item => item.id === startTrack.id);
-    if (startIdx <= 0) return mapped;
-    return [...mapped.slice(startIdx), ...mapped.slice(0, startIdx)];
-  };
-
-  const playTrack = (track?: AlbumTrack, sourceList?: AlbumTrack[]) => {
+  const playTrack = (track?: AlbumTrack, sourceList = tracks) => {
     const currentAlbum = album ?? displayedAlbum;
     if (!currentAlbum) return;
     if (track && onPlayTrack) {
-      onPlayTrack({
-        id: String(track.id),
-        title: track.name,
-        artistName: track.artistName,
-        artworkUrl: currentAlbum.artworkUrl,
-      });
+      const queue = buildQueue(sourceList, currentAlbum);
+      const selected = queue.find(item => item.id === String(track.id));
+      if (selected) onPlayTrack(selected, queue);
       return;
     }
     const url = track?.externalUrl ?? currentAlbum.externalUrl;
