@@ -516,11 +516,11 @@ export default function DashboardScreen({
           ]}
         >
           <Ionicons
-            name={userData.syncStatus === 'syncing' ? 'cloud-upload-outline' : 'cloud-outline'}
+            name={!signedIn ? 'cloud-offline-outline' : userData.syncStatus === 'syncing' ? 'cloud-upload-outline' : 'cloud-outline'}
             size={compact ? 17 : 19}
-            color={userData.syncPending ? '#F59E0B' : '#B8F22E'}
+            color={!signedIn ? 'rgba(242, 242, 242, 0.72)' : userData.syncPending ? '#F59E0B' : '#B8F22E'}
           />
-          {userData.syncPending && <View style={styles.cloudPendingDot} />}
+          {signedIn && userData.syncPending && <View style={styles.cloudPendingDot} />}
         </Pressable>
         <Pressable
           accessibilityRole="button"

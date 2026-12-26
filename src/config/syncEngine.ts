@@ -5,7 +5,7 @@ import { showTopToast } from '../ui/TopToast';
 import { showSystemNotification } from '../../modules/stream-proxy';
 import { classifyCloudError, fetchRemoteUserDoc, pushRemoteUserDoc } from './cloud';
 import { buildRemotePayload, mergeWithRemote } from './merge';
-import { createEmptyState, loadLastOwnerKey, loadLocalState, saveLocalState } from './storage';
+import { createEmptyState, loadLocalState, saveLocalState } from './storage';
 import {
   AUTO_SYNC_INTERVAL_MS,
   FOR_YOU_UNLOCK_PLAYS,
@@ -145,7 +145,7 @@ function ensureTimers() {
 
 export async function initializeUserStore(uid: string | null): Promise<void> {
   ensureTimers();
-  const targetOwner = uid ?? (await loadLastOwnerKey());
+  const targetOwner = uid ?? 'guest';
   const changedOwner = currentUid !== uid || state.ownerKey !== targetOwner;
   currentUid = uid;
 
