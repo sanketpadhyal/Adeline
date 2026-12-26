@@ -203,9 +203,10 @@ export default function AuthScreen({
           {closePanel => (
             <View style={styles.devSheet}>
               <Text accessibilityRole="header" style={styles.devTitle}>Meet Developer</Text>
-              <View style={styles.devAvatarWrap}>
-                <Image source={require('../../assets/developer-avatar.png')} style={styles.devAvatar} />
-              </View>
+              <Image
+                source={require('../../assets/laptop.0dba6bf6bc5143233822.webp')}
+                style={styles.devAvatar}
+              />
               <Text style={styles.devName}>Sanket Padhyal</Text>
               <Text style={styles.devSubtitle}>Creator of the adeline</Text>
               <Pressable
@@ -418,21 +419,11 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     textAlign: 'center',
   },
-  devAvatarWrap: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    marginBottom: 14,
-  },
   devAvatar: {
-    width: 108,
-    height: 118,
+    width: 140,
+    height: 158,
     resizeMode: 'contain',
-    marginTop: 8,
+    marginBottom: 12,
   },
   devName: {
     color: '#FFFFFF',
