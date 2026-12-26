@@ -20,7 +20,7 @@ import SoundtrackCard from './SoundtrackCard';
 import TrendingSongs from './TrendingSongs';
 import AlertPanel from '../panel/AlertPanel';
 import type { PanelName } from '../panel/config';
-import { MoreOptionsModal } from '../player/PlayerModals';
+import { CacheRemovalModal, MoreOptionsModal } from '../player/PlayerModals';
 import PlayerSheet, { type TrackItem } from '../player/PlayerSheet';
 import AlbumDetailScreen from './AlbumDetailScreen';
 import SearchScreen from './SearchScreen';
@@ -31,6 +31,8 @@ import { needsBackgroundPlayPermission } from '../setup-pages/backgroundPlay';
 import {
   deleteSingleCachedSong,
   deleteSongDownload,
+  clearAudioCache,
+  formatBytes,
   recordAlbumPlay,
   startSongDownload,
   toggleLikedSong,
@@ -42,6 +44,7 @@ import { CachedTab, DownloadsTab, LikedTab, RecentTab } from './LibraryTabs';
 import { subscribeToYouTubeRateLimit } from '../youtube/notifications';
 
 type CatalogMoodId = Exclude<MoodId, 'newbie'>;
+type CacheConfirmation = { kind: 'song'; song: TrackItem } | { kind: 'all'; song: TrackItem; cachedCount: number; cachedBytes: number };
 type MoodSectionId = 'songs' | 'albums' | 'artists' | 'moreSongs' | 'moreAlbums' | 'singles' | 'deepCuts' | 'artistMix' | 'albumMix';
 const MOOD_SECTION_ORDER: MoodSectionId[] = ['songs', 'albums', 'artists', 'moreSongs', 'moreAlbums', 'singles', 'deepCuts', 'artistMix', 'albumMix'];
 
@@ -189,6 +192,8 @@ export default function DashboardScreen({
   const [optionsSong, setOptionsSong] = useState<TrackItem | null>(null);
   const [optionsSongIsCached, setOptionsSongIsCached] = useState(false);
   const [optionsSongFromLiked, setOptionsSongFromLiked] = useState(false);
+  const [pendingCacheConfirmation, setPendingCacheConfirmation] = useState<CacheConfirmation | null>(null);
+  const pendingCacheConfirmationRef = useRef<CacheConfirmation | null>(null);
   const handleSelectOptions = useCallback((song: FeedSong) => {
     setOptionsSongIsCached(false);
     setOptionsSongFromLiked(false);
@@ -257,7 +262,8 @@ export default function DashboardScreen({
   }, [activeTab, tabChipsAnim]);
   const [autoplayAlbumId, setAutoplayAlbumId] = useState<string | null>(null);
   const [activeTrack, setActiveTrack] = useState<TrackItem | null>(null);
-  const [likedPlaybackQueue, setLikedPlaybackQueue] = useState<TrackItem[] | null>(null);
+  const [playbackQueueOverride, setPlaybackQueueOverride] = useState<TrackItem[] | null>(null);
+  const [playbackQueueOfflineOnly, setPlaybackQueueOfflineOnly] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -369,7 +375,8 @@ export default function DashboardScreen({
     (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => {
       void ensurePlaybackPermissions().then(allowed => {
         if (!allowed) return;
-        setLikedPlaybackQueue(null);
+        setPlaybackQueueOverride(null);
+        setPlaybackQueueOfflineOnly(false);
         setPlayingAlbum(null);
         setActiveTrack({
           id: song.id,
@@ -397,7 +404,8 @@ export default function DashboardScreen({
     const orderedQueue = [...likedTracks.slice(startIndex), ...likedTracks.slice(0, startIndex)];
     void ensurePlaybackPermissions().then(allowed => {
       if (!allowed) return;
-      setLikedPlaybackQueue(orderedQueue);
+      setPlaybackQueueOverride(orderedQueue);
+      setPlaybackQueueOfflineOnly(false);
       setPlayingAlbum(null);
       setActiveTrack(orderedQueue[0]);
     });
@@ -408,6 +416,31 @@ export default function DashboardScreen({
   const handlePlayAllLiked = useCallback(() => {
     startLikedQueue();
   }, [startLikedQueue]);
+  const startCachedQueue = useCallback((songId?: string) => {
+    const cachedTracks = userData.cachedSongs.map(song => ({
+      id: song.id,
+      videoId: song.videoId,
+      title: song.title,
+      artistName: song.artistName,
+      artworkUrl: song.artworkUrl,
+    }));
+    if (cachedTracks.length === 0) return;
+    const startIndex = songId ? Math.max(0, cachedTracks.findIndex(song => song.id === songId)) : 0;
+    const orderedQueue = [...cachedTracks.slice(startIndex), ...cachedTracks.slice(0, startIndex)];
+    void ensurePlaybackPermissions().then(allowed => {
+      if (!allowed) return;
+      setPlaybackQueueOverride(orderedQueue);
+      setPlaybackQueueOfflineOnly(true);
+      setPlayingAlbum(null);
+      setActiveTrack(orderedQueue[0]);
+    });
+  }, [ensurePlaybackPermissions, userData.cachedSongs]);
+  const handleSelectCachedSong = useCallback((song: { id: string }) => {
+    startCachedQueue(song.id);
+  }, [startCachedQueue]);
+  const handlePlayAllCached = useCallback(() => {
+    startCachedQueue();
+  }, [startCachedQueue]);
 
   const handleMoodSelect = useCallback((mood: MoodId | null) => {
     if (mood === selectedMood) return;
@@ -1016,8 +1049,25 @@ export default function DashboardScreen({
                     active={activeTab === 'explore'}
                     topPadding={12}
                     scrollY={tabScrollY}
-                    onSelectSong={handleSelectSong}
+                    onSelectSong={handleSelectCachedSong}
                     onSelectOptions={handleSelectCachedOptions}
+                    onPlayAll={handlePlayAllCached}
+                    onClearAll={() => {
+                      const firstSong = userData.cachedSongs[0];
+                      if (!firstSong) return;
+                      setPendingCacheConfirmation({
+                        kind: 'all',
+                        song: {
+                          id: firstSong.id,
+                          videoId: firstSong.videoId,
+                          title: firstSong.title,
+                          artistName: firstSong.artistName,
+                          artworkUrl: firstSong.artworkUrl,
+                        },
+                        cachedCount: userData.cachedSongs.length,
+                        cachedBytes: userData.cachedSongs.reduce((sum, song) => sum + (song.sizeBytes || 0), 0),
+                      });
+                    }}
                   />
                 </View>
               )}
@@ -1153,6 +1203,10 @@ export default function DashboardScreen({
             setOptionsSong(null);
             setOptionsSongIsCached(false);
             setOptionsSongFromLiked(false);
+            if (pendingCacheConfirmationRef.current) {
+              setPendingCacheConfirmation(pendingCacheConfirmationRef.current);
+              pendingCacheConfirmationRef.current = null;
+            }
           }}
           track={optionsSong}
           liked={userData.likedSongs.some(item => item.id === optionsSong.id && item.liked)}
@@ -1171,7 +1225,9 @@ export default function DashboardScreen({
               void startSongDownload(optionsSong);
             }
           }}
-          onRemoveFromDevice={optionsSongIsCached ? () => deleteSingleCachedSong(optionsSong.id) : undefined}
+          onRemoveFromDevice={optionsSongIsCached ? () => {
+            pendingCacheConfirmationRef.current = { kind: 'song', song: optionsSong };
+          } : undefined}
           onShare={() => {
             Share.share({
               message: `${optionsSong.title} - ${optionsSong.artistName}`,
@@ -1188,6 +1244,21 @@ export default function DashboardScreen({
             void ensurePlaybackPermissions().then(allowed => {
               if (allowed) setActiveTrack(target);
             });
+          }}
+        />
+      )}
+
+      {pendingCacheConfirmation && (
+        <CacheRemovalModal
+          visible
+          song={pendingCacheConfirmation.song}
+          clearAll={pendingCacheConfirmation.kind === 'all'}
+          cachedCount={pendingCacheConfirmation.kind === 'all' ? pendingCacheConfirmation.cachedCount : 0}
+          cachedSize={formatBytes(pendingCacheConfirmation.kind === 'all' ? pendingCacheConfirmation.cachedBytes : 0)}
+          onClose={() => setPendingCacheConfirmation(null)}
+          onConfirm={() => {
+            if (pendingCacheConfirmation.kind === 'all') clearAudioCache();
+            else deleteSingleCachedSong(pendingCacheConfirmation.song.id);
           }}
         />
       )}
@@ -1254,7 +1325,8 @@ export default function DashboardScreen({
         >
           <PlayerSheet
             track={activeTrack}
-            queueOverride={likedPlaybackQueue}
+            queueOverride={playbackQueueOverride}
+            queueOfflineOnly={playbackQueueOfflineOnly}
             bottomInsetOffset={(compact ? 54 : 58) + Math.max(insets.bottom, 10)}
             onBeforePlay={ensurePlaybackPermissions}
             onChangeTrack={next => {

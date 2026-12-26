@@ -98,6 +98,7 @@ function appendRandomTracks(queue: TrackItem[], incoming: TrackItem[]): TrackIte
 function PlayerSheet({
   track,
   queueOverride,
+  queueOfflineOnly = false,
   bottomInsetOffset,
   onBeforePlay,
   onChangeTrack,
@@ -107,6 +108,7 @@ function PlayerSheet({
 }: {
   track: TrackItem;
   queueOverride?: TrackItem[] | null;
+  queueOfflineOnly?: boolean;
   bottomInsetOffset: number;
   onBeforePlay?: () => Promise<boolean>;
   onChangeTrack: (next: TrackItem) => void;
@@ -193,6 +195,7 @@ function PlayerSheet({
   const statusRef = useRef(status);
   const queueRef = useRef<TrackItem[]>(queueOverride?.length ? queueOverride : [track]);
   const curatedQueueRef = useRef(Boolean(queueOverride?.length));
+  const offlineQueueOnlyRef = useRef(queueOfflineOnly);
   const curatedTailLoadedRef = useRef(false);
   const queueLoadRef = useRef<Promise<TrackItem[]> | null>(null);
   const requestIdRef = useRef(0);
@@ -280,12 +283,13 @@ function PlayerSheet({
 
   useEffect(() => {
     curatedQueueRef.current = Boolean(queueOverride?.length);
+    offlineQueueOnlyRef.current = queueOfflineOnly;
     curatedTailLoadedRef.current = false;
     if (queueOverride?.length) {
       queueRef.current = queueOverride;
       setQueue(queueOverride);
     }
-  }, [queueOverride]);
+  }, [queueOverride, queueOfflineOnly]);
 
   useEffect(() => {
     Animated.timing(likeAnim, {
@@ -375,10 +379,12 @@ function PlayerSheet({
       q => q.id === track.id || (track.videoId && q.videoId === track.videoId),
     );
     const needsQueueFetch =
+      !offlineQueueOnlyRef.current && (
       (curatedQueueRef.current && !curatedTailLoadedRef.current) ||
       currentQueue.length <= 1 ||
       inQueueIdx < 0 ||
-      inQueueIdx >= currentQueue.length - 3;
+      inQueueIdx >= currentQueue.length - 3
+      );
 
     if (inQueueIdx >= 0 && currentQueue.length > 1) {
       const upcomingIds: string[] = [];
@@ -403,17 +409,23 @@ function PlayerSheet({
         resumePosRef.current = resumePosition;
         lastPosRef.current = resumePosition;
         latestPlaybackRef.current = { track, positionSec: resumePosition, wasPlaying: shouldResumePlaying };
+        const localOfflineUri = getBestPlayableLocalUri(track.id);
+        if (offlineQueueOnlyRef.current && !localOfflineUri) {
+          setBuffering(false);
+          showTopToast('Cached audio is unavailable on this device');
+          return;
+        }
         let targetVideoId = track.videoId;
-        if (!targetVideoId) {
+        if (!targetVideoId && !localOfflineUri && !offlineQueueOnlyRef.current) {
           const results = await searchYouTubeMusicSongs(`${track.title} ${track.artistName}`, controller.signal);
           targetVideoId = results[0]?.videoId;
         }
-        if (!targetVideoId || controller.signal.aborted || reqId !== requestIdRef.current) {
+        if ((!targetVideoId && !localOfflineUri) || controller.signal.aborted || reqId !== requestIdRef.current) {
           if (reqId === requestIdRef.current) setBuffering(false);
           return;
         }
 
-        fetchSyncedLyricsLrc(track.title, track.artistName, undefined, controller.signal)
+        if (targetVideoId && !offlineQueueOnlyRef.current) fetchSyncedLyricsLrc(track.title, track.artistName, undefined, controller.signal)
           .then(synced => {
             if (controller.signal.aborted || !synced) return;
             lyricLineYRef.current = {};
@@ -423,19 +435,21 @@ function PlayerSheet({
           })
           .catch(() => undefined);
 
-        const queueRequest = fetchUpNextQueue(targetVideoId, controller.signal).then(({ queue: fetched, lyricsBrowseId }) => {
-          const fetchedTracks = fetched.map(s => ({
-            id: s.id,
-            videoId: s.videoId,
-            title: s.name,
-            artistName: s.artistName,
-            artworkUrl: s.artworkUrl,
-          }));
-          const mapped = fetchedTracks.some(item => item.videoId === targetVideoId)
-            ? fetchedTracks
-            : [track, ...fetchedTracks];
-          return { mapped, lyricsBrowseId };
-        });
+        const queueRequest = !offlineQueueOnlyRef.current && targetVideoId
+          ? fetchUpNextQueue(targetVideoId, controller.signal).then(({ queue: fetched, lyricsBrowseId }) => {
+              const fetchedTracks = fetched.map(s => ({
+                id: s.id,
+                videoId: s.videoId,
+                title: s.name,
+                artistName: s.artistName,
+                artworkUrl: s.artworkUrl,
+              }));
+              const mapped = fetchedTracks.some(item => item.videoId === targetVideoId)
+                ? fetchedTracks
+                : [track, ...fetchedTracks];
+              return { mapped, lyricsBrowseId };
+            })
+          : Promise.resolve({ mapped: [] as TrackItem[], lyricsBrowseId: null });
         queueLoadRef.current = queueRequest.then(({ mapped }) => mapped);
         queueRequest
           .then(({ mapped, lyricsBrowseId }) => {
@@ -479,7 +493,6 @@ function PlayerSheet({
             if (!controller.signal.aborted) setLyricsLoading(false);
           });
 
-        const localOfflineUri = getBestPlayableLocalUri(track.id);
         if (localOfflineUri) {
           player.replace({ uri: localOfflineUri });
           hydratedTrackRef.current = track.id;
@@ -522,6 +535,10 @@ function PlayerSheet({
           return;
         }
 
+        if (!targetVideoId) {
+          setBuffering(false);
+          return;
+        }
         const resolved = cachedImmediate ?? (await resolveAudioStream(targetVideoId, controller.signal));
         if (!resolved || controller.signal.aborted || reqId !== requestIdRef.current) {
           if (reqId === requestIdRef.current) setBuffering(false);
@@ -790,7 +807,7 @@ function PlayerSheet({
       return;
     }
     let currentQueue = queueRef.current;
-    if (currentQueue.length < 2 && activeTrack.videoId) {
+    if (currentQueue.length < 2 && activeTrack.videoId && !offlineQueueOnlyRef.current) {
       try {
         const fetched = await (queueLoadRef.current ?? fetchUpNextQueue(activeTrack.videoId).then(({ queue: songs }) => songs.map(song => ({
           id: song.id,

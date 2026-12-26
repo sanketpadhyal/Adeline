@@ -4,7 +4,6 @@ import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   cancelSongDownload,
-  clearAudioCache,
   deleteSongDownload,
   formatBytes,
   MAX_CACHED_SONGS,
@@ -299,12 +298,16 @@ export const CachedTab = memo(function CachedTab({
   scrollY,
   onSelectSong,
   onSelectOptions,
+  onPlayAll,
+  onClearAll,
 }: {
   active: boolean;
   topPadding: number;
   scrollY?: Animated.Value;
   onSelectSong: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
   onSelectOptions?: (song: { id: string; videoId?: string; title: string; artistName: string; artworkUrl: string }) => void;
+  onPlayAll: () => void;
+  onClearAll: () => void;
 }) {
   const data = useUserData();
   const totalBytes = useMemo(
@@ -330,11 +333,34 @@ export const CachedTab = memo(function CachedTab({
           </Text>
         </View>
         {data.cachedSongs.length > 0 && (
-          <Pressable onPress={clearAudioCache} style={styles.clearPill}>
-            <Text style={styles.clearPillText}>Clear all</Text>
-          </Pressable>
+          <View style={styles.cachedActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Play all cached songs offline"
+              onPress={onPlayAll}
+              android_ripple={{ color: 'rgba(0,0,0,0.12)' }}
+              style={styles.cachedPlayAllPill}
+            >
+              <Ionicons name="play" size={15} color="#111111" />
+              <Text style={styles.cachedPlayAllLabel}>Play all</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear cached songs"
+              onPress={onClearAll}
+              style={styles.clearPill}
+            >
+              <Ionicons name="trash-outline" size={15} color="#FFFFFF" />
+            </Pressable>
+          </View>
         )}
       </View>
+      {data.cachedSongs.length > 0 && (
+        <View style={styles.offlineNote}>
+          <Ionicons name="cloud-done-outline" size={16} color="#B8F22E" />
+          <Text style={styles.offlineNoteText}>Cached songs are ready to play offline</Text>
+        </View>
+      )}
       {data.cachedSongs.length > 0 && (
         <View style={styles.cacheCapacity}>
           <View style={styles.cacheCapacityLabels}>
@@ -520,13 +546,12 @@ const styles = StyleSheet.create({
   cacheCapacity: { marginTop: 12, marginBottom: 8, gap: 5 },
   cacheCapacityLabels: { flexDirection: 'row', justifyContent: 'space-between' },
   cacheCapacityProgress: { width: '100%', height: 8 },
-  clearPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-  },
-  clearPillText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  cachedActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cachedPlayAllPill: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, borderRadius: 18, backgroundColor: '#FFFFFF', overflow: 'hidden' },
+  cachedPlayAllLabel: { color: '#111111', fontSize: 12, fontWeight: '700' },
+  clearPill: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)' },
+  offlineNote: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 8, marginBottom: 7 },
+  offlineNoteText: { color: 'rgba(255,255,255,0.68)', fontSize: 12.5 },
   section: { marginBottom: 22 },
   likedSongsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   playAllPill: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 20, backgroundColor: '#FFFFFF', overflow: 'hidden' },

@@ -253,6 +253,67 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
   );
 });
 
+export const CacheRemovalModal = memo(function CacheRemovalModal({
+  visible,
+  onClose,
+  onConfirm,
+  song,
+  clearAll,
+  cachedCount,
+  cachedSize,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  song: { id: string; title: string; artistName: string; artworkUrl: string };
+  clearAll: boolean;
+  cachedCount: number;
+  cachedSize: string;
+}) {
+  return (
+    <UniversalPanel visible={visible} onClose={onClose}>
+      {closePanel => (
+        <View style={styles.cacheConfirmContent}>
+          <View style={styles.cacheConfirmHeader}>
+            <Image source={{ uri: song.artworkUrl }} contentFit="cover" style={styles.cacheConfirmArt} />
+            <View style={styles.cacheConfirmMeta}>
+              <Text style={styles.cacheConfirmTitle}>{clearAll ? 'Clear all cached songs?' : 'Remove from device?'}</Text>
+              <Text numberOfLines={1} style={styles.cacheConfirmTrack}>{song.title}</Text>
+              <Text numberOfLines={1} style={styles.cacheConfirmArtist}>{song.artistName}</Text>
+            </View>
+          </View>
+
+          <View style={styles.cacheConfirmInfo}>
+            <MaterialIcons name={clearAll ? 'storage' : 'offline-pin'} size={20} color="#B8F22E" />
+            <Text style={styles.cacheConfirmMessage}>
+              {clearAll
+                ? `${cachedCount} songs · ${cachedSize} will be removed from this device.`
+                : 'This removes the cached audio from this device. You can cache it again by playing the song.'}
+            </Text>
+          </View>
+
+          <View style={styles.cacheConfirmActions}>
+            <Pressable onPress={closePanel} style={styles.cacheConfirmCancel}>
+              <Text style={styles.cacheConfirmCancelLabel}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                onConfirm();
+                closePanel();
+              }}
+              style={styles.cacheConfirmRemove}
+            >
+              <MaterialIcons name="delete-outline" size={18} color="#FFFFFF" />
+              <Text style={styles.cacheConfirmRemoveLabel}>{clearAll ? 'Clear cache' : 'Remove'}</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+    </UniversalPanel>
+  );
+});
+
 export const QueueModal = memo(function QueueModal({
   visible,
   onClose,
@@ -609,6 +670,20 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   removeDeviceLabel: { color: '#F87171' },
+  cacheConfirmContent: { gap: 18, paddingBottom: 8 },
+  cacheConfirmHeader: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  cacheConfirmArt: { width: 64, height: 64, borderRadius: 12, backgroundColor: '#27272A' },
+  cacheConfirmMeta: { flex: 1, minWidth: 0, gap: 3 },
+  cacheConfirmTitle: { color: '#FFFFFF', fontSize: 19, fontWeight: '800' },
+  cacheConfirmTrack: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+  cacheConfirmArtist: { color: '#A1A1AA', fontSize: 12.5 },
+  cacheConfirmInfo: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 14, borderRadius: 14, backgroundColor: 'rgba(184,242,46,0.08)' },
+  cacheConfirmMessage: { flex: 1, color: '#D4D4D8', fontSize: 13, lineHeight: 19 },
+  cacheConfirmActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 10 },
+  cacheConfirmCancel: { height: 44, justifyContent: 'center', paddingHorizontal: 16 },
+  cacheConfirmCancelLabel: { color: '#D4D4D8', fontSize: 14, fontWeight: '700' },
+  cacheConfirmRemove: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 16, borderRadius: 22, backgroundColor: '#C83345' },
+  cacheConfirmRemoveLabel: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   sleepChipsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
