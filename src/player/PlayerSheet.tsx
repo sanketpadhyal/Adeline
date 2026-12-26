@@ -75,8 +75,29 @@ function toHdArtworkUrl(url: string): string {
     .replace('240x240bb', '600x600bb');
 }
 
+function shuffleTrackItems(items: TrackItem[]): TrackItem[] {
+  const shuffled = [...items];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const target = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[target]] = [shuffled[target], shuffled[index]];
+  }
+  return shuffled;
+}
+
+function appendRandomTracks(queue: TrackItem[], incoming: TrackItem[]): TrackItem[] {
+  const knownIds = new Set(queue.flatMap(item => [item.id, item.videoId].filter((id): id is string => Boolean(id))));
+  const unique = incoming.filter(item => {
+    const keys = [item.id, item.videoId].filter((id): id is string => Boolean(id));
+    if (keys.some(key => knownIds.has(key))) return false;
+    keys.forEach(key => knownIds.add(key));
+    return true;
+  });
+  return [...queue, ...shuffleTrackItems(unique)];
+}
+
 function PlayerSheet({
   track,
+  queueOverride,
   bottomInsetOffset,
   onBeforePlay,
   onChangeTrack,
@@ -85,6 +106,7 @@ function PlayerSheet({
   onBufferingChange,
 }: {
   track: TrackItem;
+  queueOverride?: TrackItem[] | null;
   bottomInsetOffset: number;
   onBeforePlay?: () => Promise<boolean>;
   onChangeTrack: (next: TrackItem) => void;
@@ -144,7 +166,7 @@ function PlayerSheet({
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [fallbackDuration, setFallbackDuration] = useState(0);
-  const [queue, setQueue] = useState<TrackItem[]>([track]);
+  const [queue, setQueue] = useState<TrackItem[]>(queueOverride?.length ? queueOverride : [track]);
   const [trackBarWidth, setTrackBarWidth] = useState(width - 44);
   const [artStageHeight, setArtStageHeight] = useState(height * 0.45);
   const [scrubRatio, setScrubRatio] = useState<number | null>(null);
@@ -169,7 +191,9 @@ function PlayerSheet({
   const durationRef = useRef(0);
   const trackRef = useRef(track);
   const statusRef = useRef(status);
-  const queueRef = useRef<TrackItem[]>([track]);
+  const queueRef = useRef<TrackItem[]>(queueOverride?.length ? queueOverride : [track]);
+  const curatedQueueRef = useRef(Boolean(queueOverride?.length));
+  const curatedTailLoadedRef = useRef(false);
   const queueLoadRef = useRef<Promise<TrackItem[]> | null>(null);
   const requestIdRef = useRef(0);
   const resumePosRef = useRef(0);
@@ -253,6 +277,15 @@ function PlayerSheet({
   useEffect(() => {
     queueRef.current = queue;
   }, [queue]);
+
+  useEffect(() => {
+    curatedQueueRef.current = Boolean(queueOverride?.length);
+    curatedTailLoadedRef.current = false;
+    if (queueOverride?.length) {
+      queueRef.current = queueOverride;
+      setQueue(queueOverride);
+    }
+  }, [queueOverride]);
 
   useEffect(() => {
     Animated.timing(likeAnim, {
@@ -341,7 +374,11 @@ function PlayerSheet({
     const inQueueIdx = currentQueue.findIndex(
       q => q.id === track.id || (track.videoId && q.videoId === track.videoId),
     );
-    const needsQueueFetch = currentQueue.length <= 1 || inQueueIdx < 0 || inQueueIdx >= currentQueue.length - 3;
+    const needsQueueFetch =
+      (curatedQueueRef.current && !curatedTailLoadedRef.current) ||
+      currentQueue.length <= 1 ||
+      inQueueIdx < 0 ||
+      inQueueIdx >= currentQueue.length - 3;
 
     if (inQueueIdx >= 0 && currentQueue.length > 1) {
       const upcomingIds: string[] = [];
@@ -404,10 +441,16 @@ function PlayerSheet({
           .then(({ mapped, lyricsBrowseId }) => {
             if (controller.signal.aborted) return;
             if (needsQueueFetch && mapped.length > 0) {
-              queueRef.current = mapped;
-              setQueue(mapped);
-              const nextIds = mapped
-                .slice(1, 2)
+              const nextQueue = curatedQueueRef.current
+                ? appendRandomTracks(queueRef.current, mapped)
+                : mapped;
+              if (curatedQueueRef.current && nextQueue.length > queueRef.current.length) {
+                curatedTailLoadedRef.current = true;
+              }
+              queueRef.current = nextQueue;
+              setQueue(nextQueue);
+              const nextIds = nextQueue
+                .slice(-1)
                 .map(item => item.videoId)
                 .filter((id): id is string => Boolean(id));
               prefetchAudioStreams(nextIds);
@@ -772,7 +815,9 @@ function PlayerSheet({
     if (currentQueue.length < 2 || current < 0) return;
     const nextIdx = shuffle
       ? Math.floor(Math.random() * (currentQueue.length - 1))
-      : (current + delta + currentQueue.length) % currentQueue.length;
+      : curatedQueueRef.current && delta > 0
+        ? current + delta
+        : (current + delta + currentQueue.length) % currentQueue.length;
     const targetIndex = shuffle && nextIdx >= current ? nextIdx + 1 : nextIdx;
     const nextTrack = currentQueue[targetIndex];
     if (nextTrack && nextTrack.id !== activeTrack.id) onChangeTrack(nextTrack);

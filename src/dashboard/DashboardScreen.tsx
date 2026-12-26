@@ -257,6 +257,7 @@ export default function DashboardScreen({
   }, [activeTab, tabChipsAnim]);
   const [autoplayAlbumId, setAutoplayAlbumId] = useState<string | null>(null);
   const [activeTrack, setActiveTrack] = useState<TrackItem | null>(null);
+  const [likedPlaybackQueue, setLikedPlaybackQueue] = useState<TrackItem[] | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -368,6 +369,7 @@ export default function DashboardScreen({
     (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => {
       void ensurePlaybackPermissions().then(allowed => {
         if (!allowed) return;
+        setLikedPlaybackQueue(null);
         setPlayingAlbum(null);
         setActiveTrack({
           id: song.id,
@@ -380,6 +382,32 @@ export default function DashboardScreen({
     },
     [ensurePlaybackPermissions],
   );
+  const startLikedQueue = useCallback((songId?: string) => {
+    const likedTracks = userData.likedSongs
+      .filter(song => song.liked)
+      .map(song => ({
+        id: song.id,
+        videoId: song.videoId,
+        title: song.title,
+        artistName: song.artistName,
+        artworkUrl: song.artworkUrl,
+      }));
+    if (likedTracks.length === 0) return;
+    const startIndex = songId ? Math.max(0, likedTracks.findIndex(song => song.id === songId)) : 0;
+    const orderedQueue = [...likedTracks.slice(startIndex), ...likedTracks.slice(0, startIndex)];
+    void ensurePlaybackPermissions().then(allowed => {
+      if (!allowed) return;
+      setLikedPlaybackQueue(orderedQueue);
+      setPlayingAlbum(null);
+      setActiveTrack(orderedQueue[0]);
+    });
+  }, [ensurePlaybackPermissions, userData.likedSongs]);
+  const handleSelectLikedSong = useCallback((song: { id: string }) => {
+    startLikedQueue(song.id);
+  }, [startLikedQueue]);
+  const handlePlayAllLiked = useCallback(() => {
+    startLikedQueue();
+  }, [startLikedQueue]);
 
   const handleMoodSelect = useCallback((mood: MoodId | null) => {
     if (mood === selectedMood) return;
@@ -964,7 +992,7 @@ export default function DashboardScreen({
                     topPadding={12}
                     scrollY={tabScrollY}
                     onSelectSong={handleSelectSong}
-                    onSelectOptions={handleSelectLikedOptions}
+                    onSelectOptions={handleSelectOptions}
                     onSelectAlbum={setActiveAlbum}
                   />
                 </View>
@@ -975,8 +1003,9 @@ export default function DashboardScreen({
                     active={activeTab === 'liked'}
                     topPadding={12}
                     scrollY={tabScrollY}
-                    onSelectSong={handleSelectSong}
-                    onSelectOptions={setOptionsSong}
+                    onSelectSong={handleSelectLikedSong}
+                    onSelectOptions={handleSelectLikedOptions}
+                    onPlayAll={handlePlayAllLiked}
                     onSelectAlbum={setActiveAlbum}
                   />
                 </View>
@@ -1225,6 +1254,7 @@ export default function DashboardScreen({
         >
           <PlayerSheet
             track={activeTrack}
+            queueOverride={likedPlaybackQueue}
             bottomInsetOffset={(compact ? 54 : 58) + Math.max(insets.bottom, 10)}
             onBeforePlay={ensurePlaybackPermissions}
             onChangeTrack={next => {

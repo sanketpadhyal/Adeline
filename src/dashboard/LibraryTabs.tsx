@@ -95,7 +95,7 @@ export const RecentTab = memo(function RecentTab({
   topPadding: number;
   scrollY?: Animated.Value;
   onSelectSong: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
-  onSelectOptions?: (song: { id: string; videoId?: string; title: string; artistName: string; artworkUrl: string }) => void;
+  onSelectOptions?: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
   onSelectAlbum: (album: FeedAlbum) => void;
 }) {
   const data = useUserData();
@@ -163,7 +163,7 @@ export const RecentTab = memo(function RecentTab({
                     accessibilityRole="button"
                     accessibilityLabel={`More options for ${song.title}`}
                     hitSlop={8}
-                    onPress={() => onSelectOptions?.({ id: song.id, videoId: song.videoId, title: song.title, artistName: song.artistName, artworkUrl: song.artworkUrl })}
+                    onPress={() => onSelectOptions?.({ id: song.id, videoId: song.videoId, name: song.title, artistName: song.artistName, artworkUrl: song.artworkUrl })}
                     android_ripple={{ color: 'rgba(255,255,255,0.16)', borderless: false, foreground: true }}
                     style={styles.moreButton}
                   >
@@ -187,6 +187,7 @@ export const LikedTab = memo(function LikedTab({
   scrollY,
   onSelectSong,
   onSelectOptions,
+  onPlayAll,
   onSelectAlbum,
 }: {
   active: boolean;
@@ -194,6 +195,7 @@ export const LikedTab = memo(function LikedTab({
   scrollY?: Animated.Value;
   onSelectSong: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
   onSelectOptions?: (song: { id: string; videoId?: string; title: string; artistName: string; artworkUrl: string }) => void;
+  onPlayAll: () => void;
   onSelectAlbum: (album: FeedAlbum) => void;
 }) {
   const data = useUserData();
@@ -242,9 +244,21 @@ export const LikedTab = memo(function LikedTab({
 
           {likedSongs.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitleLight}>
-                Liked <Text style={styles.sectionTitleBold}>songs</Text>
-              </Text>
+              <View style={styles.likedSongsHeader}>
+                <Text style={styles.sectionTitleLight}>
+                  Liked <Text style={styles.sectionTitleBold}>songs</Text>
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Play all liked songs"
+                  onPress={onPlayAll}
+                  android_ripple={{ color: 'rgba(0,0,0,0.12)', borderless: false }}
+                  style={styles.playAllPill}
+                >
+                  <Ionicons name="play" size={16} color="#111111" />
+                  <Text style={styles.playAllLabel}>Play all</Text>
+                </Pressable>
+              </View>
               {likedSongs.map(song => (
                 <Pressable
                   key={song.id}
@@ -514,6 +528,9 @@ const styles = StyleSheet.create({
   },
   clearPillText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   section: { marginBottom: 22 },
+  likedSongsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  playAllPill: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 20, backgroundColor: '#FFFFFF', overflow: 'hidden' },
+  playAllLabel: { color: '#111111', fontSize: 13, fontWeight: '700' },
   sectionTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '800', letterSpacing: -0.3, marginBottom: 12 },
   sectionTitleLight: { color: '#FFFFFF', fontSize: 22, fontWeight: '300', letterSpacing: -0.5, marginBottom: 12 },
   sectionTitleBold: { fontWeight: '800' },
