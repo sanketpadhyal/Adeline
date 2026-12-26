@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { memo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import M3WavyProgress from '../../modules/m3-wavy-progress';
 import { formatBytes, useTimeSpentSec, useUserData } from '../config';
 import { UniversalPanel } from '../panel/AlertPanel';
 
@@ -204,6 +205,26 @@ export default memo(function ProfilePanel({
                   </View>
                 </View>
               </View>
+
+              <View style={styles.footer}>
+                <Text style={styles.footerMeta}>
+                  Developed by <Text style={styles.footerAuthor}>Sanket Padhyal</Text> · Dec 2026
+                </Text>
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel="Open sanketpadhyal.site"
+                  onPress={() => void Linking.openURL('https://www.sanketpadhyal.site').catch(() => undefined)}
+                  style={({ pressed }) => [styles.footerLinkWrap, pressed && styles.footerPressed]}
+                >
+                  <Text style={styles.footerLink}>sanketpadhyal.site</Text>
+                  <M3WavyProgress
+                    progress={1}
+                    playing
+                    indicatorColor="#B8F22E"
+                    style={styles.footerWave}
+                  />
+                </Pressable>
+              </View>
             </View>
           )}
         </UniversalPanel>
@@ -387,6 +408,40 @@ const styles = StyleSheet.create({
   },
   statusDotOnline: {
     backgroundColor: '#22C55E',
+  },
+  footer: {
+    alignItems: 'center',
+    paddingTop: 4,
+    gap: 3,
+  },
+  footerMeta: {
+    color: 'rgba(255,255,255,0.48)',
+    fontSize: 12,
+    fontWeight: '500',
+    textAlign: 'center',
+  },
+  footerAuthor: {
+    color: 'rgba(255,255,255,0.82)',
+    fontWeight: '700',
+  },
+  footerLinkWrap: {
+    alignItems: 'center',
+    paddingHorizontal: 2,
+  },
+  footerLink: {
+    color: '#FFFFFF',
+    fontSize: 12.5,
+    fontWeight: '700',
+    letterSpacing: -0.1,
+  },
+  footerWave: {
+    width: '100%',
+    minWidth: 112,
+    height: 10,
+    marginTop: 1,
+  },
+  footerPressed: {
+    opacity: 0.72,
   },
   buttonPressed: {
     opacity: 0.82,
