@@ -559,7 +559,7 @@ export const DownloadsTab = memo(function DownloadsTab({
       )}
       <Text style={styles.playlistTitle}>Downloads</Text>
       {count > 0 && (
-        <View style={styles.cachedActions}>
+        <View style={[styles.cachedActions, styles.downloadsActions]}>
           <View style={styles.cacheInfo}>
             <View style={styles.offlineNote}>
               <Ionicons name="checkmark-circle" size={18} color="#B8F22E" />
@@ -581,7 +581,7 @@ export const DownloadsTab = memo(function DownloadsTab({
       )}
 
       {activeList.length > 0 && (
-        <View style={styles.section}>
+        <View style={styles.activeDownloadSection}>
           {activeList.map(item => {
             const pct = Math.round(item.progress * 100);
             const failed = item.status === 'failed';
@@ -704,6 +704,8 @@ const styles = StyleSheet.create({
   coverTile: { width: '50%', height: '50%' },
   playlistTitle: { color: '#FFFFFF', fontSize: 32, fontWeight: '900', letterSpacing: -1, marginBottom: 10 },
   cachedActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  downloadsActions: { marginBottom: 18 },
+  activeDownloadSection: { gap: 10, marginBottom: 12 },
   cacheInfo: { flex: 1, gap: 5 },
   offlineNote: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   offlineNoteText: { flexShrink: 1, color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
@@ -764,7 +766,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingTop: 12,
     paddingBottom: 10,
-    marginBottom: 10,
   },
   downloadTop: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   downloadActionBtn: {
