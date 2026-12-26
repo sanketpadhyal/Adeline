@@ -327,7 +327,9 @@ export const CachedTab = memo(function CachedTab({
       >
       <View style={styles.headerRow}>
         <View>
-          <Text style={styles.pageTitle}>Cached songs</Text>
+          <Text style={[styles.sectionTitleLight, styles.cachedPageTitle]}>
+            Cached <Text style={styles.sectionTitleBold}>songs</Text>
+          </Text>
           <Text style={styles.metaCaption}>
             {data.cachedSongs.length} songs · {formatBytes(totalBytes)} cached
           </Text>
@@ -542,6 +544,7 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 16, paddingBottom: 150 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   pageTitle: { color: '#FFFFFF', fontSize: 28, fontWeight: '800', letterSpacing: -0.6, marginBottom: 4 },
+  cachedPageTitle: { marginBottom: 0 },
   metaCaption: { color: 'rgba(255,255,255,0.58)', fontSize: 12.5 },
   cacheCapacity: { marginTop: 12, marginBottom: 8, gap: 5 },
   cacheCapacityLabels: { flexDirection: 'row', justifyContent: 'space-between' },
