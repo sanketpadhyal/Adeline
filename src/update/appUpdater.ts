@@ -149,10 +149,14 @@ export async function checkForAppUpdate(options?: { force?: boolean; silent?: bo
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 9000);
     try {
-      const response = await fetch(GITHUB_LATEST_RELEASE_URL, {
+      const requestUrl = options?.force
+        ? `${GITHUB_LATEST_RELEASE_URL}?t=${Date.now()}`
+        : GITHUB_LATEST_RELEASE_URL;
+      const response = await fetch(requestUrl, {
         signal: controller.signal,
         headers: {
           Accept: 'application/vnd.github+json',
+          'Cache-Control': 'no-cache',
         },
       });
       if (response.status === 404) {
