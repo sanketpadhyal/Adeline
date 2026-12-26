@@ -49,7 +49,9 @@ function PlaylistButton({ label, selected, onPress, children }: {
         selected === undefined ? styles.playlistPlay : styles.likedFilter,
         filled && styles.playlistFilled,
         hovered && (filled ? styles.filledHover : styles.tonalHover),
-        pressed && styles.playlistPressed,
+        selected !== undefined && (hovered || pressed) && styles.filterHover,
+        selected && styles.filterSelected,
+        selected === undefined && pressed && styles.playlistPressed,
       ]}
     >
       {children}
@@ -621,6 +623,8 @@ const styles = StyleSheet.create({
   likedActions: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, marginBottom: 14 },
   likedFilters: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   likedFilter: { overflow: 'hidden', borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.13)', paddingHorizontal: 14, paddingVertical: 10 },
+  filterHover: { borderRadius: 14 },
+  filterSelected: { borderRadius: 9 },
   filledHover: { backgroundColor: '#E6E6E6' },
   tonalHover: { backgroundColor: 'rgba(255,255,255,0.23)' },
   playlistFilled: { backgroundColor: '#FFFFFF' },
