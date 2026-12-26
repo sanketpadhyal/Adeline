@@ -600,7 +600,7 @@ export const DownloadsTab = memo(function DownloadsTab({
                   </View>
                   {failed ? (
                     <Pressable hitSlop={8} onPress={() => void startSongDownload(item.song)} style={styles.downloadActionBtn}>
-                      <Ionicons name="refresh" size={20} color="#B8F22E" />
+                      <Ionicons name="refresh" size={20} color="#FFFFFF" />
                     </Pressable>
                   ) : (
                     <Pressable hitSlop={8} onPress={() => cancelSongDownload(item.song.id)} style={styles.downloadActionBtn}>
@@ -611,7 +611,7 @@ export const DownloadsTab = memo(function DownloadsTab({
                 <M3WavyProgress
                   progress={failed ? 1 : Math.max(0.02, item.progress)}
                   playing={!failed}
-                  indicatorColor={failed ? '#F87171' : '#B8F22E'}
+                  indicatorColor={failed ? '#F87171' : '#FFFFFF'}
                   style={styles.downloadWavyProgress}
                 />
               </View>
