@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { memo, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vibration, View } from 'react-native';
+import { Animated, Easing, LayoutAnimation, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UniversalPanel } from '../panel/AlertPanel';
 import type { LyricsData } from '../youtube/playerExtras';
@@ -173,6 +173,17 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
   onSetSleepTimer?: (minutes: number | null) => void;
 }) {
   const heartScale = useRef(new Animated.Value(1)).current;
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  function handleClose() {
+    setConfirmDelete(false);
+    onClose();
+  }
+
+  function openDeleteConfirm() {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setConfirmDelete(true);
+  }
 
   function handleLikePress() {
     heartScale.stopAnimation();
@@ -198,8 +209,28 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
   }
 
   return (
-    <UniversalPanel visible={visible} onClose={onClose}>
-      {closePanel => (
+    <UniversalPanel visible={visible} onClose={handleClose}>
+      {closePanel => confirmDelete ? (
+        <View style={styles.deleteSheet}>
+          <Image source={{ uri: track.artworkUrl }} contentFit="cover" style={styles.deleteArt} />
+          <Text accessibilityRole="alert" style={styles.deleteTitle}>Delete download?</Text>
+          <Text numberOfLines={2} style={styles.deleteSongName}>{track.title}</Text>
+          {track.artistName ? (
+            <Text numberOfLines={1} style={styles.deleteArtist}>{track.artistName}</Text>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Yes, delete download"
+            onPress={() => {
+              onToggleDownload();
+              closePanel();
+            }}
+            style={({ pressed }) => [styles.deleteYesButton, pressed && styles.deleteYesPressed]}
+          >
+            <Text style={styles.deleteYesLabel}>Yes, delete</Text>
+          </Pressable>
+        </View>
+      ) : (
         <>
           <View style={styles.sheetTrackHeader}>
             <Image source={{ uri: track.artworkUrl }} contentFit="cover" style={styles.sheetThumb} />
@@ -230,10 +261,27 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
               <Text style={styles.menuLabel}>{liked ? 'Remove from Liked songs' : 'Add to Liked songs'}</Text>
             </Pressable>
 
-            <Pressable style={styles.menuRow} onPress={() => { onToggleDownload(); closePanel(); }}>
+            <Pressable
+              style={styles.menuRow}
+              onPress={() => {
+                if (downloaded) {
+                  openDeleteConfirm();
+                } else {
+                  onToggleDownload();
+                  closePanel();
+                }
+              }}
+            >
               <MaterialIcons name={downloaded ? 'download-done' : 'download'} size={22} color={downloaded ? '#B8F22E' : '#E4E4E7'} />
               <Text style={styles.menuLabel}>{downloaded ? 'Downloaded' : 'Download'}</Text>
             </Pressable>
+
+            {downloaded && (
+              <Pressable style={styles.menuRow} onPress={openDeleteConfirm}>
+                <MaterialIcons name="delete-outline" size={22} color="#F87171" />
+                <Text style={[styles.menuLabel, styles.removeDeviceLabel]}>Delete</Text>
+              </Pressable>
+            )}
 
             {onRemoveFromDevice && (
               <Pressable style={styles.menuRow} onPress={() => { onRemoveFromDevice(); closePanel(); }}>
@@ -953,5 +1001,55 @@ const styles = StyleSheet.create({
     color: '#141418',
     fontSize: 13,
     fontWeight: '700',
+  },
+  deleteSheet: {
+    alignItems: 'center',
+    paddingTop: 6,
+  },
+  deleteArt: {
+    width: 96,
+    height: 96,
+    borderRadius: 16,
+    backgroundColor: '#1C1C1E',
+    marginBottom: 16,
+  },
+  deleteTitle: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  deleteSongName: {
+    color: 'rgba(255,255,255,0.9)',
+    fontSize: 15,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginBottom: 2,
+  },
+  deleteArtist: {
+    color: 'rgba(255,255,255,0.58)',
+    fontSize: 13,
+    textAlign: 'center',
+    marginBottom: 22,
+  },
+  deleteYesButton: {
+    width: '100%',
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 6,
+  },
+  deleteYesPressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.98 }],
+  },
+  deleteYesLabel: {
+    color: '#101010',
+    fontSize: 15.5,
+    fontWeight: '800',
   },
 });
