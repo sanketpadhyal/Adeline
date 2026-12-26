@@ -34,6 +34,7 @@ const REQUEST_TIMEOUT_MS = 6000;
 const responseCache = new Map<string, CacheEntry>();
 const inFlight = new Map<string, InFlightEntry>();
 let cooldownUntil = 0;
+const forbiddenUntil = new Map<string, number>();
 
 function subscribeToRequest<T>(key: string, entry: InFlightEntry, signal?: AbortSignal): Promise<T> {
   if (signal?.aborted) return Promise.reject(new Error('Request aborted'));
@@ -105,6 +106,10 @@ export async function innerTubePost<T = Record<string, any>>(
     throw new Error('YouTube Music temporarily rate-limited');
   }
 
+  if ((forbiddenUntil.get(endpoint) ?? 0) > Date.now()) {
+    throw new Error('YouTube Music HTTP 403');
+  }
+
   const dedupeKey = cacheKey ?? `${endpoint}:${JSON.stringify(body)}`;
   const existing = inFlight.get(dedupeKey);
   if (existing) {
@@ -143,7 +148,12 @@ export async function innerTubePost<T = Record<string, any>>(
           : Number.isFinite(retryAfterDate) && retryAfterDate > Date.now()
             ? retryAfterDate - Date.now()
             : RATE_LIMIT_COOLDOWN_MS;
-        cooldownUntil = Date.now() + Math.max(RATE_LIMIT_COOLDOWN_MS, retryAfterMs);
+        const until = Date.now() + Math.max(RATE_LIMIT_COOLDOWN_MS, retryAfterMs);
+        if (res.status === 403) {
+          forbiddenUntil.set(endpoint, until);
+          throw new Error('YouTube Music HTTP 403');
+        }
+        cooldownUntil = Math.max(cooldownUntil, until);
         notifyYouTubeRateLimit(endpoint);
         throw new Error(`YouTube Music HTTP ${res.status}`);
       }

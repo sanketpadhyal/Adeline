@@ -74,11 +74,11 @@ function isCatalogArtist(item: CatalogTrack | CatalogAlbum | CatalogArtist): ite
   return 'name' in item;
 }
 
-async function readSearchCache(query: string, kind: SearchKind): Promise<SearchData | null> {
+async function readSearchCache(query: string, kind: SearchKind): Promise<(SearchData & { expiresAt?: number }) | null> {
   try {
     const key = `${SEARCH_CACHE_KEY}${query.toLowerCase()}:${kind.toLowerCase()}`;
     const raw = await AsyncStorage.getItem(key);
-    return raw ? JSON.parse(raw) as SearchData : null;
+    return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
@@ -86,7 +86,7 @@ async function readSearchCache(query: string, kind: SearchKind): Promise<SearchD
 
 async function writeSearchCache(query: string, kind: SearchKind, data: SearchData) {
   try {
-    await AsyncStorage.setItem(`${SEARCH_CACHE_KEY}${query.toLowerCase()}:${kind.toLowerCase()}`, JSON.stringify(data));
+    await AsyncStorage.setItem(`${SEARCH_CACHE_KEY}${query.toLowerCase()}:${kind.toLowerCase()}`, JSON.stringify({ ...data, expiresAt: Date.now() + 600000 }));
   } catch {
     return;
   }
@@ -235,6 +235,7 @@ export default function SearchScreen({
 
     const timer = setTimeout(() => {
       let cachedData: SearchData | null = null;
+      let fromProvider = false;
       const searchFilter: YTSearchFilter | undefined = kind === 'Songs'
         ? 'song'
         : kind === 'Videos'
@@ -245,10 +246,13 @@ export default function SearchScreen({
               ? 'artist'
               : undefined;
       void readSearchCache(normalized, kind).then(cached => {
-        if (cached && !controller.signal.aborted) {
+        if (controller.signal.aborted) throw new Error('aborted');
+        if (cached?.expiresAt) {
           cachedData = normalizeSearchData(cached);
+          if (cached.expiresAt > Date.now()) return cachedData;
           setData(cachedData);
         }
+        fromProvider = true;
         if (kind === 'All') {
           return searchYouTubeMusicAll(normalized, controller.signal).then(yt => ({
             tracks: yt.tracks,
@@ -265,6 +269,7 @@ export default function SearchScreen({
         }));
       }).catch(async () => {
         if (controller.signal.aborted) throw new Error('aborted');
+        fromProvider = false;
         if (cachedData) return cachedData;
         const country = 'IN';
         const entity = kind === 'Albums' ? 'album' : kind === 'Artists' ? 'musicArtist' : 'song';
@@ -319,10 +324,17 @@ export default function SearchScreen({
         return { tracks, videos: [], albums, artists };
       }).then(result => {
         if (!controller.signal.aborted) {
-          setData(normalizeSearchData(result));
+          const next = normalizeSearchData(result);
+          const empty = !next.tracks.length && !next.videos.length && !next.artists.length && !next.albums.length;
+          const lostHero = kind === 'All' && cachedData?.artists.length && !next.artists.length;
+          const lostSongs = cachedData && next.tracks.length < Math.min(3, cachedData.tracks.length);
+          const keepCache = cachedData && (empty || lostHero || lostSongs);
+          setData(keepCache && cachedData ? cachedData : next);
           setSearched(true);
           setSearchFailed(false);
-          void writeSearchCache(normalized, kind, result);
+          if (fromProvider && !keepCache && !empty && (kind !== 'All' || (next.tracks.length && next.artists.length))) {
+            void writeSearchCache(normalized, kind, next);
+          }
           recordSearchQuery(normalized);
           setRecent(current => {
             const next = [normalized, ...current.filter(item => item.toLowerCase() !== normalized.toLowerCase())].slice(0, 8);
@@ -338,7 +350,7 @@ export default function SearchScreen({
       }).finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
-    }, 320);
+    }, 0);
     return () => {
       clearTimeout(timer);
       controller.abort();
@@ -359,6 +371,7 @@ export default function SearchScreen({
     setKind('All');
     resetResults();
     setLoading(true);
+    setSearchRevision(current => current + 1);
     setSubmitted(true);
   };
 
@@ -676,7 +689,7 @@ export default function SearchScreen({
               />
             ))}
           </ScrollView>
-          {kind === 'All' && (data.artists.length > 0 || data.tracks.length > 0 || data.videos.length > 0) && (
+          {kind === 'All' && (data.artists.length > 0 || data.tracks.length > 0) && (
             <View style={styles.topResultsSection}>
               <Text style={styles.sectionHeading}>Top results</Text>
               <View style={styles.topResultsCard}>

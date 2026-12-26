@@ -2,6 +2,8 @@ import type { FeedAlbum } from '../dashboard/newbieData';
 import { innerTubePost } from './client';
 
 export type YTSearchTrack = {
+  isVideo?: boolean;
+  artistId?: string;
   id: string;
   videoId: string;
   title: string;
@@ -67,20 +69,22 @@ function joinRuns(runs: unknown): string {
   return runs.map((r: { text?: string }) => r?.text ?? '').join('').trim();
 }
 
-function parseResponsiveItem(item: Record<string, any>) {
+function parseResponsiveItem(item: Record<string, any>, shelfTitle = '') {
   const flex = item?.flexColumns;
-  const titleRuns = flex?.[0]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs;
-  const subRuns = flex?.[1]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs;
+  const titleRuns = item?.title?.runs ?? flex?.[0]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs;
+  const subRuns = item?.subtitle?.runs ?? flex?.[1]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs;
   const title = joinRuns(titleRuns);
   const subtitle = joinRuns(subRuns);
   const thumbs = item?.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails;
   const artworkUrl = bestThumb(thumbs);
-  const nav = item?.navigationEndpoint ?? titleRuns?.[0]?.navigationEndpoint;
-  const videoId =
-    item?.playlistItemData?.videoId ??
-    nav?.watchEndpoint?.videoId ??
-    item?.overlay?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer?.playNavigationEndpoint?.watchEndpoint?.videoId ??
-    '';
+  const nav = item?.onTap ?? item?.navigationEndpoint ?? titleRuns?.[0]?.navigationEndpoint;
+  const overlay = item?.overlay?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer?.playNavigationEndpoint;
+  const watch = nav?.watchEndpoint ?? overlay?.watchEndpoint;
+  const videoType = watch?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig?.musicVideoType;
+  const artistId = subRuns?.find((run: Record<string, any>) =>
+    run.navigationEndpoint?.browseEndpoint?.browseId?.startsWith('UC'),
+  )?.navigationEndpoint.browseEndpoint.browseId;
+  const videoId = item?.playlistItemData?.videoId ?? watch?.videoId ?? '';
   const browseId = nav?.browseEndpoint?.browseId ?? '';
   const pageType =
     nav?.browseEndpoint?.browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType ?? '';
@@ -89,7 +93,10 @@ function parseResponsiveItem(item: Record<string, any>) {
     subParts.find(
       p => !/^(song|track|video|album|single|ep|artist|\d+:\d+|[\d.]+[kmb]?\s*plays?)$/i.test(p),
     ) ?? subParts[0] ?? '';
-  return { title, subtitle, artworkUrl, videoId, browseId, pageType, artistName };
+  const isVideo = videoType === 'MUSIC_VIDEO_TYPE_ATV' ? false
+    : /^MUSIC_VIDEO_TYPE_(OMV|UGC|OFFICIAL_SOURCE_MUSIC)$/i.test(videoType) ||
+      /^videos?$/i.test(shelfTitle) || subParts.some(part => /^(music )?video$|\bviews?$/i.test(part));
+  return { title, subtitle, artworkUrl, videoId, browseId, pageType, artistName, artistId, isVideo };
 }
 
 export async function searchYouTubeMusicSummary(
@@ -131,124 +138,68 @@ export async function searchYouTubeMusicSummary(
   const seenAlbums = new Set<string>();
   const seenArtists = new Set<string>();
 
-  for (const section of sections) {
-    const card = section?.musicCardShelfRenderer;
-    if (card) {
-      const cardTitle = joinRuns(card?.title?.runs);
-      const cardSubtitle = joinRuns(card?.subtitle?.runs);
-      const cardThumb = bestThumb(card?.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails);
-      const cardNav = card?.title?.runs?.[0]?.navigationEndpoint ?? card?.onTap;
-      const cardBrowseId = cardNav?.browseEndpoint?.browseId ?? '';
-      const cardVideoId = cardNav?.watchEndpoint?.videoId ?? '';
-
-      if (cardBrowseId.startsWith('UC') || /\bartist\b/i.test(cardSubtitle)) {
-        topArtist = {
-          id: cardBrowseId || `artist-${cardTitle}`,
-          name: cardTitle,
-          subtitle: cardSubtitle || 'Artist',
-          artworkUrl: cardThumb,
-          externalUrl: cardBrowseId ? `https://music.youtube.com/channel/${cardBrowseId}` : '',
-        };
-        if (!seenArtists.has(topArtist.id)) {
-          seenArtists.add(topArtist.id);
-          artists.push(topArtist);
-        }
-      } else if (cardVideoId) {
-        const subParts = cardSubtitle.split('•').map(s => s.trim()).filter(Boolean);
-        const artistName =
-          subParts.find(
-            p => !/^(song|track|video|album|single|ep|\d+:\d+|[\d.]+[kmb]?\s*plays?)$/i.test(p),
-          ) ?? '';
-        const t: YTSearchTrack = {
-          id: cardVideoId,
-          videoId: cardVideoId,
-          title: cardTitle,
-          artistName,
-          subtitle: cardSubtitle,
-          artworkUrl: cardThumb,
-          externalUrl: `https://music.youtube.com/watch?v=${cardVideoId}`,
-        };
-        topTracks.push(t);
-        if (!seenTracks.has(t.videoId)) {
-          seenTracks.add(t.videoId);
-          tracks.push(t);
-        }
-      }
-
-      const cardContents: any[] = card?.contents ?? [];
-      for (const c of cardContents) {
-        const r = c?.musicResponsiveListItemRenderer;
-        if (!r) continue;
-        const p = parseResponsiveItem(r);
-        if (p.videoId && !seenTracks.has(p.videoId)) {
-          const t: YTSearchTrack = {
-            id: p.videoId,
-            videoId: p.videoId,
-            title: p.title,
-            artistName: p.artistName || topArtist?.name || '',
-            subtitle: p.subtitle,
-            artworkUrl: p.artworkUrl,
-            externalUrl: `https://music.youtube.com/watch?v=${p.videoId}`,
-          };
-          topTracks.push(t);
-          seenTracks.add(p.videoId);
-          tracks.push(t);
-        }
-      }
-      continue;
-    }
-
-    const shelf = section?.musicShelfRenderer;
-    if (!shelf) continue;
-    const shelfContents: any[] = shelf?.contents ?? [];
-    for (const entry of shelfContents) {
-      const r = entry?.musicResponsiveListItemRenderer;
-      if (!r) continue;
-      const p = parseResponsiveItem(r);
-      if (!p.title) continue;
-
-      if (p.pageType === 'MUSIC_PAGE_TYPE_ARTIST' || (p.browseId.startsWith('UC') && !p.videoId)) {
-        const id = p.browseId || `artist-${p.title}`;
-        if (!seenArtists.has(id)) {
-          seenArtists.add(id);
-          artists.push({
-            id,
-            name: p.title,
-            subtitle: p.subtitle || 'Artist',
-            artworkUrl: p.artworkUrl,
-            externalUrl: p.browseId ? `https://music.youtube.com/channel/${p.browseId}` : '',
-          });
-        }
-      } else if (
-        p.pageType === 'MUSIC_PAGE_TYPE_ALBUM' ||
-        (p.browseId.startsWith('MPREb_') && !p.videoId)
-      ) {
-        const id = p.browseId || `album-${p.title}`;
-        if (!seenAlbums.has(id)) {
-          seenAlbums.add(id);
-          albums.push({
-            id,
-            title: p.title,
-            artistName: p.artistName,
-            artworkUrl: p.artworkUrl,
-            kindLabel: /\bsingle\b/i.test(p.subtitle) ? 'Single' : 'Album',
-            externalUrl: p.browseId ? `https://music.youtube.com/browse/${p.browseId}` : '',
-          });
-        }
-      } else if (p.videoId && !seenTracks.has(p.videoId)) {
-        seenTracks.add(p.videoId);
-        tracks.push({
-          id: p.videoId,
-          videoId: p.videoId,
-          title: p.title,
-          artistName: p.artistName,
-          subtitle: p.subtitle,
-          artworkUrl: p.artworkUrl,
-          externalUrl: `https://music.youtube.com/watch?v=${p.videoId}`,
-        });
-      }
+  function addItem(item: Record<string, any>, shelfTitle: string, top: boolean) {
+    const p = parseResponsiveItem(item, shelfTitle);
+    if (!p.title) return;
+    if (p.pageType === 'MUSIC_PAGE_TYPE_ARTIST' || p.browseId.startsWith('UC') ||
+        (!p.videoId && /^artist\b/i.test(p.subtitle))) {
+      const id = p.browseId || 'artist-' + p.title;
+      if (seenArtists.has(id)) return;
+      seenArtists.add(id);
+      const artist = {
+        id,
+        name: p.title,
+        subtitle: p.subtitle || 'Artist',
+        artworkUrl: p.artworkUrl,
+        externalUrl: p.browseId ? 'https://music.youtube.com/channel/' + p.browseId : '',
+      };
+      artists.push(artist);
+      if (top && !topArtist) topArtist = artist;
+    } else if (p.pageType === 'MUSIC_PAGE_TYPE_ALBUM' || p.browseId.startsWith('MPREb_')) {
+      const id = p.browseId || 'album-' + p.title;
+      if (seenAlbums.has(id)) return;
+      seenAlbums.add(id);
+      albums.push({
+        id,
+        title: p.title,
+        artistName: p.artistName,
+        artworkUrl: p.artworkUrl,
+        kindLabel: /\bsingle\b/i.test(p.subtitle) ? 'Single' : 'Album',
+        externalUrl: p.browseId ? 'https://music.youtube.com/browse/' + p.browseId : '',
+      });
+    } else if (p.videoId && !seenTracks.has(p.videoId)) {
+      seenTracks.add(p.videoId);
+      const track = {
+        id: p.videoId,
+        videoId: p.videoId,
+        title: p.title,
+        artistName: p.artistName || topArtist?.name || '',
+        artistId: p.artistId,
+        isVideo: filter ? filter === 'video' : p.isVideo,
+        subtitle: p.subtitle.replace(/^(?:song|track|video)\s*•\s*/i, ''),
+        artworkUrl: p.artworkUrl,
+        externalUrl: 'https://music.youtube.com/watch?v=' + p.videoId,
+      };
+      tracks.push(track);
+      if (top) topTracks.push(track);
     }
   }
+
+  function visit(entry: Record<string, any>, title = '', top = false) {
+    if (entry?.musicResponsiveListItemRenderer) {
+      addItem(entry.musicResponsiveListItemRenderer, title, top);
+      return;
+    }
+    const card = entry?.musicCardShelfRenderer;
+    const shelf = entry?.musicShelfRenderer;
+    if (card) addItem(card, '', true);
+    const contents = (card ?? shelf ?? entry?.itemSectionRenderer)?.contents;
+    if (!Array.isArray(contents)) return;
+    const shelfTitle = joinRuns(shelf?.title?.runs) || title;
+    for (const child of contents) visit(child, shelfTitle, top || Boolean(card));
+  }
+
+  for (const section of sections) visit(section);
 
   return {
     topArtist: topArtist ?? artists[0] ?? null,
@@ -261,16 +212,59 @@ export async function searchYouTubeMusicSummary(
 
 export async function searchYouTubeMusicAll(query: string, signal?: AbortSignal): Promise<YTSearchAll> {
   const summary = await searchYouTubeMusicSummary(query, signal);
-  const videos = summary.tracks.filter(track =>
-    track.subtitle.split('•').some(part => /^\s*video\s*$/i.test(part)),
-  );
-  const videoIds = new Set(videos.map(track => track.id));
+  const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ');
+  const key = normalize(query);
+  const exactTitle = (track: YTSearchTrack) => normalize(track.title) === key;
+  const artistHit = summary.artists.find(artist => normalize(artist.name) === key);
+  const songs = summary.tracks.filter(track => !track.isVideo);
+
+  async function supplement(term: string, filter: YTSearchFilter) {
+    try {
+      return await searchYouTubeMusicSummary(term, signal, filter);
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      return null;
+    }
+  }
+
+  if (songs.length < 3 || (!artistHit && !songs.some(exactTitle))) {
+    const filtered = await supplement(query, 'song');
+    const seen = new Set(songs.map(track => track.videoId));
+    for (const track of filtered?.tracks ?? []) {
+      if (!seen.has(track.videoId)) songs.push(track);
+    }
+  }
+
+  const tracks = [...songs.filter(exactTitle), ...songs.filter(track => !exactTitle(track))];
+  const lead = tracks[0];
+  const name = lead?.artistName.split(/, | & | feat\. /i)[0].trim();
+  const matchesLead = (artist: YTSearchArtist) =>
+    artist.id === lead?.artistId || normalize(artist.name) === normalize(name ?? '');
+  let topArtist = artistHit ?? summary.artists.find(matchesLead);
+  if (!topArtist && name) {
+    const filtered = await supplement(name, 'artist');
+    topArtist = filtered?.artists.find(matchesLead);
+    if (!topArtist) {
+      topArtist = {
+        id: lead.artistId || 'artist-' + normalize(name),
+        name,
+        subtitle: 'Artist',
+        artworkUrl: lead.artworkUrl,
+        externalUrl: lead.artistId ? 'https://music.youtube.com/channel/' + lead.artistId : '',
+      };
+    }
+  }
+  topArtist ??= summary.artists[0];
+  const artists = topArtist
+    ? [topArtist, ...summary.artists.filter(artist => artist.id !== topArtist.id)]
+    : summary.artists;
+  const songIds = new Set(tracks.map(track => track.videoId));
   return {
-    tracks: summary.tracks.filter(track => !videoIds.has(track.id)),
-    videos,
+    tracks,
+    videos: summary.tracks.filter(track => track.isVideo && !songIds.has(track.videoId)),
     albums: summary.albums,
-    artists: summary.artists,
-    topArtist: summary.topArtist,
+    artists,
+    topArtist: topArtist ?? null,
   };
 }
 
