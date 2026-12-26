@@ -52,12 +52,23 @@ type MoodSectionId = 'songs' | 'albums' | 'artists' | 'moreSongs' | 'moreAlbums'
 function HeaderUpdateButton({
   compact,
   onPress,
+  onAutoOpen,
 }: {
   compact: boolean;
   onPress: () => void;
+  onAutoOpen: () => void;
 }) {
   const update = useAppUpdate();
+  const autoOpenedRef = useRef(false);
   const hasUpdate = update.status === 'available' || update.status === 'readyToInstall' || update.status === 'permissionRequired';
+
+  useEffect(() => {
+    if (hasUpdate && !autoOpenedRef.current) {
+      autoOpenedRef.current = true;
+      onAutoOpen();
+    }
+  }, [hasUpdate, onAutoOpen]);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -716,7 +727,11 @@ export default function DashboardScreen({
           />
           {signedIn && userData.syncPending && <View style={styles.cloudPendingDot} />}
         </Pressable>
-        <HeaderUpdateButton compact={compact} onPress={() => setUpdatePanelOpen(true)} />
+        <HeaderUpdateButton
+          compact={compact}
+          onPress={() => setUpdatePanelOpen(true)}
+          onAutoOpen={() => setUpdatePanelOpen(true)}
+        />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={profilePhoto ? 'Account' : 'Guest account'}
