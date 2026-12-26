@@ -84,7 +84,9 @@ export const RecentTab = memo(function RecentTab({
         <>
           {data.playedAlbumsHistory.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Recent albums</Text>
+              <Text style={styles.sectionTitleLight}>
+                Recent <Text style={styles.sectionTitleBold}>albums</Text>
+              </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.albumRow}>
                 {data.playedAlbumsHistory.map(album => (
                   <Pressable
@@ -103,7 +105,9 @@ export const RecentTab = memo(function RecentTab({
 
           {data.playedSongsHistory.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Recent songs</Text>
+              <Text style={styles.sectionTitleLight}>
+                Recent <Text style={styles.sectionTitleBold}>songs</Text>
+              </Text>
               {data.playedSongsHistory.map(song => (
                 <Pressable
                   key={song.id}
@@ -446,6 +450,8 @@ const styles = StyleSheet.create({
   filterLabelActive: { color: '#0A0A0A', fontWeight: '700' },
   section: { marginBottom: 22 },
   sectionTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '800', letterSpacing: -0.3, marginBottom: 12 },
+  sectionTitleLight: { color: '#FFFFFF', fontSize: 22, fontWeight: '300', letterSpacing: -0.5, marginBottom: 12 },
+  sectionTitleBold: { fontWeight: '800' },
   albumRow: { gap: 12 },
   albumCard: { width: 132 },
   albumArt: { width: 132, height: 132, borderRadius: 14, backgroundColor: '#1C1C1E', marginBottom: 7 },
