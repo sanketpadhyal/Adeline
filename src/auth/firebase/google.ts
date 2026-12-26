@@ -9,3 +9,7 @@ export function getProfilePhoto() {
 export async function signInWithGoogle(_onStage: (stage: string) => void) {
   return 'unavailable' as const;
 }
+
+export async function signOutSession() {
+  return;
+}

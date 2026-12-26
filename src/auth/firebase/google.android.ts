@@ -1,4 +1,4 @@
-import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithCredential } from '@react-native-firebase/auth';
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithCredential, signOut } from '@react-native-firebase/auth';
 import { requireNativeModule } from 'expo';
 import { syncGoogleProfile } from './profile.android';
 import { hydrateLocalStore, initializeUserStore } from '../../config';
@@ -46,4 +46,8 @@ export async function signInWithGoogle(onStage: (stage: string) => void) {
   const credential = GoogleAuthProvider.credential(tokens.idToken, tokens.accessToken);
   onStage('Firebase Auth');
   await signInWithCredential(getAuth(), credential);
+}
+
+export async function signOutSession() {
+  await signOut(getAuth());
 }

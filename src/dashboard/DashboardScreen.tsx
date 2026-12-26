@@ -40,6 +40,7 @@ import {
   useUserData,
 } from '../config';
 import CloudSyncPanel from './CloudSyncPanel';
+import ProfilePanel from './ProfilePanel';
 import UpdatePanel from '../panel/UpdatePanel';
 import { checkForAppUpdate, useAppUpdate } from '../update/appUpdater';
 import { CachedTab, DownloadsTab, LikedTab, RecentTab } from './LibraryTabs';
@@ -126,11 +127,13 @@ export default function DashboardScreen({
   signedIn = false,
   ready = true,
   onRequirePermissions,
+  onLogout,
 }: {
   profilePhoto: string | null;
   signedIn?: boolean;
   ready?: boolean;
   onRequirePermissions?: (step: 'notifications' | 'backgroundPlay') => void;
+  onLogout?: () => void;
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -144,6 +147,7 @@ export default function DashboardScreen({
   const userData = useUserData();
   const hasActiveDownloads = useHasActiveDownloads();
   const [cloudPanelOpen, setCloudPanelOpen] = useState(false);
+  const [profilePanelOpen, setProfilePanelOpen] = useState(false);
   const [updatePanelOpen, setUpdatePanelOpen] = useState(false);
   const [networkNoticeVisible, setNetworkNoticeVisible] = useState(false);
   const networkNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -735,6 +739,7 @@ export default function DashboardScreen({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={profilePhoto ? 'Account' : 'Guest account'}
+          onPress={() => setProfilePanelOpen(true)}
           android_ripple={{ color: 'rgba(184, 242, 46, 0.22)', borderless: false, foreground: true }}
           style={({ pressed }) => [
             styles.profileButton,
@@ -1391,6 +1396,13 @@ export default function DashboardScreen({
         visible={cloudPanelOpen}
         onClose={() => setCloudPanelOpen(false)}
         signedIn={signedIn}
+      />
+      <ProfilePanel
+        visible={profilePanelOpen}
+        onClose={() => setProfilePanelOpen(false)}
+        profilePhoto={profilePhoto}
+        signedIn={signedIn}
+        onLogout={() => onLogout?.()}
       />
       <UpdatePanel
         visible={updatePanelOpen}

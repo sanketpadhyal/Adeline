@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { getProfilePhoto, observeSession } from './src/auth/firebase/google';
+import { getProfilePhoto, observeSession, signOutSession } from './src/auth/firebase/google';
 import { MD3DarkTheme, PaperProvider } from 'react-native-paper';
 import AuthScreen from './src/auth/AuthScreen';
 import DashboardScreen from './src/dashboard/DashboardScreen';
@@ -122,6 +122,12 @@ export default function App() {
           signedIn={signedIn}
           ready={launchDone}
           onRequirePermissions={step => setSetupStep(step)}
+          onLogout={() => {
+            setIsGuest(false);
+            setSetupStep('pending');
+            void AsyncStorage.removeItem(GUEST_SESSION_KEY).catch(() => undefined);
+            if (signedIn) void signOutSession().catch(() => undefined);
+          }}
         />
       ) : signedIn || !guestChecked || !sessionChecked ? null : (
         <AuthScreen
