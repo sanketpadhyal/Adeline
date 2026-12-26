@@ -7,6 +7,16 @@ import { searchYouTubeMusicAll } from '../youtube/search';
 import { AlbumCarouselSection, SongCarouselSection } from './FeedSections';
 import type { FeedAlbum, FeedSong } from './newbieData';
 
+type CachedForYou = {
+  suggestedSongs: FeedSong[];
+  suggestedAlbums: FeedAlbum[];
+  artistTracks: FeedSong[];
+  freshMixSongs: FeedSong[];
+  chillSongs: FeedSong[];
+};
+
+const forYouMemoryCache = new Map<string, CachedForYou>();
+
 function mapSongs(
   raw: Array<{ id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }>,
   exclude: Set<string>,
@@ -43,13 +53,6 @@ function ForYouFeed({
   onSelectAlbum: (album: FeedAlbum) => void;
 }) {
   const data = useUserData();
-  const [suggestedSongs, setSuggestedSongs] = useState<FeedSong[]>([]);
-  const [suggestedAlbums, setSuggestedAlbums] = useState<FeedAlbum[]>([]);
-  const [artistTracks, setArtistTracks] = useState<FeedSong[]>([]);
-  const [freshMixSongs, setFreshMixSongs] = useState<FeedSong[]>([]);
-  const [chillSongs, setChillSongs] = useState<FeedSong[]>([]);
-  const [loading, setLoading] = useState(false);
-
   const topArtists = useMemo(() => {
     const counts = new Map<string, number>();
     for (const s of data.playedSongsHistory) {
@@ -66,35 +69,101 @@ function ForYouFeed({
   const primaryArtist = topArtists[refreshKey % Math.max(1, topArtists.length)] ?? '';
   const secondaryArtist = topArtists[(refreshKey + 1) % Math.max(1, topArtists.length)] ?? primaryArtist;
   const seedKey = `${topArtists.join('|')}:${refreshKey}`;
+  const cached = forYouMemoryCache.get(seedKey);
+
+  const [suggestedSongs, setSuggestedSongs] = useState<FeedSong[]>(cached?.suggestedSongs ?? []);
+  const [suggestedAlbums, setSuggestedAlbums] = useState<FeedAlbum[]>(cached?.suggestedAlbums ?? []);
+  const [artistTracks, setArtistTracks] = useState<FeedSong[]>(cached?.artistTracks ?? []);
+  const [freshMixSongs, setFreshMixSongs] = useState<FeedSong[]>(cached?.freshMixSongs ?? []);
+  const [chillSongs, setChillSongs] = useState<FeedSong[]>(cached?.chillSongs ?? []);
+  const [loading, setLoading] = useState(!cached);
 
   useEffect(() => {
     if (!primaryArtist) return;
-    const controller = new AbortController();
+    const hit = forYouMemoryCache.get(seedKey);
+    if (hit) {
+      Promise.resolve().then(() => {
+        setSuggestedSongs(hit.suggestedSongs);
+        setSuggestedAlbums(hit.suggestedAlbums);
+        setArtistTracks(hit.artistTracks);
+        setFreshMixSongs(hit.freshMixSongs);
+        setChillSongs(hit.chillSongs);
+        setLoading(false);
+      });
+      return;
+    }
 
-    Promise.resolve()
-      .then(() => {
-        if (!controller.signal.aborted) setLoading(true);
-        return Promise.all([
-          searchYouTubeMusicSongs(`${primaryArtist} similar songs mix`, controller.signal),
-          searchYouTubeMusicAll(`${secondaryArtist} best albums`, controller.signal),
-          searchYouTubeMusicSongs(`${secondaryArtist} top tracks`, controller.signal),
-          searchYouTubeMusicSongs(`${primaryArtist} radio hits`, controller.signal),
-          searchYouTubeMusicSongs(`${primaryArtist} chill acoustic`, controller.signal),
-        ]);
-      })
-      .then(([mixRes, albumsRes, topRes, radioRes, chillRes]) => {
+    const controller = new AbortController();
+    const seen = new Set(data.playedSongsHistory.map(s => s.id));
+    const bucket: CachedForYou = {
+      suggestedSongs: [],
+      suggestedAlbums: [],
+      artistTracks: [],
+      freshMixSongs: [],
+      chillSongs: [],
+    };
+    let pending = 5;
+    const finishOne = () => {
+      pending -= 1;
+      if (!controller.signal.aborted && pending <= 0) {
+        if (bucket.suggestedSongs.length > 0) forYouMemoryCache.set(seedKey, bucket);
+        setLoading(false);
+      }
+    };
+
+    Promise.resolve().then(() => {
+      if (!controller.signal.aborted) setLoading(true);
+    });
+
+    searchYouTubeMusicSongs(`${primaryArtist} mix`, controller.signal)
+      .then(res => {
         if (controller.signal.aborted) return;
-        const seen = new Set(data.playedSongsHistory.map(s => s.id));
-        setSuggestedSongs(mapSongs(mixRes, seen, 16));
-        setArtistTracks(mapSongs(topRes, seen, 16));
-        setFreshMixSongs(mapSongs(radioRes, seen, 16));
-        setChillSongs(mapSongs(chillRes, seen, 16));
-        setSuggestedAlbums(albumsRes.albums.slice(0, 14));
+        const mapped = mapSongs(res, seen, 16);
+        bucket.suggestedSongs = mapped;
+        setSuggestedSongs(mapped);
       })
       .catch(() => undefined)
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
+      .finally(finishOne);
+
+    searchYouTubeMusicAll(`${secondaryArtist} albums`, controller.signal)
+      .then(res => {
+        if (controller.signal.aborted) return;
+        const mapped = res.albums.slice(0, 14);
+        bucket.suggestedAlbums = mapped;
+        setSuggestedAlbums(mapped);
+      })
+      .catch(() => undefined)
+      .finally(finishOne);
+
+    searchYouTubeMusicSongs(`${secondaryArtist} hits`, controller.signal)
+      .then(res => {
+        if (controller.signal.aborted) return;
+        const mapped = mapSongs(res, seen, 16);
+        bucket.artistTracks = mapped;
+        setArtistTracks(mapped);
+      })
+      .catch(() => undefined)
+      .finally(finishOne);
+
+    searchYouTubeMusicSongs(`${primaryArtist} radio`, controller.signal)
+      .then(res => {
+        if (controller.signal.aborted) return;
+        const mapped = mapSongs(res, seen, 16);
+        bucket.freshMixSongs = mapped;
+        setFreshMixSongs(mapped);
+      })
+      .catch(() => undefined)
+      .finally(finishOne);
+
+    searchYouTubeMusicSongs(`${primaryArtist} chill`, controller.signal)
+      .then(res => {
+        if (controller.signal.aborted) return;
+        const mapped = mapSongs(res, seen, 16);
+        bucket.chillSongs = mapped;
+        setChillSongs(mapped);
+      })
+      .catch(() => undefined)
+      .finally(finishOne);
 
     return () => controller.abort();
   }, [seedKey, primaryArtist, secondaryArtist]);
@@ -204,7 +273,7 @@ function ForYouFeed({
       )}
       {loading && suggestedSongs.length === 0 && (
         <View style={styles.loader}>
-          <M3LoadingIndicator size={32} color="#B8F22E" />
+          <M3LoadingIndicator size={34} color="#FFFFFF" />
         </View>
       )}
     </View>
