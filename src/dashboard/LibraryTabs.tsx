@@ -374,6 +374,23 @@ export const CachedTab = memo(function CachedTab({
           />
         </View>
       )}
+      <View style={styles.cacheSummary}>
+        <View style={styles.cacheSummaryItem}>
+          <Ionicons name="musical-notes-outline" size={18} color="#B8F22E" />
+          <View>
+            <Text style={styles.cacheSummaryValue}>{data.cachedSongs.length}</Text>
+            <Text style={styles.cacheSummaryLabel}>Songs stored</Text>
+          </View>
+        </View>
+        <View style={styles.cacheSummaryDivider} />
+        <View style={styles.cacheSummaryItem}>
+          <Ionicons name="cloud-download-outline" size={18} color="#B8F22E" />
+          <View>
+            <Text style={styles.cacheSummaryValue}>{formatBytes(totalBytes)}</Text>
+            <Text style={styles.cacheSummaryLabel}>On this device</Text>
+          </View>
+        </View>
+      </View>
 
       {data.cachedSongs.length === 0 ? (
         <EmptyState
@@ -546,6 +563,11 @@ const styles = StyleSheet.create({
   cacheCapacity: { marginTop: 12, marginBottom: 8, gap: 5 },
   cacheCapacityLabels: { flexDirection: 'row', justifyContent: 'space-between' },
   cacheCapacityProgress: { width: '100%', height: 8 },
+  cacheSummary: { flexDirection: 'row', alignItems: 'center', marginTop: 12, marginBottom: 8, padding: 13, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  cacheSummaryItem: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  cacheSummaryDivider: { width: 1, height: 34, marginHorizontal: 10, backgroundColor: 'rgba(255,255,255,0.14)' },
+  cacheSummaryValue: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  cacheSummaryLabel: { color: 'rgba(255,255,255,0.58)', fontSize: 11.5, marginTop: 2 },
   cachedActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cachedPlayAllPill: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, borderRadius: 18, backgroundColor: '#FFFFFF', overflow: 'hidden' },
   cachedPlayAllLabel: { color: '#111111', fontSize: 12, fontWeight: '700' },
