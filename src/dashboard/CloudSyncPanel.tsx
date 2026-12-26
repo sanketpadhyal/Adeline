@@ -166,7 +166,7 @@ function CloudSyncPanel({
               <Text style={styles.emptyHistoryText}>No sync history yet. Auto-sync runs every 2–3 hours.</Text>
             </View>
           ) : (
-            data.syncHistory.slice(0, 4).map(entry => {
+            data.syncHistory.slice(0, 2).map(entry => {
               const iconName =
                 entry.status === 'synced'
                   ? 'checkmark-circle'
