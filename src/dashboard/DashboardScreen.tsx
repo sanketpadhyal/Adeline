@@ -147,6 +147,7 @@ export default function DashboardScreen({
   const userData = useUserData();
   const hasActiveDownloads = useHasActiveDownloads();
   const [cloudPanelOpen, setCloudPanelOpen] = useState(false);
+  const [logoutSyncing, setLogoutSyncing] = useState(false);
   const [profilePanelOpen, setProfilePanelOpen] = useState(false);
   const [updatePanelOpen, setUpdatePanelOpen] = useState(false);
   const [networkNoticeVisible, setNetworkNoticeVisible] = useState(false);
@@ -1394,15 +1395,31 @@ export default function DashboardScreen({
       )}
       <CloudSyncPanel
         visible={cloudPanelOpen}
-        onClose={() => setCloudPanelOpen(false)}
+        onClose={() => {
+          if (logoutSyncing) return;
+          setCloudPanelOpen(false);
+        }}
         signedIn={signedIn}
+        logoutAfterSync={logoutSyncing}
+        onLogoutComplete={() => {
+          setLogoutSyncing(false);
+          setCloudPanelOpen(false);
+          onLogout?.();
+        }}
       />
       <ProfilePanel
         visible={profilePanelOpen}
         onClose={() => setProfilePanelOpen(false)}
         profilePhoto={profilePhoto}
         signedIn={signedIn}
-        onLogout={() => onLogout?.()}
+        onLogout={() => {
+          if (signedIn) {
+            setLogoutSyncing(true);
+            setCloudPanelOpen(true);
+          } else {
+            onLogout?.();
+          }
+        }}
       />
       <UpdatePanel
         visible={updatePanelOpen}

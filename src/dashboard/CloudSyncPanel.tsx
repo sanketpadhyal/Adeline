@@ -77,14 +77,41 @@ function CloudSyncPanel({
   visible,
   onClose,
   signedIn,
+  logoutAfterSync = false,
+  onLogoutComplete,
 }: {
   visible: boolean;
   onClose: () => void;
   signedIn: boolean;
+  logoutAfterSync?: boolean;
+  onLogoutComplete?: () => void;
 }) {
   const data = useUserData();
   const timeSpentSec = useTimeSpentSec();
   const prevHistoryLenRef = useRef(data.syncHistory.length);
+  const logoutStartedRef = useRef(false);
+
+  useEffect(() => {
+    if (!visible || !logoutAfterSync || !signedIn) {
+      logoutStartedRef.current = false;
+      return;
+    }
+    if (logoutStartedRef.current) return;
+    logoutStartedRef.current = true;
+    let active = true;
+    void (async () => {
+      try {
+        await syncWithCloud({ reason: 'manual' });
+      } catch {
+      }
+      if (!active) return;
+      await new Promise<void>(resolve => setTimeout(resolve, 650));
+      if (active) onLogoutComplete?.();
+    })();
+    return () => {
+      active = false;
+    };
+  }, [visible, logoutAfterSync, signedIn, onLogoutComplete]);
 
   useEffect(() => {
     if (visible && data.syncHistory.length !== prevHistoryLenRef.current) {
