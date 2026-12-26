@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { memo, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { UniversalPanel, usePanelClose } from '../panel/AlertPanel';
+import { UniversalPanel } from '../panel/AlertPanel';
 import type { LyricsData } from '../youtube/playerExtras';
 import type { ExtraTrackItem } from './PlayerExtraSections';
 
@@ -169,7 +169,6 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
   onSetSleepTimer?: (minutes: number | null) => void;
 }) {
   const heartScale = useRef(new Animated.Value(1)).current;
-  const closePanel = usePanelClose();
 
   function handleLikePress() {
     Vibration.vibrate(10);
@@ -185,39 +184,43 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
 
   return (
     <UniversalPanel visible={visible} onClose={onClose}>
-      <View style={styles.sheetTrackHeader}>
-        <Image source={{ uri: track.artworkUrl }} contentFit="cover" style={styles.sheetThumb} />
-        <View style={styles.sheetTrackMeta}>
-          <Text numberOfLines={1} style={styles.sheetTrackTitle}>{track.title}</Text>
-          <Text numberOfLines={1} style={styles.sheetTrackArtist}>{track.artistName}</Text>
-        </View>
-      </View>
+      {closePanel => (
+        <>
+          <View style={styles.sheetTrackHeader}>
+            <Image source={{ uri: track.artworkUrl }} contentFit="cover" style={styles.sheetThumb} />
+            <View style={styles.sheetTrackMeta}>
+              <Text numberOfLines={1} style={styles.sheetTrackTitle}>{track.title}</Text>
+              <Text numberOfLines={1} style={styles.sheetTrackArtist}>{track.artistName}</Text>
+            </View>
+          </View>
 
-      <View style={styles.sheetDivider} />
+          <View style={styles.sheetDivider} />
 
-      <ScrollView showsVerticalScrollIndicator={false} style={styles.sheetScroll}>
-        <Pressable style={styles.menuRow} onPress={() => { closePanel(); onShare(); }}>
-          <Ionicons name="share-outline" size={22} color="#E4E4E7" />
-          <Text style={styles.menuLabel}>Share</Text>
-        </Pressable>
+          <ScrollView showsVerticalScrollIndicator={false} style={styles.sheetScroll}>
+            <Pressable style={styles.menuRow} onPress={() => { closePanel(); onShare(); }}>
+              <Ionicons name="share-outline" size={22} color="#E4E4E7" />
+              <Text style={styles.menuLabel}>Share</Text>
+            </Pressable>
 
-        <Pressable style={styles.menuRow} onPress={handleLikePress}>
-          <Animated.View style={{ transform: [{ scale: heartScale }] }}>
-            <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? '#EF4444' : '#E4E4E7'} />
-          </Animated.View>
-          <Text style={styles.menuLabel}>{liked ? 'Remove from Liked songs' : 'Add to Liked songs'}</Text>
-        </Pressable>
+            <Pressable style={styles.menuRow} onPress={handleLikePress}>
+              <Animated.View style={{ transform: [{ scale: heartScale }] }}>
+                <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? '#EF4444' : '#E4E4E7'} />
+              </Animated.View>
+              <Text style={styles.menuLabel}>{liked ? 'Remove from Liked songs' : 'Add to Liked songs'}</Text>
+            </Pressable>
 
-        <Pressable style={styles.menuRow} onPress={() => { onToggleDownload(); closePanel(); }}>
-          <MaterialIcons name={downloaded ? 'download-done' : 'download'} size={22} color={downloaded ? '#B8F22E' : '#E4E4E7'} />
-          <Text style={styles.menuLabel}>{downloaded ? 'Downloaded' : 'Download'}</Text>
-        </Pressable>
+            <Pressable style={styles.menuRow} onPress={() => { onToggleDownload(); closePanel(); }}>
+              <MaterialIcons name={downloaded ? 'download-done' : 'download'} size={22} color={downloaded ? '#B8F22E' : '#E4E4E7'} />
+              <Text style={styles.menuLabel}>{downloaded ? 'Downloaded' : 'Download'}</Text>
+            </Pressable>
 
-        <Pressable style={styles.menuRow} onPress={() => { closePanel(); onOpenQueue(); }}>
-          <Ionicons name="list" size={22} color="#E4E4E7" />
-          <Text style={styles.menuLabel}>Go to Queue</Text>
-        </Pressable>
-      </ScrollView>
+            <Pressable style={styles.menuRow} onPress={() => { closePanel(); onOpenQueue(); }}>
+              <Ionicons name="list" size={22} color="#E4E4E7" />
+              <Text style={styles.menuLabel}>Go to Queue</Text>
+            </Pressable>
+          </ScrollView>
+        </>
+      )}
     </UniversalPanel>
   );
 });
