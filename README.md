@@ -36,6 +36,27 @@
 
 ---
 
+## App Preview
+
+| Home | Search | Now Playing |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/home.webp" alt="Adeline Home dashboard" width="220" /> | <img src="docs/screenshots/search.webp" alt="Adeline Search screen" width="220" /> | <img src="docs/screenshots/player.webp" alt="Adeline Now Playing screen" width="220" /> |
+
+<p align="center">
+  <table>
+    <tr>
+      <th align="center">Cached Songs</th>
+      <th align="center">Downloads</th>
+    </tr>
+    <tr>
+      <td align="center"><img src="docs/screenshots/cached.webp" alt="Adeline Cached songs screen" width="220" /></td>
+      <td align="center"><img src="docs/screenshots/downloads.webp" alt="Adeline Downloads screen" width="220" /></td>
+    </tr>
+  </table>
+</p>
+
+---
+
 ## How Adeline Works
 
 <p align="center">
