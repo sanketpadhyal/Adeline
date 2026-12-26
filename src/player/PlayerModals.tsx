@@ -150,6 +150,7 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
   sleepMinutes,
   onToggleLike,
   onToggleDownload,
+  onRemoveFromDevice,
   onShare,
   onOpenLyrics,
   onOpenQueue,
@@ -163,6 +164,7 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
   sleepMinutes?: number | null;
   onToggleLike: () => void;
   onToggleDownload: () => void;
+  onRemoveFromDevice?: () => void;
   onShare: () => void;
   onOpenLyrics: () => void;
   onOpenQueue: () => void;
@@ -224,6 +226,13 @@ export const MoreOptionsModal = memo(function MoreOptionsModal({
               <MaterialIcons name={downloaded ? 'download-done' : 'download'} size={22} color={downloaded ? '#B8F22E' : '#E4E4E7'} />
               <Text style={styles.menuLabel}>{downloaded ? 'Downloaded' : 'Download'}</Text>
             </Pressable>
+
+            {onRemoveFromDevice && (
+              <Pressable style={styles.menuRow} onPress={() => { onRemoveFromDevice(); closePanel(); }}>
+                <MaterialIcons name="delete-outline" size={22} color="#F87171" />
+                <Text style={[styles.menuLabel, styles.removeDeviceLabel]}>Remove from device</Text>
+              </Pressable>
+            )}
 
             <Pressable style={styles.menuRow} onPress={() => { closePanel(); onOpenQueue(); }}>
               <Ionicons name="list" size={22} color="#E4E4E7" />
@@ -591,6 +600,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '500',
   },
+  removeDeviceLabel: { color: '#F87171' },
   sleepChipsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

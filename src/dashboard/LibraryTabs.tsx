@@ -5,9 +5,9 @@ import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 
 import {
   cancelSongDownload,
   clearAudioCache,
-  deleteSingleCachedSong,
   deleteSongDownload,
   formatBytes,
+  MAX_CACHED_SONGS,
   startSongDownload,
   useActiveDownloads,
   useUserData,
@@ -15,7 +15,7 @@ import {
   type StoredSong,
 } from '../config';
 import type { FeedAlbum } from './newbieData';
-import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
+import M3WavyProgress, { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 
 function toFeedAlbum(album: StoredAlbum): FeedAlbum {
   return {
@@ -284,11 +284,13 @@ export const CachedTab = memo(function CachedTab({
   topPadding,
   scrollY,
   onSelectSong,
+  onSelectOptions,
 }: {
   active: boolean;
   topPadding: number;
   scrollY?: Animated.Value;
   onSelectSong: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
+  onSelectOptions?: (song: { id: string; videoId?: string; title: string; artistName: string; artworkUrl: string }) => void;
 }) {
   const data = useUserData();
   const totalBytes = useMemo(
@@ -319,6 +321,20 @@ export const CachedTab = memo(function CachedTab({
           </Pressable>
         )}
       </View>
+      {data.cachedSongs.length > 0 && (
+        <View style={styles.cacheCapacity}>
+          <View style={styles.cacheCapacityLabels}>
+            <Text style={styles.metaCaption}>Cache capacity</Text>
+            <Text style={styles.metaCaption}>{data.cachedSongs.length} / {MAX_CACHED_SONGS} tracks</Text>
+          </View>
+          <M3WavyProgress
+            progress={Math.min(data.cachedSongs.length / MAX_CACHED_SONGS, 1)}
+            playing={false}
+            indicatorColor="#B8F22E"
+            style={styles.cacheCapacityProgress}
+          />
+        </View>
+      )}
 
       {data.cachedSongs.length === 0 ? (
         <EmptyState
@@ -339,11 +355,17 @@ export const CachedTab = memo(function CachedTab({
               <View style={styles.songMeta}>
                 <Text numberOfLines={1} style={styles.songTitle}>{song.title}</Text>
                 <Text numberOfLines={1} style={styles.songSub}>
-                  {song.artistName} · {formatBytes(song.sizeBytes)}
+                  {song.artistName} · {formatBytes(song.sizeBytes)} cached
                 </Text>
               </View>
-              <Pressable hitSlop={10} onPress={() => deleteSingleCachedSong(song.id)}>
-                <Ionicons name="trash-outline" size={18} color="rgba(255,255,255,0.55)" />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`More options for ${song.title}`}
+                hitSlop={10}
+                onPress={() => onSelectOptions?.(song)}
+                style={styles.songOptionsButton}
+              >
+                <Ionicons name="ellipsis-vertical" size={19} color="rgba(255,255,255,0.72)" />
               </Pressable>
             </Pressable>
           ))}
@@ -481,6 +503,9 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   pageTitle: { color: '#FFFFFF', fontSize: 28, fontWeight: '800', letterSpacing: -0.6, marginBottom: 4 },
   metaCaption: { color: 'rgba(255,255,255,0.58)', fontSize: 12.5 },
+  cacheCapacity: { marginTop: 12, marginBottom: 8, gap: 5 },
+  cacheCapacityLabels: { flexDirection: 'row', justifyContent: 'space-between' },
+  cacheCapacityProgress: { width: '100%', height: 8 },
   clearPill: {
     paddingHorizontal: 12,
     paddingVertical: 7,
@@ -521,6 +546,7 @@ const styles = StyleSheet.create({
   },
   songArt: { width: 50, height: 50, borderRadius: 10, backgroundColor: '#1C1C1E' },
   songMeta: { flex: 1 },
+  songOptionsButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center', marginLeft: 4 },
   songTitle: { color: '#FFFFFF', fontSize: 14.5, fontWeight: '700' },
   songSub: { color: 'rgba(255,255,255,0.58)', fontSize: 12, marginTop: 2 },
   downloadCard: {

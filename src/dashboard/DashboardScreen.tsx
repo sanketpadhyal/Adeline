@@ -29,6 +29,7 @@ import { useAppBackHandler } from '../navigation/backHandler';
 import { needsNotificationPermission } from '../setup-pages/notifications';
 import { needsBackgroundPlayPermission } from '../setup-pages/backgroundPlay';
 import {
+  deleteSingleCachedSong,
   deleteSongDownload,
   recordAlbumPlay,
   startSongDownload,
@@ -186,7 +187,9 @@ export default function DashboardScreen({
   const [activeAlbum, setActiveAlbum] = useState<FeedAlbum | null>(null);
   const [playingAlbum, setPlayingAlbum] = useState<FeedAlbum | null>(null);
   const [optionsSong, setOptionsSong] = useState<TrackItem | null>(null);
+  const [optionsSongIsCached, setOptionsSongIsCached] = useState(false);
   const handleSelectOptions = useCallback((song: FeedSong) => {
+    setOptionsSongIsCached(false);
     setOptionsSong({
       id: song.id,
       videoId: song.videoId,
@@ -194,6 +197,10 @@ export default function DashboardScreen({
       artistName: song.artistName,
       artworkUrl: song.artworkUrl,
     });
+  }, []);
+  const handleSelectCachedOptions = useCallback((song: TrackItem) => {
+    setOptionsSongIsCached(true);
+    setOptionsSong(song);
   }, []);
   const hiddenGems = useMemo(() => newbieFeed?.globalHits.slice().reverse().slice(0, 12) ?? [], [newbieFeed]);
   const discoverAlbums = useMemo(
@@ -973,6 +980,7 @@ export default function DashboardScreen({
                     topPadding={12}
                     scrollY={tabScrollY}
                     onSelectSong={handleSelectSong}
+                    onSelectOptions={handleSelectCachedOptions}
                   />
                 </View>
               )}
@@ -1104,7 +1112,10 @@ export default function DashboardScreen({
       {optionsSong && (
         <MoreOptionsModal
           visible={Boolean(optionsSong)}
-          onClose={() => setOptionsSong(null)}
+          onClose={() => {
+            setOptionsSong(null);
+            setOptionsSongIsCached(false);
+          }}
           track={optionsSong}
           liked={userData.likedSongs.some(item => item.id === optionsSong.id && item.liked)}
           downloaded={userData.downloads.some(item => item.id === optionsSong.id)}
@@ -1116,6 +1127,7 @@ export default function DashboardScreen({
               void startSongDownload(optionsSong);
             }
           }}
+          onRemoveFromDevice={optionsSongIsCached ? () => deleteSingleCachedSong(optionsSong.id) : undefined}
           onShare={() => {
             Share.share({
               message: `${optionsSong.title} - ${optionsSong.artistName}`,
