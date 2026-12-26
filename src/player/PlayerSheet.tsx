@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type ArtworkPalette, getArtworkPalette, M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 import {
   cacheSongInBackground,
+  cancelBackgroundCache,
   deleteSongDownload,
   getBestPlayableLocalUri,
   recordSongPlay,
@@ -180,6 +181,14 @@ function PlayerSheet({
   const modalOpenRef = useRef(false);
   modalOpenRef.current = optionsOpen || queueOpen || lyricsOpen || sleepModalOpen;
   const hydratedTrackRef = useRef('');
+  const pendingCacheRef = useRef<{
+    song: TrackItem;
+    url: string;
+    userAgent: string;
+    mimeType: string;
+    durationSec: number;
+    started: boolean;
+  } | null>(null);
   const latestPlaybackRef = useRef({ track, positionSec: 0, wasPlaying: false });
   const lastPersistedAtRef = useRef(0);
   const playing = status.playing;
@@ -193,6 +202,14 @@ function PlayerSheet({
 
   useEffect(() => {
     if (elapsed > 0) lastPosRef.current = elapsed;
+    const pending = pendingCacheRef.current;
+    if (pending && !pending.started && status.playing && !buffering) {
+      const threshold = Math.min(25, Math.max(8, pending.durationSec > 0 ? pending.durationSec / 3 : 20));
+      if (elapsed >= threshold) {
+        pending.started = true;
+        cacheSongInBackground(pending.song, pending.url, pending.userAgent, pending.mimeType);
+      }
+    }
     latestPlaybackRef.current = { track, positionSec: elapsed, wasPlaying: status.playing };
     if (hydratedTrackRef.current !== track.id) return;
     const now = Date.now();
@@ -297,6 +314,8 @@ function PlayerSheet({
 
   useEffect(() => {
     const reqId = ++requestIdRef.current;
+    pendingCacheRef.current = null;
+    cancelBackgroundCache(track.id);
     setScrubRatio(null);
     scrubRatioRef.current = null;
     setLyrics(null);
@@ -453,18 +472,20 @@ function PlayerSheet({
           if (reqId === requestIdRef.current) setBuffering(false);
           return;
         }
-        cacheSongInBackground(
-          {
+        pendingCacheRef.current = {
+          song: {
             id: track.id,
             videoId: targetVideoId,
             title: track.title,
             artistName: track.artistName,
             artworkUrl: track.artworkUrl,
           },
-          resolved.url,
-          resolved.userAgent,
-          resolved.mimeType,
-        );
+          url: resolved.url,
+          userAgent: resolved.userAgent,
+          mimeType: resolved.mimeType,
+          durationSec: resolved.durationSec,
+          started: false,
+        };
         if (shouldResumePlaying) {
           recordSongPlay({
             id: track.id,

@@ -35,6 +35,7 @@ type DownloadListener = () => void;
 const listeners = new Set<DownloadListener>();
 let activeDownloads: Record<string, ActiveDownload> = {};
 const cachingInFlight = new Set<string>();
+let currentCacheSongId: string | null = null;
 let progressSub: { remove(): void } | null = null;
 
 function emit() {
@@ -197,6 +198,14 @@ export function deleteSongDownload(songId: string) {
   removeDownloadedSong(songId);
 }
 
+export function cancelBackgroundCache(exceptSongId?: string) {
+  if (currentCacheSongId && currentCacheSongId !== exceptSongId) {
+    cancelAudioDownload(currentCacheSongId);
+    cachingInFlight.delete(currentCacheSongId);
+    currentCacheSongId = null;
+  }
+}
+
 export function cacheSongInBackground(
   song: StoredSong,
   streamUrl: string,
@@ -209,6 +218,8 @@ export function cacheSongInBackground(
     upsertCachedSong({ ...existing, ...song, lastPlayedAt: Date.now() });
     return;
   }
+  cancelBackgroundCache(song.id);
+  currentCacheSongId = song.id;
   cachingInFlight.add(song.id);
   void downloadAudioToFile(song.id, streamUrl, userAgent, 'cache', mimeType)
     .then(result => {
@@ -224,6 +235,7 @@ export function cacheSongInBackground(
     })
     .finally(() => {
       cachingInFlight.delete(song.id);
+      if (currentCacheSongId === song.id) currentCacheSongId = null;
     });
 }
 
