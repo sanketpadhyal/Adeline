@@ -28,9 +28,10 @@ function toFeedAlbum(album: StoredAlbum): FeedAlbum {
   };
 }
 
-function PlaylistButton({ label, selected, onPress, children }: {
+function PlaylistButton({ label, selected, playing, onPress, children }: {
   label: string;
   selected?: boolean;
+  playing?: boolean;
   onPress: () => void;
   children: ReactNode;
 }) {
@@ -49,9 +50,8 @@ function PlaylistButton({ label, selected, onPress, children }: {
         selected === undefined ? styles.playlistPlay : styles.likedFilter,
         filled && styles.playlistFilled,
         hovered && (filled ? styles.filledHover : styles.tonalHover),
-        selected !== undefined && (hovered || pressed) && styles.filterHover,
+        (hovered || pressed || playing) && styles.filterHover,
         selected && styles.filterSelected,
-        selected === undefined && pressed && styles.playlistPressed,
       ]}
     >
       {children}
@@ -218,6 +218,7 @@ export const LikedTab = memo(function LikedTab({
   scrollY,
   onSelectSong,
   onSelectOptions,
+  playing,
   onPlayAll,
   onSelectAlbum,
 }: {
@@ -226,6 +227,7 @@ export const LikedTab = memo(function LikedTab({
   scrollY?: Animated.Value;
   onSelectSong: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
   onSelectOptions?: (song: { id: string; videoId?: string; title: string; artistName: string; artworkUrl: string }) => void;
+  playing: boolean;
   onPlayAll: () => void;
   onSelectAlbum: (album: FeedAlbum) => void;
 }) {
@@ -290,7 +292,7 @@ export const LikedTab = memo(function LikedTab({
               })}
             </View>
             {!showAlbums && (
-              <PlaylistButton label="Play all liked songs" onPress={onPlayAll}>
+              <PlaylistButton label="Play all liked songs" playing={playing} onPress={onPlayAll}>
                 <Ionicons name="play" size={28} color="#101010" />
               </PlaylistButton>
             )}
@@ -354,6 +356,7 @@ export const CachedTab = memo(function CachedTab({
   scrollY,
   onSelectSong,
   onSelectOptions,
+  playing,
   onPlayAll,
   onClearAll,
 }: {
@@ -362,6 +365,7 @@ export const CachedTab = memo(function CachedTab({
   scrollY?: Animated.Value;
   onSelectSong: (song: { id: string; videoId?: string; name: string; artistName: string; artworkUrl: string }) => void;
   onSelectOptions?: (song: { id: string; videoId?: string; title: string; artistName: string; artworkUrl: string }) => void;
+  playing: boolean;
   onPlayAll: () => void;
   onClearAll: () => void;
 }) {
@@ -421,7 +425,7 @@ export const CachedTab = memo(function CachedTab({
             >
               <Ionicons name="trash-outline" size={22} color="#E2E2E2" />
             </Pressable>
-            <PlaylistButton label="Play all cached songs offline" onPress={onPlayAll}>
+            <PlaylistButton label="Play all cached songs offline" playing={playing} onPress={onPlayAll}>
               <Ionicons name="play" size={28} color="#101010" />
             </PlaylistButton>
           </View>

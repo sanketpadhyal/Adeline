@@ -264,7 +264,7 @@ export default function DashboardScreen({
   const [playback, setPlayback] = useState<{
     track: TrackItem;
     queue: TrackItem[];
-    offlineOnly?: boolean;
+    library?: 'liked' | 'cached';
     album?: FeedAlbum;
     restorePosition?: number;
   } | null>(null);
@@ -381,12 +381,12 @@ export default function DashboardScreen({
   const startPlayback = useCallback(async (
     track: TrackItem,
     queue: TrackItem[] = [track],
-    offlineOnly = false,
+    library?: 'liked' | 'cached',
     album?: FeedAlbum,
   ) => {
     const request = ++playbackRequest.current;
     if (!await ensurePlaybackPermissions() || request !== playbackRequest.current) return;
-    setPlayback({ track, queue, offlineOnly, album });
+    setPlayback({ track, queue, library, album });
     if (album) recordAlbumPlay(album);
   }, [ensurePlaybackPermissions]);
 
@@ -425,7 +425,7 @@ export default function DashboardScreen({
     if (likedTracks.length === 0) return;
     const startIndex = songId ? Math.max(0, likedTracks.findIndex(song => song.id === songId)) : 0;
     const orderedQueue = [...likedTracks.slice(startIndex), ...likedTracks.slice(0, startIndex)];
-    void startPlayback(orderedQueue[0], orderedQueue, false);
+    void startPlayback(orderedQueue[0], orderedQueue, 'liked');
   }, [startPlayback, userData.likedSongs]);
   const handleSelectLikedSong = useCallback((song: { id: string }) => {
     startLikedQueue(song.id);
@@ -444,7 +444,7 @@ export default function DashboardScreen({
     if (cachedTracks.length === 0) return;
     const startIndex = songId ? Math.max(0, cachedTracks.findIndex(song => song.id === songId)) : 0;
     const orderedQueue = [...cachedTracks.slice(startIndex), ...cachedTracks.slice(0, startIndex)];
-    void startPlayback(orderedQueue[0], orderedQueue, true);
+    void startPlayback(orderedQueue[0], orderedQueue, 'cached');
   }, [startPlayback, userData.cachedSongs]);
   const handleSelectCachedSong = useCallback((song: { id: string }) => {
     startCachedQueue(song.id);
@@ -1044,6 +1044,7 @@ export default function DashboardScreen({
               {visitedTabs.liked && (
                 <View style={[styles.tabContent, activeTab !== 'liked' && styles.hiddenTab]}>
                   <LikedTab
+                    playing={isTrackPlaying && playback?.library === 'liked'}
                     active={activeTab === 'liked'}
                     topPadding={12}
                     scrollY={tabScrollY}
@@ -1057,6 +1058,7 @@ export default function DashboardScreen({
               {visitedTabs.explore && (
                 <View style={[styles.tabContent, activeTab !== 'explore' && styles.hiddenTab]}>
                   <CachedTab
+                    playing={isTrackPlaying && playback?.library === 'cached'}
                     active={activeTab === 'explore'}
                     topPadding={12}
                     scrollY={tabScrollY}
@@ -1269,7 +1271,7 @@ export default function DashboardScreen({
         activeTrackId={activeTrack?.id}
         isPlaying={isTrackPlaying}
         isLoading={isTrackBusy}
-        onPlayTrack={(track, queue) => void startPlayback(track, queue, false, activeAlbum ?? undefined)}
+        onPlayTrack={(track, queue) => void startPlayback(track, queue, undefined, activeAlbum ?? undefined)}
         onClose={() => {
           setActiveAlbum(null);
           setAutoplayAlbumId(null);
@@ -1311,7 +1313,7 @@ export default function DashboardScreen({
             track={activeTrack}
             queueOverride={playback.queue}
             restorePosition={playback.restorePosition}
-            queueOfflineOnly={playback.offlineOnly}
+            queueOfflineOnly={playback.library === 'cached'}
             bottomInsetOffset={(compact ? 54 : 58) + Math.max(insets.bottom, 10)}
             onBeforePlay={ensurePlaybackPermissions}
             onChangeTrack={changeTrack}
