@@ -447,6 +447,9 @@ export default function AlbumDetailScreen({
 
   if (!active) return null;
   const hdArtworkUrl = toHdArtworkUrl(active.artworkUrl);
+  const isArtist = active.id.startsWith('UC') || active.id.startsWith('artist-') || active.id.startsWith('itunes-artist-');
+  const showArtistName = active.title.trim().toLowerCase() !== active.artistName.trim().toLowerCase();
+  const showDuration = totalDuration >= 30000 && tracks.every(track => track.durationMs > 0);
 
   return (
     <Animated.View
@@ -529,24 +532,26 @@ export default function AlbumDetailScreen({
                     transition={180}
                     style={styles.radioArtwork}
                   />
+                  <View pointerEvents="none" style={styles.discEdge} />
                   <View pointerEvents="none" style={styles.cdRing} />
                   <View pointerEvents="none" style={styles.cdHole} />
                 </Animated.View>
-                <Text style={styles.albumEyebrow}>{active.kindLabel.toUpperCase()}</Text>
+                <Text style={styles.albumEyebrow}>{isArtist ? 'ARTIST' : active.kindLabel.toUpperCase()}</Text>
                 <Text numberOfLines={2} style={styles.title}>{active.title}</Text>
-                <Text numberOfLines={1} style={styles.artist}>{active.artistName}</Text>
+                {showArtistName && <Text numberOfLines={1} style={styles.artist}>{active.artistName}</Text>}
                 {tracks.length > 0 && (
                   <Text numberOfLines={1} style={styles.metadata}>
-                    {`${tracks.length} songs  •  ${formatAlbumLength(totalDuration)}`}
+                    {tracks.length} {tracks.length === 1 ? 'song' : 'songs'}
+                    {showDuration && '  ·  ' + formatAlbumLength(totalDuration)}
                   </Text>
                 )}
               </View>
               <View style={styles.actionRow}>
                 <M3MorphButton
                   size={44}
-                  radius={22}
+                  radius={likedAlbum ? 13 : 22}
                   pressedRadius={13}
-                  backgroundColor={likedAlbum ? '#B8F22E' : 'rgba(255,255,255,0.12)'}
+                  backgroundColor={likedAlbum ? '#FFFFFF' : 'rgba(255,255,255,0.12)'}
                   rippleColor="rgba(255,255,255,0.22)"
                   accessibilityLabel={likedAlbum ? 'Unlike album' : 'Like album'}
                   onPress={handleToggleLikeAlbum}
@@ -583,7 +588,7 @@ export default function AlbumDetailScreen({
                 </M3MorphButton>
                 <M3MorphButton
                   size={58}
-                  radius={29}
+                  radius={isAlbumPlaying ? 16 : 29}
                   pressedRadius={18}
                   backgroundColor="#FFFFFF"
                   rippleColor="rgba(16,16,16,0.18)"
@@ -601,7 +606,8 @@ export default function AlbumDetailScreen({
                 </M3MorphButton>
               </View>
               <View style={styles.trackHeadingRow}>
-                <Text style={styles.trackHeading}>Tracks</Text>
+                <Text style={styles.trackHeading}>{isArtist ? 'Top songs' : 'Tracks'}</Text>
+                <View style={styles.headingRule} />
                 {tracks.length > 0 && <Text style={styles.trackCount}>{tracks.length}</Text>}
               </View>
               {loading ? (
@@ -615,7 +621,9 @@ export default function AlbumDetailScreen({
                   onPress={() => playTrack(track)}
                   style={({ pressed }) => [styles.trackRow, isCurrent && styles.trackRowActive, pressed && styles.pressed]}
                 >
-                  {isCurrent ? (
+                  {isArtist && track.artworkUrl && !isCurrent ? (
+                    <Image source={{ uri: track.artworkUrl }} contentFit="cover" style={styles.trackArt} />
+                  ) : isCurrent ? (
                     <EqualizerBars playing={isPlaying} />
                   ) : (
                     <Text style={styles.trackNumber}>{track.number}</Text>
@@ -624,7 +632,7 @@ export default function AlbumDetailScreen({
                     <Text numberOfLines={1} style={[styles.trackName, isCurrent && styles.trackNameActive]}>{track.name}</Text>
                     <Text numberOfLines={1} style={styles.trackArtist}>{track.artistName}</Text>
                   </View>
-                  <Text style={styles.trackDuration}>{track.duration}</Text>
+                  {track.durationMs > 0 && <Text style={styles.trackDuration}>{track.duration}</Text>}
                   <Pressable accessibilityRole="button" accessibilityLabel={`More options for ${track.name}`} hitSlop={8} onPress={() => playTrack(track)}>
                     <Ionicons name="ellipsis-vertical" size={18} color="#A4A4A8" />
                   </Pressable>
@@ -653,7 +661,6 @@ const styles = StyleSheet.create({
   headerThumb: { width: 32, height: 32, borderRadius: 6, backgroundColor: '#202024' },
   headerTitle: { flex: 1, color: '#FFFFFF', fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
   headerButton: { width: 42, height: 42, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 15, 15, 0.34)' },
-  headerLabel: { color: 'rgba(255,255,255,0.78)', fontSize: 12, fontWeight: '800', letterSpacing: 1.8 },
   content: { paddingHorizontal: 20, paddingTop: 2, paddingBottom: 210 },
   radioHero: { paddingTop: 8, paddingBottom: 6, alignItems: 'center', gap: 5 },
   radioArtworkWrap: {
@@ -663,18 +670,19 @@ const styles = StyleSheet.create({
     borderRadius: 98,
     overflow: 'hidden',
     backgroundColor: '#202024',
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.22)',
     marginBottom: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   radioArtwork: { width: '100%', height: '100%' },
+  discEdge: { position: 'absolute', inset: 5, borderWidth: 1, borderRadius: 98, borderColor: 'rgba(255,255,255,0.19)' },
   cdRing: {
     position: 'absolute',
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: 'rgba(255,255,255,0.18)',
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,0.35)',
@@ -689,8 +697,13 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.25)',
   },
   albumEyebrow: {
-    color: 'rgba(255,255,255,0.62)',
-    fontSize: 10.5,
+    color: '#FFFFFF',
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderRadius: 12,
+    overflow: 'hidden',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    fontSize: 10,
     fontWeight: '700',
     letterSpacing: 2.2,
     textAlign: 'center',
@@ -698,8 +711,8 @@ const styles = StyleSheet.create({
   },
   title: {
     color: '#FFFFFF',
-    fontSize: 26,
-    lineHeight: 31,
+    fontSize: 28,
+    lineHeight: 34,
     fontWeight: '800',
     letterSpacing: -0.6,
     textAlign: 'center',
@@ -714,22 +727,20 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   metadata: {
-    color: 'rgba(255,255,255,0.56)',
+    color: 'rgba(255,255,255,0.74)',
     fontSize: 12,
     fontWeight: '500',
     letterSpacing: 0.2,
     textAlign: 'center',
     marginTop: 2,
   },
-  duration: { color: '#A4A4A8', fontSize: 12 },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, marginBottom: 20 },
-  secondaryAction: { width: 44, height: 44, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
-  secondaryActionActive: { backgroundColor: '#FFFFFF' },
   actionSpacer: { flex: 1 },
-  playButton: { width: 58, height: 58, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   trackHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   trackHeading: { color: '#FFFFFF', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
-  trackCount: { color: '#A4A4A8', fontSize: 13 },
+  headingRule: { flex: 1, marginHorizontal: 14, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.22)' },
+  trackCount: { fontVariant: ['tabular-nums'], color: '#BDBDC3', fontSize: 13, fontWeight: '600' },
+  trackArt: { width: 46, height: 46, borderRadius: 10 },
   trackRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 8, borderRadius: 10, paddingHorizontal: 4 },
   trackRowActive: { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
   eqWrap: { width: 22, height: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2.5 },
