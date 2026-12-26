@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import {
   cancelAudioDownload,
   clearAudioCacheBucket,
+  completeStreamCache,
   deleteLocalAudioFile,
   downloadAudioToFile,
   localAudioFileExists,
@@ -221,7 +222,8 @@ export function cacheSongInBackground(
   cancelBackgroundCache(song.id);
   currentCacheSongId = song.id;
   cachingInFlight.add(song.id);
-  void downloadAudioToFile(song.id, streamUrl, userAgent, 'cache', mimeType)
+  void completeStreamCache(song.id)
+    .then(teed => teed ?? downloadAudioToFile(song.id, streamUrl, userAgent, 'cache', mimeType))
     .then(result => {
       if (!result) return;
       upsertCachedSong({

@@ -25,7 +25,9 @@ type StreamProxyNative = {
     userAgent: string,
     contentLength: number,
     mimeType: string,
+    cacheSongId?: string | null,
   ): string;
+  completeStreamCache?(songId: string): Promise<DownloadFileResult | null>;
   getPoToken(videoId: string): Promise<PoTokenResult | null>;
   peekPoToken(videoId: string): PoTokenResult | null;
   downloadToFile?(
@@ -53,9 +55,19 @@ export function getProxiedStreamUrl(
   userAgent: string,
   contentLength: number,
   mimeType: string,
+  cacheSongId?: string | null,
 ): string {
   if (!NativeProxy) return url;
-  return NativeProxy.registerStream(url, userAgent, contentLength, mimeType);
+  return NativeProxy.registerStream(url, userAgent, contentLength, mimeType, cacheSongId ?? null);
+}
+
+export async function completeStreamCache(songId: string): Promise<DownloadFileResult | null> {
+  if (!NativeProxy?.completeStreamCache) return null;
+  try {
+    return await NativeProxy.completeStreamCache(songId);
+  } catch {
+    return null;
+  }
 }
 
 export async function getPoToken(videoId: string): Promise<PoTokenResult | null> {

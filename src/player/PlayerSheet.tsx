@@ -508,6 +508,7 @@ function PlayerSheet({
             resolved.userAgent,
             resolved.contentLength,
             resolved.mimeType,
+            track.id,
           );
           player.replace({ uri: playableUri });
         }

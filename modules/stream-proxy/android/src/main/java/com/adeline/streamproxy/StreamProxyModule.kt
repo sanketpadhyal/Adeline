@@ -15,11 +15,13 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStreamReader
 import java.io.OutputStream
+import java.io.RandomAccessFile
 import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URL
+import java.util.TreeMap
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -30,12 +32,80 @@ private data class StreamEntry(
   val userAgent: String,
   val contentLength: Long,
   val mimeType: String,
+  val cacheSongId: String? = null,
 )
+
+private class PartialCapture(
+  val tempFile: File,
+  val targetFile: File,
+  val mimeType: String,
+  val url: String,
+  val userAgent: String,
+  @Volatile var totalLength: Long,
+) {
+  val lock = Any()
+  val ranges = TreeMap<Long, Long>()
+
+  fun writeChunk(pos: Long, bytes: ByteArray) {
+    if (bytes.isEmpty()) return
+    synchronized(lock) {
+      try {
+        RandomAccessFile(tempFile, "rw").use { raf ->
+          raf.seek(pos)
+          raf.write(bytes)
+        }
+        addRange(pos, pos + bytes.size - 1L)
+      } catch (_: Exception) {
+      }
+    }
+  }
+
+  private fun addRange(start: Long, end: Long) {
+    var s = start
+    var e = end
+    val floor = ranges.floorEntry(s)
+    if (floor != null && floor.value >= s - 1L) {
+      s = minOf(s, floor.key)
+      e = maxOf(e, floor.value)
+      ranges.remove(floor.key)
+    }
+    while (true) {
+      val ceiling = ranges.ceilingEntry(s) ?: break
+      if (ceiling.key > e + 1L) break
+      e = maxOf(e, ceiling.value)
+      ranges.remove(ceiling.key)
+    }
+    ranges[s] = e
+  }
+
+  fun missingRanges(total: Long): List<Pair<Long, Long>> {
+    synchronized(lock) {
+      if (total <= 0L) return emptyList()
+      val out = mutableListOf<Pair<Long, Long>>()
+      var cursor = 0L
+      for ((s, e) in ranges) {
+        if (s > cursor) out.add(cursor to (s - 1L))
+        cursor = maxOf(cursor, e + 1L)
+      }
+      if (cursor < total) out.add(cursor to (total - 1L))
+      return out
+    }
+  }
+
+  fun isComplete(total: Long): Boolean {
+    synchronized(lock) {
+      if (total <= 0L || ranges.size != 1) return false
+      val first = ranges.firstEntry() ?: return false
+      return first.key == 0L && first.value >= total - 1L
+    }
+  }
+}
 
 private const val SYNC_CHANNEL_ID = "adeline_sync"
 
 class StreamProxyModule : Module() {
   private val streams = ConcurrentHashMap<String, StreamEntry>()
+  private val captures = ConcurrentHashMap<String, PartialCapture>()
   private val activeCancels = ConcurrentHashMap<String, AtomicBoolean>()
   private val chunkCache = object : LinkedHashMap<String, ByteArray>(16, 0.75f, true) {
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ByteArray>?): Boolean = size > 12
@@ -71,7 +141,7 @@ class StreamProxyModule : Module() {
       )
     }
 
-    Function("registerStream") { url: String, userAgent: String, contentLength: Double, mimeType: String ->
+    Function("registerStream") { url: String, userAgent: String, contentLength: Double, mimeType: String, cacheSongId: String? ->
       ensureServer()
       if (streams.size > 32) {
         val oldest = streams.keys.firstOrNull()
@@ -79,19 +149,86 @@ class StreamProxyModule : Module() {
       }
       val id = UUID.randomUUID().toString()
       val cleanMime = mimeType.substringBefore(';').ifBlank { "audio/mp4" }
-      streams[id] = StreamEntry(url, userAgent, contentLength.toLong(), cleanMime)
+      val total = contentLength.toLong()
+      streams[id] = StreamEntry(url, userAgent, total, cleanMime, cacheSongId)
+
+      val context = appContext.reactContext
+      if (!cacheSongId.isNullOrBlank() && context != null) {
+        val dir = resolveBucketDir(context, "cache")
+        val ext = extForMime(cleanMime)
+        val safeId = sanitizeId(cacheSongId)
+        val target = File(dir, "$safeId.$ext")
+        val temp = File(dir, "$safeId.$ext.part")
+        if (!target.exists() || target.length() <= 4096L) {
+          captures[cacheSongId] = PartialCapture(temp, target, cleanMime, url, userAgent, total)
+        }
+      }
+
       "http://127.0.0.1:$serverPort/stream/$id"
+    }
+
+    AsyncFunction("completeStreamCache") Coroutine { songId: String ->
+      val capture = captures[songId] ?: return@Coroutine null
+      if (capture.targetFile.exists() && capture.targetFile.length() > 4096L) {
+        captures.remove(songId)
+        return@Coroutine mapOf(
+          "localUri" to "file://${capture.targetFile.absolutePath}",
+          "sizeBytes" to capture.targetFile.length().toDouble(),
+          "mimeType" to capture.mimeType,
+        )
+      }
+
+      val total = if (capture.totalLength > 0L) {
+        capture.totalLength
+      } else {
+        probeTotalLength(StreamEntry(capture.url, capture.userAgent, 0L, capture.mimeType)).also {
+          if (it > 0L) capture.totalLength = it
+        }
+      }
+      if (total <= 0L) return@Coroutine null
+
+      val canceled = AtomicBoolean(false)
+      activeCancels[songId] = canceled
+      try {
+        val gaps = capture.missingRanges(total)
+        val chunkSize = 524288L
+        for ((gapStart, gapEnd) in gaps) {
+          var pos = gapStart
+          while (pos <= gapEnd) {
+            if (canceled.get()) return@Coroutine null
+            val end = minOf(pos + chunkSize - 1L, gapEnd)
+            val bytes = fetchRangeRaw(capture.url, capture.userAgent, pos, end) ?: return@Coroutine null
+            if (bytes.isEmpty()) return@Coroutine null
+            capture.writeChunk(pos, bytes)
+            pos += bytes.size
+          }
+        }
+        if (!capture.isComplete(total)) return@Coroutine null
+        synchronized(capture.lock) {
+          if (capture.targetFile.exists()) capture.targetFile.delete()
+          if (!capture.tempFile.renameTo(capture.targetFile)) {
+            capture.tempFile.copyTo(capture.targetFile, overwrite = true)
+            capture.tempFile.delete()
+          }
+        }
+        captures.remove(songId)
+        mapOf(
+          "localUri" to "file://${capture.targetFile.absolutePath}",
+          "sizeBytes" to capture.targetFile.length().toDouble(),
+          "mimeType" to capture.mimeType,
+        )
+      } catch (_: Exception) {
+        null
+      } finally {
+        activeCancels.remove(songId)
+      }
     }
 
     AsyncFunction("downloadToFile") Coroutine { id: String, url: String, userAgent: String, bucket: String, mimeType: String ->
       val context = appContext.reactContext ?: return@Coroutine null
       val dir = resolveBucketDir(context, bucket)
-      val ext = when {
-        mimeType.contains("webm", ignoreCase = true) -> "webm"
-        mimeType.contains("mpeg", ignoreCase = true) -> "mp3"
-        else -> "m4a"
-      }
-      val safeId = id.replace(Regex("[^a-zA-Z0-9_-]"), "_")
+      val ext = extForMime(mimeType)
+      val safeId = sanitizeId(id)
       val target = File(dir, "$safeId.$ext")
       val temp = File(dir, "$safeId.$ext.part")
 
@@ -173,6 +310,12 @@ class StreamProxyModule : Module() {
 
     Function("cancelDownload") { id: String ->
       activeCancels[id]?.set(true)
+      captures.remove(id)?.let {
+        try {
+          it.tempFile.delete()
+        } catch (_: Exception) {
+        }
+      }
       Unit
     }
 
@@ -197,6 +340,7 @@ class StreamProxyModule : Module() {
 
     Function("clearCacheBucket") {
       try {
+        captures.clear()
         val context = appContext.reactContext ?: return@Function false
         val dir = resolveBucketDir(context, "cache")
         dir.listFiles()?.forEach { it.delete() }
@@ -244,6 +388,7 @@ class StreamProxyModule : Module() {
 
     OnDestroy {
       activeCancels.values.forEach { it.set(true) }
+      captures.clear()
       try {
         serverSocket?.close()
       } catch (_: Exception) {
@@ -251,6 +396,14 @@ class StreamProxyModule : Module() {
       serverSocket = null
     }
   }
+
+  private fun extForMime(mimeType: String): String = when {
+    mimeType.contains("webm", ignoreCase = true) -> "webm"
+    mimeType.contains("mpeg", ignoreCase = true) -> "mp3"
+    else -> "m4a"
+  }
+
+  private fun sanitizeId(id: String): String = id.replace(Regex("[^a-zA-Z0-9_-]"), "_")
 
   private fun resolveBucketDir(context: Context, bucket: String): File {
     val base = if (bucket == "downloads") {
@@ -313,6 +466,7 @@ class StreamProxyModule : Module() {
         writeSimpleResponse(out, "HTTP/1.1 502 Bad Gateway")
         return
       }
+      entry.cacheSongId?.let { captures[it]?.totalLength = totalLength }
 
       var start = 0L
       var end = totalLength - 1L
@@ -356,6 +510,23 @@ class StreamProxyModule : Module() {
     }
   }
 
+  private fun fetchRangeRaw(url: String, userAgent: String, pos: Long, chunkEnd: Long): ByteArray? {
+    val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+      connectTimeout = 8000
+      readTimeout = 12000
+      setRequestProperty("User-Agent", userAgent)
+      setRequestProperty("Range", "bytes=$pos-$chunkEnd")
+    }
+    return try {
+      if (conn.responseCode !in 200..299) null
+      else conn.inputStream.use { it.readBytes() }
+    } catch (_: Exception) {
+      null
+    } finally {
+      conn.disconnect()
+    }
+  }
+
   private fun fetchChunkBytes(
     cacheKey: String,
     entry: StreamEntry,
@@ -365,26 +536,18 @@ class StreamProxyModule : Module() {
     synchronized(chunkLock) {
       chunkCache[cacheKey]?.let { return it }
     }
-    val conn = (URL(entry.url).openConnection() as HttpURLConnection).apply {
-      connectTimeout = 8000
-      readTimeout = 12000
-      setRequestProperty("User-Agent", entry.userAgent)
-      setRequestProperty("Range", "bytes=$pos-$chunkEnd")
-    }
-    return try {
-      if (conn.responseCode !in 200..299) null
-      else conn.inputStream.use { it.readBytes() }.also { bytes ->
-        if (bytes.isNotEmpty()) {
-          synchronized(chunkLock) {
-            chunkCache[cacheKey] = bytes
-          }
+    val bytes = fetchRangeRaw(entry.url, entry.userAgent, pos, chunkEnd) ?: return null
+    if (bytes.isNotEmpty()) {
+      synchronized(chunkLock) {
+        chunkCache[cacheKey] = bytes
+      }
+      entry.cacheSongId?.let { songId ->
+        captures[songId]?.let { capture ->
+          executor.execute { capture.writeChunk(pos, bytes) }
         }
       }
-    } catch (_: Exception) {
-      null
-    } finally {
-      conn.disconnect()
     }
+    return bytes
   }
 
   private fun prefetchChunk(
