@@ -26,6 +26,7 @@ import {
   cancelBackgroundCache,
   deleteSongDownload,
   getBestPlayableLocalUri,
+  isSongDownloading,
   recordSongPlay,
   setMusicPlayingForTimer,
   startSongDownload,
@@ -58,6 +59,49 @@ export type TrackItem = {
 
 const M3_EASE = Easing.bezier(0.22, 1, 0.36, 1);
 const MINI_HEIGHT = 72;
+
+const DownloadActionButton = memo(function DownloadActionButton({
+  trackId,
+  downloaded,
+  palette,
+  onPress,
+}: {
+  trackId: string;
+  downloaded: boolean;
+  palette: ArtworkPalette;
+  onPress: () => void;
+}) {
+  const activeDownloads = useActiveDownloads();
+  const activeDownload = activeDownloads[trackId];
+  const isDownloading = activeDownload?.status === 'downloading';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={downloaded ? 'Downloaded' : isDownloading ? 'Downloading song' : 'Download song'}
+      onPress={onPress}
+      android_ripple={{ color: palette.accent, borderless: false, foreground: true }}
+      style={styles.pillFillPress}
+    >
+      {isDownloading ? (
+        <CircularProgressRing
+          progress={activeDownload?.progress ?? 0}
+          size={22}
+          stroke={2.5}
+          color={palette.accent}
+          trackColor="rgba(255, 255, 255, 0.18)"
+          showPercent
+          textColor={palette.accent}
+        />
+      ) : (
+        <MaterialIcons
+          name={downloaded ? 'download-done' : 'download'}
+          size={20}
+          color={downloaded ? palette.onAccent : palette.accent}
+        />
+      )}
+    </Pressable>
+  );
+});
 
 function formatTime(sec: number): string {
   const clamped = Math.max(0, Math.floor(sec));
@@ -165,11 +209,8 @@ function PlayerSheet({
   const [expanded, setExpanded] = useState(false);
   const [buffering, setBuffering] = useState(true);
   const userData = useUserData();
-  const activeDownloads = useActiveDownloads();
   const liked = userData.likedSongs.some(item => item.id === track.id && item.liked);
   const downloaded = userData.downloads.some(item => item.id === track.id);
-  const activeDownload = activeDownloads[track.id];
-  const isDownloading = activeDownload?.status === 'downloading';
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [fallbackDuration, setFallbackDuration] = useState(0);
@@ -720,7 +761,7 @@ function PlayerSheet({
       deleteSongDownload(track.id);
       return;
     }
-    if (isDownloading) return;
+    if (isSongDownloading(track.id)) return;
     void startSongDownload({
       id: track.id,
       videoId: track.videoId,
@@ -1128,31 +1169,12 @@ function PlayerSheet({
                   },
                 ]}
               >
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={downloaded ? 'Downloaded' : isDownloading ? 'Downloading song' : 'Download song'}
+                <DownloadActionButton
+                  trackId={track.id}
+                  downloaded={downloaded}
+                  palette={palette}
                   onPress={handleDownloadPress}
-                  android_ripple={{ color: palette.accent, borderless: false, foreground: true }}
-                  style={styles.pillFillPress}
-                >
-                  {isDownloading ? (
-                    <CircularProgressRing
-                      progress={activeDownload?.progress ?? 0}
-                      size={22}
-                      stroke={2.5}
-                      color={palette.accent}
-                      trackColor="rgba(255, 255, 255, 0.18)"
-                      showPercent
-                      textColor={palette.accent}
-                    />
-                  ) : (
-                    <MaterialIcons
-                      name={downloaded ? 'download-done' : 'download'}
-                      size={20}
-                      color={downloaded ? palette.onAccent : palette.accent}
-                    />
-                  )}
-                </Pressable>
+                />
               </Animated.View>
               <Animated.View
                 style={[

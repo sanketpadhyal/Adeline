@@ -13,6 +13,11 @@ export type DownloadFileResult = {
   mimeType: string;
 };
 
+export type DownloadFileOutcome = {
+  file: DownloadFileResult | null;
+  errorStatus?: number;
+};
+
 export type DownloadProgressEvent = {
   id: string;
   bytesWritten: number;
@@ -36,7 +41,7 @@ type StreamProxyNative = {
     userAgent: string,
     bucket: 'downloads' | 'cache',
     mimeType: string,
-  ): Promise<DownloadFileResult | null>;
+  ): Promise<(DownloadFileResult & { errorStatus?: number }) | { errorStatus: number } | null>;
   cancelDownload?(id: string): void;
   deleteLocalFile?(localUri: string): boolean;
   fileExists?(localUri: string): boolean;
@@ -95,11 +100,36 @@ export async function downloadAudioToFile(
   bucket: 'downloads' | 'cache',
   mimeType: string,
 ): Promise<DownloadFileResult | null> {
-  if (!NativeProxy?.downloadToFile) return null;
+  const outcome = await downloadAudioToFileWithStatus(id, url, userAgent, bucket, mimeType);
+  return outcome.file;
+}
+
+export async function downloadAudioToFileWithStatus(
+  id: string,
+  url: string,
+  userAgent: string,
+  bucket: 'downloads' | 'cache',
+  mimeType: string,
+): Promise<DownloadFileOutcome> {
+  if (!NativeProxy?.downloadToFile) return { file: null };
   try {
-    return await NativeProxy.downloadToFile(id, url, userAgent, bucket, mimeType);
+    const res = await NativeProxy.downloadToFile(id, url, userAgent, bucket, mimeType);
+    if (!res) return { file: null };
+    if ('localUri' in res && typeof res.localUri === 'string') {
+      return {
+        file: {
+          localUri: res.localUri,
+          sizeBytes: res.sizeBytes,
+          mimeType: res.mimeType,
+        },
+      };
+    }
+    if (typeof res.errorStatus === 'number') {
+      return { file: null, errorStatus: res.errorStatus };
+    }
+    return { file: null };
   } catch {
-    return null;
+    return { file: null };
   }
 }
 

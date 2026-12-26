@@ -5,6 +5,7 @@ import {
   completeStreamCache,
   deleteLocalAudioFile,
   downloadAudioToFile,
+  downloadAudioToFileWithStatus,
   localAudioFileExists,
   showSystemNotification,
   subscribeDownloadProgress,
@@ -74,6 +75,17 @@ function ensureProgressListener() {
     };
     emit();
   });
+}
+
+function hasActiveManualDownload(): boolean {
+  for (const key in activeDownloads) {
+    if (activeDownloads[key]?.status === 'downloading') return true;
+  }
+  return false;
+}
+
+export function isSongDownloading(songId: string): boolean {
+  return activeDownloads[songId]?.status === 'downloading';
 }
 
 export function getBestPlayableLocalUri(songId: string): string | null {
@@ -157,18 +169,18 @@ export async function startSongDownload(song: StoredSong): Promise<boolean> {
         };
         emit();
       }
-      const result = resolved
-        ? await downloadAudioToFile(DOWNLOAD_PREFIX + song.id, resolved.url, resolved.userAgent, 'downloads', resolved.mimeType)
-        : null;
+      const outcome = resolved
+        ? await downloadAudioToFileWithStatus(DOWNLOAD_PREFIX + song.id, resolved.url, resolved.userAgent, 'downloads', resolved.mimeType)
+        : { file: null };
       if (!isCurrentRun()) return false;
-      if (resolved && result) {
+      if (resolved && outcome.file) {
         upsertDownloadedSong({
           ...song,
           videoId,
-          localUri: result.localUri,
-          sizeBytes: result.sizeBytes,
+          localUri: outcome.file.localUri,
+          sizeBytes: outcome.file.sizeBytes,
           downloadedAt: Date.now(),
-          mimeType: result.mimeType,
+          mimeType: outcome.file.mimeType,
         });
         const next = { ...activeDownloads };
         delete next[song.id];
@@ -178,7 +190,9 @@ export async function startSongDownload(song: StoredSong): Promise<boolean> {
         showSystemNotification('Download complete', `${song.title} · ${song.artistName}`);
         return true;
       }
-      if (resolved) reportPlaybackFailure(videoId, resolved.clientId);
+      if (resolved && outcome.errorStatus && outcome.errorStatus >= 400 && outcome.errorStatus <= 599) {
+        reportPlaybackFailure(videoId, resolved.clientId);
+      }
       if (attempt < 2) await wait(400 * (attempt + 1));
     }
     throw new Error('Download attempts exhausted');
@@ -231,7 +245,7 @@ export function cacheSongInBackground(
   userAgent: string,
   mimeType: string,
 ) {
-  if (cachingInFlight.has(song.id)) return;
+  if (cachingInFlight.has(song.id) || hasActiveManualDownload()) return;
   const existing = getCachedSong(song.id);
   if (existing && localAudioFileExists(existing.localUri)) {
     upsertCachedSong({ ...existing, ...song, lastPlayedAt: Date.now() });
