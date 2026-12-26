@@ -40,6 +40,7 @@ const BASE_PILL_W = 100;
 const NavItem = memo(function NavItem({
   tab,
   active,
+  narrow,
   compact,
   showDot = false,
   onPress,
@@ -47,6 +48,7 @@ const NavItem = memo(function NavItem({
 }: {
   tab: TabConfig;
   active: boolean;
+  narrow: boolean;
   compact: boolean;
   showDot?: boolean;
   onPress: () => void;
@@ -74,8 +76,12 @@ const NavItem = memo(function NavItem({
     }
   }, [active, progress, iconScale]);
 
-  const iconSize = compact ? 24 : 26;
-  const ionSize = compact ? 20 : 21;
+  const iconSize = narrow ? 22 : compact ? 24 : 26;
+  const ionSize = narrow ? 19 : compact ? 20 : 21;
+  const inactivePad = narrow ? 6 : compact ? 8 : 10;
+  const activePad = narrow ? 10 : compact ? 12 : 15;
+  const minSlotWidth = narrow ? 34 : compact ? 38 : 42;
+  const labelGap = narrow ? 5 : compact ? 6 : 7;
 
   const labelOpacity = progress.interpolate({
     inputRange: [0, 0.3, 1],
@@ -90,7 +96,11 @@ const NavItem = memo(function NavItem({
   return (
     <View
       onLayout={e => onMeasure(tab.id, e.nativeEvent.layout.x, e.nativeEvent.layout.width)}
-      style={styles.item}
+      style={[
+        styles.item,
+        { minWidth: minSlotWidth },
+        active && styles.itemActive,
+      ]}
     >
       <Pressable
         accessibilityRole="tab"
@@ -110,7 +120,7 @@ const NavItem = memo(function NavItem({
         <View
           style={[
             styles.itemInner,
-            { paddingHorizontal: active ? (compact ? 13 : 16) : 10 },
+            { paddingHorizontal: active ? activePad : inactivePad },
           ]}
         >
           <Animated.View style={{ transform: [{ scale: iconScale }] }}>
@@ -153,7 +163,7 @@ const NavItem = memo(function NavItem({
               style={[
                 styles.labelWrap,
                 {
-                  marginLeft: compact ? 6 : 8,
+                  marginLeft: labelGap,
                   opacity: labelOpacity,
                   transform: [{ translateX: labelShiftX }],
                 },
@@ -161,8 +171,8 @@ const NavItem = memo(function NavItem({
             >
               <Text
                 numberOfLines={1}
-                maxFontSizeMultiplier={1.1}
-                style={[styles.label, compact && styles.compactLabel]}
+                maxFontSizeMultiplier={1}
+                style={[styles.label, compact && styles.compactLabel, narrow && styles.narrowLabel]}
               >
                 {tab.label}
               </Text>
@@ -189,7 +199,9 @@ export default memo(function BottomNavbar({
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const compact = width < 360;
+  const narrow = width < 360;
+  const compact = width < 400;
+  const outerPad = narrow ? 6 : compact ? 10 : 14;
   const lastHomeTapRef = useRef(0);
   const layoutsRef = useRef<Partial<Record<NavTab, { x: number; width: number }>>>({});
   const pillCenterX = useRef(new Animated.Value(0)).current;
@@ -246,11 +258,11 @@ export default memo(function BottomNavbar({
     if (pillReadyRef.current) {
       animatePillTo(activeTab, false);
     }
-  }, [activeTab, animatePillTo]);
+  }, [activeTab, width, animatePillTo]);
 
   const bottomPadding = Math.max(insets.bottom, 10);
   const featherHeight = 84;
-  const barHeight = (compact ? 54 : 58) + bottomPadding;
+  const barHeight = (narrow ? 54 : 58) + bottomPadding;
   const totalHeight = featherHeight + barHeight;
   const blurStart = featherHeight / totalHeight;
 
@@ -292,16 +304,16 @@ export default memo(function BottomNavbar({
       <View
         style={[
           styles.barWrap,
-          { paddingBottom: bottomPadding },
+          { paddingBottom: bottomPadding, paddingHorizontal: outerPad },
         ]}
       >
-        <View style={[styles.bar, compact && styles.compactBar]}>
+        <View style={[styles.bar, narrow && styles.compactBar]}>
           <Animated.View
             pointerEvents="none"
             style={[
               styles.slidingPill,
               {
-                top: compact ? 2 : 4,
+                top: narrow ? 2 : 4,
                 opacity: pillOpacity,
                 transform: [{ translateX: pillCenterX }, { scaleX: pillScaleX }],
               },
@@ -313,6 +325,7 @@ export default memo(function BottomNavbar({
               tab={tab}
               active={tab.id === activeTab}
               showDot={tab.id === 'downloads' && hasActiveDownloads}
+              narrow={narrow}
               compact={compact}
               onMeasure={handleMeasure}
               onPress={() => {
@@ -354,7 +367,6 @@ const styles = StyleSheet.create({
   barWrap: {
     width: '100%',
     alignItems: 'center',
-    paddingHorizontal: 14,
     paddingTop: 6,
   },
   bar: {
@@ -366,6 +378,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     paddingVertical: 4,
     position: 'relative',
+    overflow: 'hidden',
   },
   slidingPill: {
     position: 'absolute',
@@ -381,13 +394,16 @@ const styles = StyleSheet.create({
   },
   item: {
     height: 44,
-    minWidth: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 999,
     overflow: 'hidden',
     position: 'relative',
+    flexShrink: 0,
+  },
+  itemActive: {
+    flexShrink: 1,
   },
   activePillFill: {
     ...StyleSheet.absoluteFill,
@@ -417,6 +433,7 @@ const styles = StyleSheet.create({
   labelWrap: {
     overflow: 'hidden',
     justifyContent: 'center',
+    flexShrink: 1,
   },
   label: {
     color: '#0A0A0A',
@@ -426,6 +443,9 @@ const styles = StyleSheet.create({
   },
   compactLabel: {
     fontSize: 12.5,
+  },
+  narrowLabel: {
+    fontSize: 11.5,
   },
   badgeDot: {
     position: 'absolute',
