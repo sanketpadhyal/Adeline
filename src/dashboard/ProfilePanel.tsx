@@ -74,9 +74,9 @@ function ProfileAvatar({ photoUrl, size }: { photoUrl: string | null; size: numb
   );
 }
 
-const ListeningTimeValue = memo(function ListeningTimeValue() {
+const ListeningTimeRowValue = memo(function ListeningTimeRowValue() {
   const sec = useTimeSpentSec();
-  return <Text style={styles.heroTimeValue}>{formatListeningTime(sec)}</Text>;
+  return <Text style={styles.detailValue}>{formatListeningTime(sec)}</Text>;
 });
 
 export default memo(function ProfilePanel({
@@ -106,9 +106,9 @@ export default memo(function ProfilePanel({
   const playedCount = data.playedSongsHistory.length;
   const downloadsCount = data.downloads.length;
   const cachedCount = data.cachedSongs.length;
-  const totalStorage =
-    data.downloads.reduce((sum, item) => sum + (item.sizeBytes || 0), 0) +
-    data.cachedSongs.reduce((sum, item) => sum + (item.sizeBytes || 0), 0);
+  const offlineCount = downloadsCount + cachedCount;
+  const downloadsBytes = data.downloads.reduce((sum, item) => sum + (item.sizeBytes || 0), 0);
+  const cachedBytes = data.cachedSongs.reduce((sum, item) => sum + (item.sizeBytes || 0), 0);
   const joinedLabel = formatJoined(data.profile.joinedAt);
 
   return (
@@ -126,66 +126,76 @@ export default memo(function ProfilePanel({
         >
           {closePanel => (
             <View style={styles.sheet}>
+              <View style={styles.topRow}>
+                <View style={styles.topSpacer} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={signedIn ? 'Log out' : 'Exit guest mode'}
+                  onPress={() => {
+                    openConfirmAfterCloseRef.current = true;
+                    closePanel();
+                  }}
+                  style={({ pressed }) => [styles.topIconBtn, pressed && styles.buttonPressed]}
+                >
+                  <Ionicons name="log-out-outline" size={19} color="rgba(255,255,255,0.88)" />
+                </Pressable>
+              </View>
+
               <View style={styles.profileHeader}>
-                <ProfileAvatar photoUrl={profilePhoto} size={76} />
+                <View style={styles.avatarRing}>
+                  <ProfileAvatar photoUrl={profilePhoto} size={80} />
+                </View>
                 <Text numberOfLines={1} style={styles.name}>{displayName}</Text>
                 <Text numberOfLines={1} style={styles.subtitle}>{subtitle}</Text>
-                {joinedLabel ? (
-                  <View style={styles.metaBadge}>
-                    <View style={[styles.metaDot, signedIn && styles.metaDotSynced]} />
-                    <Text style={styles.metaBadgeText}>
-                      <Text style={styles.metaBadgeLead}>{signedIn ? 'Synced' : 'Guest'}</Text>
-                      {`  ·  Joined ${joinedLabel}`}
+              </View>
+
+              <View style={styles.triStatsRow}>
+                <View style={[styles.triStatCard, styles.triStatPrimary]}>
+                  <Text style={styles.triStatValueDark}>{playedCount}</Text>
+                  <Text style={styles.triStatLabelDark}>Played</Text>
+                </View>
+                <View style={styles.triStatCard}>
+                  <Text style={styles.triStatValue}>{likedCount}</Text>
+                  <Text style={styles.triStatLabel}>Liked</Text>
+                </View>
+                <View style={styles.triStatCard}>
+                  <Text style={styles.triStatValue}>{offlineCount}</Text>
+                  <Text style={styles.triStatLabel}>Offline</Text>
+                </View>
+              </View>
+
+              <View style={styles.detailsCard}>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Time spent</Text>
+                  <ListeningTimeRowValue />
+                </View>
+                <View style={styles.divider} />
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Downloads</Text>
+                  <Text style={styles.detailValueMuted}>
+                    {downloadsCount} · {formatBytes(downloadsBytes)}
+                  </Text>
+                </View>
+                <View style={styles.divider} />
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Cached songs</Text>
+                  <Text style={styles.detailValueMuted}>
+                    {cachedCount} · {formatBytes(cachedBytes)}
+                  </Text>
+                </View>
+                <View style={styles.divider} />
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Account</Text>
+                  <View style={styles.statusInline}>
+                    <View style={[styles.statusDot, signedIn && styles.statusDotOnline]} />
+                    <Text style={styles.detailValueMuted}>
+                      {signedIn
+                        ? (joinedLabel ? `Synced · ${joinedLabel}` : 'Synced')
+                        : 'Guest · Local'}
                     </Text>
                   </View>
-                ) : null}
-              </View>
-
-              <View style={styles.heroCard}>
-                <View style={styles.heroIconWrap}>
-                  <Ionicons name="time-outline" size={22} color="#B8F22E" />
-                </View>
-                <View style={styles.heroText}>
-                  <Text style={styles.heroLabel}>Time spent listening</Text>
-                  <ListeningTimeValue />
                 </View>
               </View>
-
-              <View style={styles.statsGrid}>
-                <View style={styles.statCard}>
-                  <Ionicons name="heart" size={18} color="#EF4444" />
-                  <Text style={styles.statValue}>{likedCount}</Text>
-                  <Text style={styles.statLabel}>Liked songs</Text>
-                </View>
-                <View style={styles.statCard}>
-                  <Ionicons name="musical-notes" size={18} color="#B8F22E" />
-                  <Text style={styles.statValue}>{playedCount}</Text>
-                  <Text style={styles.statLabel}>Played songs</Text>
-                </View>
-                <View style={styles.statCard}>
-                  <Ionicons name="arrow-down-circle" size={18} color="#FFFFFF" />
-                  <Text style={styles.statValue}>{downloadsCount}</Text>
-                  <Text style={styles.statLabel}>Downloads</Text>
-                </View>
-                <View style={styles.statCard}>
-                  <Ionicons name="sync-circle" size={18} color="rgba(255,255,255,0.82)" />
-                  <Text style={styles.statValue}>{cachedCount}</Text>
-                  <Text style={styles.statLabel}>Cached ({formatBytes(totalStorage)})</Text>
-                </View>
-              </View>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={signedIn ? 'Log out' : 'Exit guest mode'}
-                onPress={() => {
-                  openConfirmAfterCloseRef.current = true;
-                  closePanel();
-                }}
-                style={({ pressed }) => [styles.logoutButton, pressed && styles.buttonPressed]}
-              >
-                <Ionicons name="log-out-outline" size={19} color="#F87171" />
-                <Text style={styles.logoutLabel}>{signedIn ? 'Log out' : 'Exit guest mode'}</Text>
-              </Pressable>
             </View>
           )}
         </UniversalPanel>
@@ -195,7 +205,9 @@ export default memo(function ProfilePanel({
         <UniversalPanel visible onClose={() => setConfirmOpen(false)}>
           {closeConfirm => (
             <View style={styles.confirmSheet}>
-              <ProfileAvatar photoUrl={profilePhoto} size={72} />
+              <View style={styles.avatarRing}>
+                <ProfileAvatar photoUrl={profilePhoto} size={74} />
+              </View>
               <Text accessibilityRole="alert" style={styles.confirmTitle}>
                 {signedIn ? 'Log out?' : 'Exit guest mode?'}
               </Text>
@@ -227,11 +239,39 @@ export default memo(function ProfilePanel({
 const styles = StyleSheet.create({
   sheet: {
     width: '100%',
-    paddingTop: 4,
-    gap: 14,
+    paddingTop: 2,
+    gap: 18,
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: -28,
+    zIndex: 2,
+  },
+  topSpacer: {
+    width: 38,
+    height: 38,
+  },
+  topIconBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   profileHeader: {
     alignItems: 'center',
+  },
+  avatarRing: {
+    padding: 3,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: 'rgba(255,255,255,0.04)',
   },
   name: {
     color: '#FFFFFF',
@@ -242,120 +282,105 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   subtitle: {
-    color: 'rgba(255,255,255,0.62)',
+    color: 'rgba(255,255,255,0.52)',
     fontSize: 13.5,
+    fontWeight: '500',
     marginTop: 2,
     textAlign: 'center',
   },
-  metaBadge: {
+  triStatsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  triStatCard: {
+    flex: 1,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
+    borderRadius: 20,
+    paddingVertical: 16,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+  },
+  triStatPrimary: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#FFFFFF',
+  },
+  triStatValue: {
+    color: '#FFFFFF',
+    fontSize: 21,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+  },
+  triStatValueDark: {
+    color: '#101010',
+    fontSize: 21,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+  },
+  triStatLabel: {
+    color: 'rgba(255,255,255,0.52)',
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  triStatLabelDark: {
+    color: 'rgba(16,16,16,0.62)',
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  detailsCard: {
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.07)',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 13,
+  },
+  detailLabel: {
+    color: 'rgba(255,255,255,0.58)',
+    fontSize: 13.5,
+    fontWeight: '500',
+  },
+  detailValue: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+  },
+  detailValueMuted: {
+    color: 'rgba(255,255,255,0.88)',
+    fontSize: 13.5,
+    fontWeight: '600',
+  },
+  divider: {
+    height: 1,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+  },
+  statusInline: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    marginTop: 10,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.09)',
-    paddingHorizontal: 13,
-    paddingVertical: 6,
-    borderRadius: 999,
   },
-  metaDot: {
+  statusDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
     backgroundColor: 'rgba(255,255,255,0.45)',
   },
-  metaDotSynced: {
+  statusDotOnline: {
     backgroundColor: '#22C55E',
   },
-  metaBadgeLead: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  metaBadgeText: {
-    color: 'rgba(255,255,255,0.56)',
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  heroCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  heroIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: 'rgba(184,242,46,0.14)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroText: {
-    flex: 1,
-  },
-  heroLabel: {
-    color: 'rgba(255,255,255,0.62)',
-    fontSize: 12.5,
-    fontWeight: '600',
-  },
-  heroTimeValue: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: -0.4,
-    marginTop: 1,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  statCard: {
-    width: '48.4%',
-    flexGrow: 1,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 4,
-  },
-  statValue: {
-    color: '#FFFFFF',
-    fontSize: 19,
-    fontWeight: '800',
-    letterSpacing: -0.3,
-    marginTop: 2,
-  },
-  statLabel: {
-    color: 'rgba(255,255,255,0.58)',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  logoutButton: {
-    width: '100%',
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: 'rgba(248,113,113,0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(248,113,113,0.28)',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 4,
-  },
-  logoutLabel: {
-    color: '#F87171',
-    fontSize: 15,
-    fontWeight: '800',
-  },
   buttonPressed: {
-    opacity: 0.84,
-    transform: [{ scale: 0.98 }],
+    opacity: 0.82,
+    transform: [{ scale: 0.97 }],
   },
   confirmSheet: {
     alignItems: 'center',
