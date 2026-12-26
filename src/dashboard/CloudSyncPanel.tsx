@@ -59,13 +59,18 @@ function formatSyncTime(ts: number | null): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
   const d = new Date(ts);
   const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  if (diffSec < 60) return `Just now · ${time}`;
+  if (diffSec < 10) return `Just now · ${time}`;
+  if (diffSec < 60) return `${diffSec}s ago · ${time}`;
   const mins = Math.floor(diffSec / 60);
   if (mins < 60) return `${mins} ${mins === 1 ? 'min' : 'mins'} ago · ${time}`;
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs} ${hrs === 1 ? 'hr' : 'hrs'} ago · ${time}`;
-  const date = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
-  return `${date}, ${time}`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days} ${days === 1 ? 'day' : 'days'} ago · ${time}`;
+  const weeks = Math.floor(days / 7);
+  if (days < 30) return `${weeks} ${weeks === 1 ? 'week' : 'weeks'} ago`;
+  const months = Math.floor(days / 30);
+  return `${months} ${months === 1 ? 'month' : 'months'} ago`;
 }
 
 function CloudSyncPanel({
