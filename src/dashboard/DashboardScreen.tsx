@@ -840,27 +840,27 @@ export default function DashboardScreen({
               </View>
               {activeTab === 'recent' && (
                 <RecentTab
-                  topPadding={insets.top + headerHeight + 8}
+                  topPadding={12}
                   onSelectSong={handleSelectSong}
                   onSelectAlbum={setActiveAlbum}
                 />
               )}
               {activeTab === 'liked' && (
                 <LikedTab
-                  topPadding={insets.top + headerHeight + 8}
+                  topPadding={12}
                   onSelectSong={handleSelectSong}
                   onSelectAlbum={setActiveAlbum}
                 />
               )}
               {activeTab === 'explore' && (
                 <CachedTab
-                  topPadding={insets.top + headerHeight + 8}
+                  topPadding={12}
                   onSelectSong={handleSelectSong}
                 />
               )}
               {activeTab === 'downloads' && (
                 <DownloadsTab
-                  topPadding={insets.top + headerHeight + 8}
+                  topPadding={12}
                   onSelectSong={handleSelectSong}
                 />
               )}
