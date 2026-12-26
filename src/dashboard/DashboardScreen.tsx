@@ -319,7 +319,7 @@ export default function DashboardScreen({
   const [playback, setPlayback] = useState<{
     track: TrackItem;
     queue: TrackItem[];
-    library?: 'liked' | 'cached';
+    library?: 'liked' | 'cached' | 'downloads';
     album?: FeedAlbum;
     restorePosition?: number;
   } | null>(null);
@@ -433,7 +433,7 @@ export default function DashboardScreen({
   const startPlayback = useCallback(async (
     track: TrackItem,
     queue: TrackItem[] = [track],
-    library?: 'liked' | 'cached',
+    library?: 'liked' | 'cached' | 'downloads',
     album?: FeedAlbum,
   ) => {
     const request = ++playbackRequest.current;
@@ -506,6 +506,26 @@ export default function DashboardScreen({
     if (playback?.library === 'cached' && playerControls.current) playerControls.current.togglePlay();
     else startCachedQueue();
   }, [playback?.library, startCachedQueue]);
+  const startDownloadsQueue = useCallback((songId?: string) => {
+    const downloadTracks = userData.downloads.map(song => ({
+      id: song.id,
+      videoId: song.videoId,
+      title: song.title,
+      artistName: song.artistName,
+      artworkUrl: song.artworkUrl,
+    }));
+    if (downloadTracks.length === 0) return;
+    const startIndex = songId ? Math.max(0, downloadTracks.findIndex(song => song.id === songId)) : 0;
+    const orderedQueue = [...downloadTracks.slice(startIndex), ...downloadTracks.slice(0, startIndex)];
+    void startPlayback(orderedQueue[0], orderedQueue, 'downloads');
+  }, [startPlayback, userData.downloads]);
+  const handleSelectDownloadedSong = useCallback((song: { id: string }) => {
+    startDownloadsQueue(song.id);
+  }, [startDownloadsQueue]);
+  const handlePlayAllDownloads = useCallback(() => {
+    if (playback?.library === 'downloads' && playerControls.current) playerControls.current.togglePlay();
+    else startDownloadsQueue();
+  }, [playback?.library, startDownloadsQueue]);
 
   const handleMoodSelect = useCallback((mood: MoodId | null) => {
     if (mood === selectedMood) return;
@@ -1131,22 +1151,14 @@ export default function DashboardScreen({
               {visitedTabs.downloads && (
                 <View style={[styles.tabContent, activeTab !== 'downloads' && styles.hiddenTab]}>
                   <DownloadsTab
+                    busy={isTrackBusy && playback?.library === 'downloads'}
+                    playing={isTrackPlaying && playback?.library === 'downloads'}
                     active={activeTab === 'downloads'}
                     topPadding={12}
                     scrollY={tabScrollY}
-                    onSelectSong={handleSelectSong}
+                    onSelectSong={handleSelectDownloadedSong}
                     onSelectOptions={song => setOptionsSong(song)}
-                    onPlayAll={() => {
-                      const firstSong = userData.downloads[0];
-                      if (!firstSong) return;
-                      handleSelectSong({
-                        id: firstSong.id,
-                        videoId: firstSong.videoId,
-                        name: firstSong.title,
-                        artistName: firstSong.artistName,
-                        artworkUrl: firstSong.artworkUrl,
-                      });
-                    }}
+                    onPlayAll={handlePlayAllDownloads}
                   />
                 </View>
               )}
@@ -1373,7 +1385,7 @@ export default function DashboardScreen({
             track={activeTrack}
             queueOverride={playback.queue}
             restorePosition={playback.restorePosition}
-            queueOfflineOnly={playback.library === 'cached'}
+            queueOfflineOnly={playback.library === 'cached' || playback.library === 'downloads'}
             bottomInsetOffset={(compact ? 54 : 58) + Math.max(insets.bottom, 10)}
             onBeforePlay={ensurePlaybackPermissions}
             onChangeTrack={changeTrack}

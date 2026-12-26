@@ -443,7 +443,7 @@ function PlayerSheet({
       try {
         const localOfflineUri = bypassLocalRef.current ? null : getBestPlayableLocalUri(track.id);
         if (queueOfflineOnly && !localOfflineUri) {
-          throw new Error('Cached audio is unavailable on this device');
+          throw new Error('Offline audio is unavailable on this device');
         }
         const videoIdRequest = track.videoId || queueOfflineOnly || (localOfflineUri && !needsQueueFetch)
           ? Promise.resolve(track.videoId)
@@ -454,6 +454,7 @@ function PlayerSheet({
         const syncedLyrics = queueOfflineOnly
           ? Promise.resolve(null)
           : fetchSyncedLyricsLrc(track.title, track.artistName, undefined, controller.signal).catch(() => null);
+        if (queueOfflineOnly) setLyricsLoading(false);
         void syncedLyrics.then(synced => {
           if (controller.signal.aborted || !synced) return;
           lyricLineYRef.current = {};
@@ -582,11 +583,27 @@ function PlayerSheet({
             player.replace(null);
             setLyricsLoading(false);
           }
-          const raw = err instanceof Error ? err.message : '';
-          const msg = raw
-            ? `Playback error: ${raw}`
-            : 'Playback error: Slow or unavailable network. Please try again.';
-          showTopToast(msg);
+          let isOffline = false;
+          if (!playingLocalRef.current && !queueOfflineOnly) {
+            try {
+              const probe = new AbortController();
+              const timer = setTimeout(() => probe.abort(), 1600);
+              await fetch('https://clients3.google.com/generate_204', { method: 'HEAD', signal: probe.signal });
+              clearTimeout(timer);
+            } catch {
+              isOffline = true;
+            }
+          }
+          if (controller.signal.aborted || reqId !== requestIdRef.current) return;
+          if (isOffline) {
+            showTopToast('Network is turned off. You are offline.');
+          } else {
+            const raw = err instanceof Error ? err.message : '';
+            const msg = raw
+              ? `Playback error: ${raw}`
+              : 'Playback error: Slow or unavailable network. Please try again.';
+            showTopToast(msg);
+          }
         }
       } finally {
         if (!controller.signal.aborted && reqId === requestIdRef.current) setBuffering(false);
@@ -791,10 +808,12 @@ function PlayerSheet({
     if (delta > 0 && shuffle && items.length > 1) {
       target = Math.floor(Math.random() * (items.length - 1));
       if (target >= index) target += 1;
+    } else if (queueOfflineOnly && items.length > 0 && target >= items.length) {
+      target = 0;
     }
     const next = items[target];
     if (next) onChangeTrack(next);
-    else showTopToast(queueOfflineOnly ? 'End of cached songs' : 'No more songs in the queue');
+    else showTopToast(queueOfflineOnly ? 'End of offline songs' : 'No more songs in the queue');
   }
 
   const remoteSkip = useEffectEvent(skip);
