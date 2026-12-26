@@ -3,7 +3,7 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 import { useUserData } from '../config';
-import { searchYouTubeMusicAll } from '../youtube/search';
+import { searchYouTubeMusicSummary } from '../youtube/search';
 import { AlbumCarouselSection, ArtistCarouselSection, SongCarouselSection } from './FeedSections';
 import type { FeedAlbum, FeedArtist, FeedSong } from './newbieData';
 
@@ -68,6 +68,7 @@ function ForYouFeed({
     }
 
     const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
     let appliedDisk = false;
 
     if (refreshKey === 0) {
@@ -87,7 +88,7 @@ function ForYouFeed({
         .catch(() => undefined);
     }
 
-    searchYouTubeMusicAll(primaryArtist, controller.signal)
+    searchYouTubeMusicSummary(primaryArtist, controller.signal)
       .then(res => {
         if (controller.signal.aborted) return;
         const mappedTracks: FeedSong[] = res.tracks.slice(0, 24).map(t => ({
@@ -119,10 +120,14 @@ function ForYouFeed({
       })
       .catch(() => undefined)
       .finally(() => {
+        clearTimeout(timeout);
         if (!controller.signal.aborted && !appliedDisk) setLoading(false);
       });
 
-    return () => controller.abort();
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
   }, [cacheKey, primaryArtist, refreshKey]);
 
   const recentSongs = useMemo<FeedSong[]>(
