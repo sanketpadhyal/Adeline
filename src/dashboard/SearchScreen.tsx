@@ -647,7 +647,7 @@ export default function SearchScreen({
               {suggestionData.tracks.slice(0, 4).map(track => (
                 <Pressable
                   key={`rec-${track.id}`}
-                  onPress={() => onSelectSong?.({ id: track.id, videoId: track.videoId, name: track.title, artistName: track.artistName, artworkUrl: track.artworkUrl }, suggestionData.tracks)}
+                  onPress={() => onSelectSong?.({ id: track.id, videoId: track.videoId, name: track.title, artistName: track.artistName, artworkUrl: track.artworkUrl })}
                   android_ripple={{ color: 'rgba(255,255,255,0.12)', borderless: false, foreground: true }}
                   style={styles.recommendedCard}
                 >
@@ -740,7 +740,7 @@ export default function SearchScreen({
                 {data.tracks.slice(0, 3).map(track => (
                   <Pressable
                     key={`top-${track.id}`}
-                    onPress={() => onSelectSong?.({ id: track.id, videoId: track.videoId, name: track.title, artistName: track.artistName, artworkUrl: track.artworkUrl }, data.tracks)}
+                    onPress={() => onSelectSong?.({ id: track.id, videoId: track.videoId, name: track.title, artistName: track.artistName, artworkUrl: track.artworkUrl })}
                     android_ripple={{ color: 'rgba(255,255,255,0.12)', borderless: false, foreground: true }}
                     style={styles.topResultTrackRow}
                   >
@@ -791,7 +791,7 @@ export default function SearchScreen({
                             name: item.title,
                             artistName: item.artistName,
                             artworkUrl: item.artworkUrl,
-                          }, section.title === 'Videos' ? data.videos : data.tracks);
+                          });
                         }
                       }}
                       style={({ pressed }) => [styles.resultRow, pressed && styles.pressed]}
