@@ -15,7 +15,7 @@ import {
   type StoredSong,
 } from '../config';
 import type { FeedAlbum } from './newbieData';
-import { AlbumCarouselSkeleton, SongCarouselSkeleton } from './Skeletons';
+import { M3LoadingIndicator } from '../../modules/m3-wavy-progress';
 
 function toFeedAlbum(album: StoredAlbum): FeedAlbum {
   return {
@@ -74,14 +74,11 @@ function useEntrySkeleton(active: boolean) {
   return { visible, contentOpacity };
 }
 
-function EntrySkeleton({ visible, topPadding, showAlbums }: { visible: boolean; topPadding: number; showAlbums: boolean }) {
+function EntrySkeleton({ visible }: { visible: boolean }) {
   if (!visible) return null;
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.skeletonMask]}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingTop: topPadding }]}>
-        {showAlbums && <AlbumCarouselSkeleton compact />}
-        <SongCarouselSkeleton compact />
-      </ScrollView>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.entryLoader]}>
+      <M3LoadingIndicator size={46} color="#FFFFFF" />
     </View>
   );
 }
@@ -179,7 +176,7 @@ export const RecentTab = memo(function RecentTab({
         </>
         )}
       </Animated.ScrollView>
-      <EntrySkeleton visible={visible} topPadding={topPadding} showAlbums={data.playedAlbumsHistory.length > 0} />
+      <EntrySkeleton visible={visible} />
     </View>
   );
 });
@@ -277,7 +274,7 @@ export const LikedTab = memo(function LikedTab({
         </>
       )}
       </Animated.ScrollView>
-      <EntrySkeleton visible={visible} topPadding={topPadding} showAlbums={likedAlbums.length > 0} />
+      <EntrySkeleton visible={visible} />
     </View>
   );
 });
@@ -353,7 +350,7 @@ export const CachedTab = memo(function CachedTab({
         </View>
       )}
       </Animated.ScrollView>
-      <EntrySkeleton visible={visible} topPadding={topPadding} showAlbums={false} />
+      <EntrySkeleton visible={visible} />
     </View>
   );
 });
@@ -472,14 +469,14 @@ export const DownloadsTab = memo(function DownloadsTab({
         )
       )}
       </Animated.ScrollView>
-      <EntrySkeleton visible={visible} topPadding={topPadding} showAlbums={false} />
+      <EntrySkeleton visible={visible} />
     </View>
   );
 });
 
 const styles = StyleSheet.create({
   tabPage: { flex: 1 },
-  skeletonMask: { zIndex: 5, backgroundColor: 'rgba(9, 12, 16, 0.96)' },
+  entryLoader: { zIndex: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(9, 12, 16, 0.96)' },
   scroll: { paddingHorizontal: 16, paddingBottom: 150 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   pageTitle: { color: '#FFFFFF', fontSize: 28, fontWeight: '800', letterSpacing: -0.6, marginBottom: 4 },
