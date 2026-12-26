@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://github.com/sanketpadhyal/Adeline">
-    <img src="assets/icon.png" alt="Adeline logo" width="160" />
+    <img src="docs/adeline-logo-rounded.png" alt="Adeline logo" width="150" />
   </a>
 </p>
 
@@ -12,6 +12,8 @@
 
 <p align="center">
   <a href="../../releases/latest"><strong>Download Android APK (v1.0.0)</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#terms-and-conditions">Terms &amp; Conditions</a>
   &nbsp;&middot;&nbsp;
   <a href="../../releases">All Releases</a>
   &nbsp;&middot;&nbsp;
@@ -147,6 +149,30 @@ cd android
 ```
 
 Output: `android/app/build/outputs/apk/release/app-release.apk`
+
+---
+
+## Terms and Conditions
+
+By downloading, installing, or using **the adeline**, you agree to the following terms:
+
+1. **Personal, Non-Commercial Use:** Adeline is provided free of charge for personal music listening and library management only. You may not redistribute, sell, or monetize third-party audio streams accessed through the app.
+2. **Third-Party Content & Services:** Audio streams, album artwork, metadata, lyrics, and search results are retrieved directly from third-party services (such as YouTube Music and iTunes Search) on your device. Adeline does not host, own, or store copyrighted music on any central server. You are responsible for complying with the terms of those services and applicable local laws.
+3. **Offline Downloads & Caching:** Downloads and cached tracks are stored locally in the app's private storage on your device for convenient offline playback. Deleting the app or clearing app storage permanently removes those files.
+4. **Account & Availability:** Google Sign-In and Firebase cloud sync are optional. Features that rely on third-party APIs may change, become temporarily rate-limited, or stop working without notice.
+5. **No Warranty:** Adeline is provided **"as is"** without warranties of any kind. To the maximum extent permitted by law, the developer is not liable for any damages, data loss, or service interruptions resulting from your use of the app.
+6. **Updates to Terms:** These terms may be updated periodically on this page. Continued use of the app after changes means you accept the updated terms.
+
+## Privacy Policy
+
+- **Guest Mode (100% Local):** When you choose **Continue as guest**, all listening history, likes, cached tracks, downloads, and listening-time stats stay strictly inside your device's local storage. Adeline makes **zero** cloud database reads or writes in guest mode.
+- **Google Sign-In & Cloud Sync:** If you sign in with Google, Firebase Authentication provides your account UID, display name, and profile photo URL solely to identify your private cloud document in **Firebase Firestore** and sync your library (liked songs, liked albums, recent history, and listening duration). Your data is protected by owner-only Firestore security rules — no other user can read or write it.
+- **No Ad Tracking or Data Selling:** Adeline does not run third-party advertising SDKs, sell personal information, or track you across other apps.
+- **Data Deletion:** You can clear cached songs or delete downloaded tracks at any time inside the app. Uninstalling the app removes all local data. To request deletion of your synced Firestore account document, contact **sanketpadhyal3@gmail.com**.
+
+## Cookie Use
+
+Adeline is a native Android application and does **not** use traditional browser advertising cookies. Small local storage entries (such as AsyncStorage) and an internal WebView session may be used strictly for essential app functionality, including keeping your sign-in session active, saving local preferences/library state, and generating playback verification tokens.
 
 ---
 

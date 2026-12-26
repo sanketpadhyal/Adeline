@@ -1,7 +1,15 @@
 import { useState } from 'react';
-import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Loader from './Loader';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+
+const TERMS_URL = 'https://github.com/sanketpadhyal/Adeline#terms-and-conditions';
+const PRIVACY_URL = 'https://github.com/sanketpadhyal/Adeline#privacy-policy';
+const COOKIE_URL = 'https://github.com/sanketpadhyal/Adeline#cookie-use';
+
+function openExternalUrl(url: string) {
+  void Linking.openURL(url).catch(() => undefined);
+}
 
 const benefits = [
   ['play-circle-outline', 'Stream music in the background'],
@@ -56,7 +64,10 @@ export default function SignInOptions({ split, compact, veryCompact = false, pen
         )}
       </Pressable>
       <Text style={[styles.consent, compact && styles.compactConsent, veryCompact && styles.veryCompactConsent]}>
-        By continuing, you agree to our <Text style={styles.link}>Terms</Text>, <Text style={styles.link}>Privacy Policy</Text> and <Text style={styles.link}>Cookie Use</Text>.
+        By continuing, you agree to our{' '}
+        <Text accessibilityRole="link" onPress={() => openExternalUrl(TERMS_URL)} style={styles.link}>Terms</Text>,{' '}
+        <Text accessibilityRole="link" onPress={() => openExternalUrl(PRIVACY_URL)} style={styles.link}>Privacy Policy</Text> and{' '}
+        <Text accessibilityRole="link" onPress={() => openExternalUrl(COOKIE_URL)} style={styles.link}>Cookie Use</Text>.
       </Text>
     </View>
   );
