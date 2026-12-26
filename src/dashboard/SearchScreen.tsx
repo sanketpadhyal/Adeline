@@ -10,7 +10,6 @@ import {
   Easing,
   Keyboard,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -688,7 +687,7 @@ export default function SearchScreen({
             transform: [{ translateY: contentAnim.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }],
           }}
         >
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersInline}>
+          <View style={styles.filtersInline}>
             {SEARCH_KINDS.map(item => (
               <FilterChip
                 key={item}
@@ -697,7 +696,7 @@ export default function SearchScreen({
                 onPress={() => handleFilterChange(item)}
               />
             ))}
-          </ScrollView>
+          </View>
           {kind === 'All' && (data.artists.length > 0 || data.tracks.length > 0) && (
             <View style={styles.topResultsSection}>
               <Text style={styles.sectionHeading}>Top results</Text>
@@ -841,10 +840,9 @@ const styles = StyleSheet.create({
   emptyIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 17 },
   emptyTitle: { color: '#FFFFFF', fontSize: 21, fontWeight: '700', textAlign: 'center' },
   emptyMessage: { color: '#A1A1AA', fontSize: 14, textAlign: 'center', marginTop: 7, marginBottom: 28 },
-  filters: { gap: 8, paddingHorizontal: 18, paddingBottom: 14 },
-  filtersInline: { gap: 8, paddingTop: 2, paddingBottom: 12 },
-  filter: { height: 36, borderRadius: 18, overflow: 'hidden' },
-  filterPress: { flex: 1, borderRadius: 18, overflow: 'hidden', paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.09)' },
+  filtersInline: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 2, paddingBottom: 12 },
+  filter: { flexGrow: 1, minHeight: 36, borderRadius: 18, overflow: 'hidden' },
+  filterPress: { flexGrow: 1, borderRadius: 18, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.09)' },
   filterActive: { backgroundColor: '#FFFFFF' },
   filterText: { color: '#F5F5F5', fontSize: 14, fontWeight: '600' },
   filterTextActive: { color: '#111111' },
