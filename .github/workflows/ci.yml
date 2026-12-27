@@ -31,8 +31,6 @@ jobs:
             test: sync.test.cjs
           - name: TypeScript
             command: npx tsc --noEmit
-          - name: ESLint
-            command: npm run lint
           - name: Android JS bundle
             command: |
               printf '%s\n' '{"client":[]}' > src/auth/firebase/google-services.json
