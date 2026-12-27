@@ -37,8 +37,8 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "check:compile": "tsc --ignoreConfig --noCheck --module node16 --target es2022 --rootDir src --outDir dist/checks src/player/queueTarget.ts src/youtube/queue.ts src/youtube/streamResolver.ts",
-    "test": "npm run check:compile && node --test tests/playback.cjs",
+    "check:compile": "tsc --ignoreConfig --noCheck --module node16 --target es2022 --rootDir src --outDir dist/checks src/player/queueTarget.ts src/youtube/queue.ts src/youtube/streamResolver.ts src/config/merge.ts",
+    "test": "npm run check:compile && node --test tests/*.test.cjs tests/playback.cjs",
     "check:search": "npm run check:compile && node tests/search-health.cjs"
   },
   "private": true
