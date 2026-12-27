@@ -1,3 +1,4 @@
+import { queueTarget } from './queueTarget';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
@@ -804,13 +805,7 @@ function PlayerSheet({
       if (request !== skipRequestRef.current || trackRef.current !== active) return;
     }
     const items = queueRef.current;
-    let target = index + delta;
-    if (delta > 0 && shuffle && items.length > 1) {
-      target = Math.floor(Math.random() * (items.length - 1));
-      if (target >= index) target += 1;
-    } else if (queueOfflineOnly && items.length > 0 && target >= items.length) {
-      target = 0;
-    }
+    const target = queueTarget(index, delta, items.length, shuffle, queueOfflineOnly);
     const next = items[target];
     if (next) onChangeTrack(next);
     else showTopToast(queueOfflineOnly ? 'End of offline songs' : 'No more songs in the queue');
