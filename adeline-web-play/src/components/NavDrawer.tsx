@@ -6,9 +6,9 @@ import {
 } from 'react-icons/io5';
 import { Pin } from 'lucide-react';
 import type { IconType } from 'react-icons';
-import { usePlaylists, useUserStore } from '../lib/userStore';
+import { usePlaylists } from '../lib/userStore';
 
-export type NavSection = 'home' | 'explore' | 'library' | 'liked' | 'recent';
+export type NavSection = 'home' | 'explore' | 'library' | 'liked' | 'recent' | 'downloads';
 
 type Props = {
   expanded: boolean;
@@ -44,7 +44,6 @@ const NAV_ITEMS: NavItemConfig[] = [
 
 export function NavDrawer({ expanded, active, onSelect }: Props) {
   const playlists = usePlaylists();
-  const userStore = useUserStore();
 
   return (
     <aside
@@ -88,12 +87,12 @@ export function NavDrawer({ expanded, active, onSelect }: Props) {
               <button
                 type="button"
                 className="side-rail-pl-row"
-                onClick={() => onSelect('liked')}
-                title={`Liked music (${userStore.likedSongs.length})`}
+                onClick={() => onSelect('downloads')}
+                title="Downloads"
               >
-                <span className="side-rail-pl-title">Liked music</span>
+                <span className="side-rail-pl-title">Downloads</span>
                 <span className="side-rail-pl-sub">
-                  <Pin size={11} /> Auto playlist · {userStore.likedSongs.length}
+                  <Pin size={11} /> Offline · 0
                 </span>
               </button>
 

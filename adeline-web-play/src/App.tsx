@@ -5,6 +5,7 @@ import AuthScreen from './components/AuthScreen';
 import { ProfileModal } from './components/Modals';
 import NavDrawer, { type NavSection } from './components/NavDrawer';
 import SyncingScreen from './components/SyncingScreen';
+import HomeView from './views/HomeView';
 import { completeEmailLinkSignIn, observeAuth } from './lib/firebase';
 import { restorePlayback } from './lib/playerStore';
 import { hydrateUserStore, useUserStore } from './lib/userStore';
@@ -32,7 +33,7 @@ export default function App() {
       if (nextSignedIn) {
         setIsGuest(false);
         localStorage.removeItem(GUEST_KEY);
-      } else {
+      } else if (localStorage.getItem(GUEST_KEY) !== '1') {
         localStorage.removeItem(SYNC_GATE_KEY);
         setSyncGateDone(false);
       }
@@ -140,7 +141,15 @@ export default function App() {
           active={activeSection}
           onSelect={(sec) => setActiveSection(sec)}
         />
-        <main className="main-pane" />
+        <main className="main-pane">
+          {activeSection === 'home' && (
+            <HomeView
+              onOpenAlbum={() => undefined}
+              onOpenArtist={() => undefined}
+              onAddToPlaylist={() => undefined}
+            />
+          )}
+        </main>
       </div>
 
       <ProfileModal
