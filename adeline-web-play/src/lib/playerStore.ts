@@ -155,11 +155,14 @@ function getAudio(): HTMLAudioElement {
   });
 
   audio.addEventListener('error', () => {
+    if (!audio?.error || loadedSongId !== state.currentSong?.id) return;
     state = {
       ...state,
       isPlaying: false,
       isLoading: false,
-      error: 'Unable to play this track in browser',
+      error: state.currentSong && isOfflineAudio(state.currentSong)
+        ? 'This audio file couldn’t play.'
+        : 'This track is unavailable right now. Press Play to retry.',
     };
     emit();
   });
@@ -350,9 +353,10 @@ async function startPlayback(song: StoredSong, autoPlay = true, resumeAt?: numbe
     try {
       claimPlayback();
       await player.play();
-    } catch {
-      if (requestId === playRequestId) {
-        state = { ...state, isLoading: false, isPlaying: false };
+    } catch (error) {
+      if (requestId === playRequestId && !(error instanceof DOMException && error.name === 'AbortError')) {
+        state = { ...state, isLoading: false, isPlaying: false,
+          error: state.error ?? 'Playback couldn’t start. Press Play to retry.' };
         emit();
       }
     }
@@ -398,13 +402,19 @@ export async function playSong(song: StoredSong, queue?: StoredSong[]) {
 export async function togglePlay() {
   const player = getAudio();
   if (!state.currentSong) return;
-  if (!player.src || loadedSongId !== state.currentSong.id) {
+  if (!player.src || player.error || loadedSongId !== state.currentSong.id) {
     await startPlayback(state.currentSong, true, state.currentTime);
     return;
   }
   if (player.paused) {
     claimPlayback();
-    await player.play().catch(() => undefined);
+    const requestId = playRequestId;
+    await player.play().catch(error => {
+      if (requestId !== playRequestId || error?.name === 'AbortError') return;
+      state = { ...state, isLoading: false, isPlaying: false,
+        error: state.error ?? 'Playback couldn’t start. Press Play to retry.' };
+      emit();
+    });
   } else {
     player.pause();
   }

@@ -3951,3 +3951,19 @@ details[open] > .track-options,
 .listening-mobile-nav { overflow-x: auto; }
 .home-detail-card > span { display: block; }
 .home-detail-card .media-play-fab { display: grid; }
+
+.player-error-notice {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--surface);
+  font-size: 13px;
+  pointer-events: none;
+}

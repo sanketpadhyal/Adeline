@@ -45,6 +45,7 @@ export default function PlayerBar() {
       className="player-bar"
       style={{ '--song-accent': accentColor } as React.CSSProperties}
     >
+      {player.error && <div className="player-error-notice" role="status">{player.error}</div>}
       <PlaybackProgress current={current} duration={duration} playing={player.isPlaying} color={accentColor} />
 
       <div className="ytm-left">
