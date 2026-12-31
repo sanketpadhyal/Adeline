@@ -1063,6 +1063,238 @@ svg {
   position: relative;
 }
 
+.side-rail {
+  width: 76px;
+  flex-shrink: 0;
+  height: 100%;
+  background: rgba(10, 10, 12, 0.36);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  padding: 10px 8px;
+  gap: 10px;
+  overflow: hidden;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), padding 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  z-index: 4;
+}
+
+.side-rail.expanded {
+  width: 252px;
+  padding: 12px 12px;
+}
+
+.side-rail-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.side-rail-item {
+  width: 100%;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 4px;
+  color: rgba(255, 255, 255, 0.72);
+  transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.side-rail.expanded .side-rail-item {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 11px 14px;
+}
+
+.side-rail-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.side-rail-item:active {
+  transform: scale(0.97);
+}
+
+.side-rail-item.active {
+  background: rgba(255, 255, 255, 0.13);
+  color: #ffffff;
+}
+
+.side-rail-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.side-rail.expanded .side-rail-label {
+  font-size: 14px;
+}
+
+.side-rail-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+  margin: 2px 6px;
+  flex-shrink: 0;
+}
+
+.side-rail-playlists {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.side-rail-new-btn {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease, border-radius 0.2s cubic-bezier(0.2, 0, 0, 1), transform 0.14s ease;
+}
+
+.side-rail.expanded .side-rail-new-btn {
+  width: 100%;
+  height: 40px;
+}
+
+.side-rail-new-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.side-rail-new-btn:active {
+  border-radius: 12px;
+  transform: scale(0.97);
+}
+
+.side-rail-new-text {
+  display: none;
+  white-space: nowrap;
+}
+
+.side-rail.expanded .side-rail-new-text {
+  display: inline;
+}
+
+.side-rail-create-form {
+  display: flex;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.side-rail-create-form input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  border-radius: 10px;
+  padding: 0 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 13px;
+}
+
+.side-rail-create-form button {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #09090b;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.side-rail-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.side-rail-pl-row {
+  width: 100%;
+  padding: 6px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+
+.side-rail.expanded .side-rail-pl-row {
+  justify-content: flex-start;
+  padding: 7px 8px;
+}
+
+.side-rail-pl-row:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.side-rail-pl-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.side-rail-pl-thumb.liked {
+  background: linear-gradient(135deg, #4b32c3, #8f88ff);
+}
+
+.side-rail-pl-meta {
+  display: none;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.side-rail.expanded .side-rail-pl-meta {
+  display: flex;
+}
+
+.side-rail-pl-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side-rail-pl-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .topbar {
   height: 72px;
   flex-shrink: 0;
@@ -1103,7 +1335,7 @@ svg {
   height: 44px;
   width: 100%;
   max-width: 520px;
-  margin-left: 28px;
+  margin-left: 68px;
   transition: background 0.16s ease, border-color 0.16s ease;
 }
 

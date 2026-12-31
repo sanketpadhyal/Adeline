@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import AmbientBackground from './components/AmbientBackground';
 import AuthScreen from './components/AuthScreen';
 import { ProfileModal } from './components/Modals';
+import NavDrawer, { type NavSection } from './components/NavDrawer';
 import SyncingScreen from './components/SyncingScreen';
 import { completeEmailLinkSignIn, observeAuth } from './lib/firebase';
 import { restorePlayback } from './lib/playerStore';
@@ -19,6 +20,8 @@ export default function App() {
   const [syncGateDone, setSyncGateDone] = useState(() => localStorage.getItem(SYNC_GATE_KEY) === '1');
   const [isGuest, setIsGuest] = useState(() => localStorage.getItem(GUEST_KEY) === '1');
   const [profileOpen, setProfileOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<NavSection>('home');
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -75,7 +78,12 @@ export default function App() {
 
       <header className="topbar">
         <div className="topbar-left">
-          <button type="button" className="icon-btn" aria-label="Menu">
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Menu"
+            onClick={() => setDrawerOpen((prev) => !prev)}
+          >
             <Menu size={20} color="#ffffff" />
           </button>
 
@@ -83,6 +91,18 @@ export default function App() {
             <img src="/icon.png" alt="Adeline" />
             <span>
               the <strong>adeline</strong>
+              <sup
+                style={{
+                  fontSize: 9,
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  color: 'rgba(255, 255, 255, 0.65)',
+                  marginLeft: 4,
+                  verticalAlign: 'super',
+                }}
+              >
+                WEBSITE
+              </sup>
             </span>
           </div>
 
@@ -123,6 +143,15 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      <div className="app-body">
+        <NavDrawer
+          expanded={drawerOpen}
+          active={activeSection}
+          onSelect={(sec) => setActiveSection(sec)}
+        />
+        <main className="main-pane" />
+      </div>
 
       <ProfileModal
         open={profileOpen}
