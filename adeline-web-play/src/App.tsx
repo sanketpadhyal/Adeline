@@ -1,6 +1,8 @@
+import { Cast, Menu, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import AmbientBackground from './components/AmbientBackground';
 import AuthScreen from './components/AuthScreen';
+import { ProfileModal } from './components/Modals';
 import SyncingScreen from './components/SyncingScreen';
 import { completeEmailLinkSignIn, observeAuth } from './lib/firebase';
 import { restorePlayback } from './lib/playerStore';
@@ -16,6 +18,8 @@ export default function App() {
   const [signedIn, setSignedIn] = useState(false);
   const [syncGateDone, setSyncGateDone] = useState(() => localStorage.getItem(SYNC_GATE_KEY) === '1');
   const [isGuest, setIsGuest] = useState(() => localStorage.getItem(GUEST_KEY) === '1');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     void completeEmailLinkSignIn().catch(() => undefined);
@@ -68,6 +72,69 @@ export default function App() {
   return (
     <div className="app-shell">
       <AmbientBackground />
+
+      <header className="topbar">
+        <div className="topbar-left">
+          <button type="button" className="icon-btn" aria-label="Menu">
+            <Menu size={20} color="#ffffff" />
+          </button>
+
+          <div className="brand-lockup" style={{ cursor: 'pointer' }}>
+            <img src="/icon.png" alt="Adeline" />
+            <span>
+              the <strong>adeline</strong>
+            </span>
+          </div>
+
+          <form
+            className="topbar-search"
+            onSubmit={(e) => {
+              e.preventDefault();
+            }}
+          >
+            <Search size={18} color="rgba(255, 255, 255, 0.55)" />
+            <input
+              type="text"
+              placeholder="Search songs, albums, artists, podcasts"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </form>
+        </div>
+
+        <div className="topbar-right">
+          <button type="button" className="icon-btn" aria-label="Connect device">
+            <Cast size={20} color="#ffffff" />
+          </button>
+          <button
+            type="button"
+            className="topbar-avatar-btn"
+            aria-label="Profile"
+            onClick={() => setProfileOpen(true)}
+          >
+            <img
+              src={(signedIn && userStore.profile.photoURL) || '/guest-avatar.svg'}
+              alt=""
+              referrerPolicy="no-referrer"
+              onError={(e) => {
+                e.currentTarget.src = '/guest-avatar.svg';
+              }}
+            />
+          </button>
+        </div>
+      </header>
+
+      <ProfileModal
+        open={profileOpen}
+        signedIn={signedIn}
+        onClose={() => setProfileOpen(false)}
+        onLogout={() => {
+          localStorage.removeItem(GUEST_KEY);
+          localStorage.removeItem(SYNC_GATE_KEY);
+          setIsGuest(false);
+          setSyncGateDone(false);
+        }}
+      />
     </div>
   );
 }

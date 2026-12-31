@@ -125,11 +125,11 @@ export function ProfileModal({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <img
-            src={user.profile.photoURL || '/icon.png'}
+            src={(signedIn && user.profile.photoURL) || '/guest-avatar.svg'}
             alt=""
             referrerPolicy="no-referrer"
             onError={(e) => {
-              e.currentTarget.src = '/icon.png';
+              e.currentTarget.src = '/guest-avatar.svg';
             }}
             style={{ width: 56, height: 56, borderRadius: 999, objectFit: 'cover' }}
           />

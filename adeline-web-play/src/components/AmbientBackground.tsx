@@ -49,7 +49,10 @@ export default function AmbientBackground({ moodKey }: { moodKey?: string | null
       className="ambient-bg"
       aria-hidden="true"
       style={{
-        background: `radial-gradient(ellipse 90% 48% at 58% 0%, ${primary}99 0%, ${secondary}55 42%, transparent 78%)`,
+        background: [
+          `radial-gradient(ellipse 110% 68% at 50% -5%, ${primary}9e 0%, ${primary}6e 22%, ${secondary}4d 42%, ${secondary}24 60%, ${secondary}0a 76%, transparent 92%)`,
+          `linear-gradient(180deg, ${primary}28 0%, transparent 55%)`,
+        ].join(', '),
       }}
     />
   );
