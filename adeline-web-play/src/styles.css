@@ -1130,6 +1130,20 @@ svg {
   color: #ffffff;
 }
 
+.side-rail-png-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: brightness(0) invert(1);
+  opacity: 0.78;
+}
+
+.side-rail-item.active .side-rail-png-icon,
+.side-rail-item:hover .side-rail-png-icon {
+  opacity: 1;
+}
+
 .side-rail-label {
   font-size: 10.5px;
   font-weight: 600;
@@ -1138,7 +1152,7 @@ svg {
 }
 
 .side-rail.expanded .side-rail-label {
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .side-rail-divider {
@@ -1337,28 +1351,6 @@ svg {
   color: rgba(255, 255, 255, 0.64);
 }
 
-.topbar-search-divider {
-  width: 1px;
-  height: 22px;
-  background: rgba(255, 255, 255, 0.24);
-  flex-shrink: 0;
-}
-
-.topbar-search-browse {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  color: rgba(255, 255, 255, 0.68);
-  flex-shrink: 0;
-  transition: color 0.15s ease, transform 0.14s ease;
-}
-
-.topbar-search-browse:hover {
-  color: #ffffff;
-  transform: scale(1.06);
-}
-
 .topbar-right {
   display: inline-flex;
   align-items: center;
@@ -1367,10 +1359,9 @@ svg {
 }
 
 .topbar-airplay-icon {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   object-fit: contain;
-  mix-blend-mode: screen;
   display: block;
 }
 
