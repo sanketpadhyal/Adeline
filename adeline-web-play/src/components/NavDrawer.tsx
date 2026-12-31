@@ -6,7 +6,6 @@ import {
   Heart,
   Clock,
   Plus,
-  Music2,
   Pin,
 } from 'lucide-react';
 import { createPlaylist, usePlaylists, useUserStore } from '../lib/userStore';
@@ -66,71 +65,65 @@ export function NavDrawer({ expanded, active, onSelect }: Props) {
         })}
       </nav>
 
-      <div className="side-rail-divider" />
+      {expanded && (
+        <>
+          <div className="side-rail-divider" />
 
-      <div className="side-rail-playlists">
-        <button
-          type="button"
-          className="side-rail-new-btn"
-          onClick={() => setCreating((v) => !v)}
-          title="New playlist"
-        >
-          <Plus size={18} />
-          <span className="side-rail-new-text">New playlist</span>
-        </button>
-
-        {expanded && creating && (
-          <form className="side-rail-create-form" onSubmit={handleCreate}>
-            <input
-              type="text"
-              placeholder="Playlist name"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              autoFocus
-            />
-            <button type="submit">Add</button>
-          </form>
-        )}
-
-        <div className="side-rail-list">
-          <button
-            type="button"
-            className="side-rail-pl-row"
-            onClick={() => onSelect('liked')}
-            title={`Liked music (${userStore.likedSongs.length})`}
-          >
-            <span className="side-rail-pl-thumb liked">
-              <Heart size={15} fill="#ffffff" color="#ffffff" />
-            </span>
-            <span className="side-rail-pl-meta">
-              <span className="side-rail-pl-title">Liked music</span>
-              <span className="side-rail-pl-sub">
-                <Pin size={11} /> Auto playlist · {userStore.likedSongs.length}
-              </span>
-            </span>
-          </button>
-
-          {playlists.map((pl) => (
+          <div className="side-rail-playlists">
             <button
-              key={pl.id}
               type="button"
-              className="side-rail-pl-row"
-              onClick={() => onSelect('library')}
-              title={pl.name}
+              className="side-rail-new-btn"
+              onClick={() => setCreating((v) => !v)}
+              title="New playlist"
             >
-              <span className="side-rail-pl-thumb">
-                <Music2 size={15} color="rgba(255, 255, 255, 0.72)" />
-              </span>
-              <span className="side-rail-pl-meta">
-                <span className="side-rail-pl-title">{pl.name}</span>
-                <span className="side-rail-pl-sub">
-                  Playlist · {pl.songs.length} songs
-                </span>
-              </span>
+              <Plus size={18} />
+              <span className="side-rail-new-text">New playlist</span>
             </button>
-          ))}
-        </div>
-      </div>
+
+            {creating && (
+              <form className="side-rail-create-form" onSubmit={handleCreate}>
+                <input
+                  type="text"
+                  placeholder="Playlist name"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  autoFocus
+                />
+                <button type="submit">Add</button>
+              </form>
+            )}
+
+            <div className="side-rail-list">
+              <button
+                type="button"
+                className="side-rail-pl-row"
+                onClick={() => onSelect('liked')}
+                title={`Liked music (${userStore.likedSongs.length})`}
+              >
+                <span className="side-rail-pl-title">Liked music</span>
+                <span className="side-rail-pl-sub">
+                  <Pin size={11} /> Auto playlist · {userStore.likedSongs.length}
+                </span>
+              </button>
+
+              {playlists.map((pl) => (
+                <button
+                  key={pl.id}
+                  type="button"
+                  className="side-rail-pl-row"
+                  onClick={() => onSelect('library')}
+                  title={pl.name}
+                >
+                  <span className="side-rail-pl-title">{pl.name}</span>
+                  <span className="side-rail-pl-sub">
+                    Playlist · {pl.songs.length} songs
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
     </aside>
   );
 }
