@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { StoredAlbum } from '@shared/types';
-import { searchMusic, type FeedArtist, type SearchResults } from '../lib/musicApi';
+import { searchMusic, searchMusicPage, uniqueSearchItems, type FeedArtist, type SearchCategory, type SearchResults } from '../lib/musicApi';
 import TrackRow from '../components/TrackRow';
 import { M3Loader, M3TrackListSkeleton } from '../components/M3';
 import { AlbumDetailView, ArtistDetailView } from './DetailViews';
@@ -8,6 +8,8 @@ import { AlbumDetailView, ArtistDetailView } from './DetailViews';
 const filters = ['All', 'Songs', 'Videos', 'Albums', 'Artists'] as const;
 type Filter = typeof filters[number];
 type SearchState = { results: SearchResults } | { error: true };
+type CategoryPage = { results: SearchResults; continuation?: string; consumed: string[] };
+const categoryForFilter = { Songs: 'songs', Videos: 'videos', Albums: 'albums', Artists: 'artists' } as const;
 
 export default function SearchView({ query }: { query: string }) {
   const resultsPage = useRef<HTMLDivElement>(null);
@@ -16,6 +18,55 @@ export default function SearchView({ query }: { query: string }) {
   const [attempt, setAttempt] = useState(0);
   const [artist, setArtist] = useState<FeedArtist>();
   const [album, setAlbum] = useState<StoredAlbum>();
+  const [pages, setPages] = useState<Partial<Record<SearchCategory, CategoryPage>>>({});
+  const [pending, setPending] = useState<SearchCategory>();
+  const [pageError, setPageError] = useState<SearchCategory>();
+  const pageRequest = useRef<AbortController | null>(null);
+
+  useEffect(() => () => pageRequest.current?.abort(), [query]);
+
+  async function loadMore(category: SearchCategory) {
+    if (pageRequest.current) return;
+    const previous = pages[category];
+    if (previous && !previous.continuation) return;
+    const controller = new AbortController();
+    pageRequest.current = controller;
+    setPending(category);
+    setPageError(undefined);
+    try {
+      const next = await searchMusicPage(query, category, previous?.continuation, controller.signal);
+      if (controller.signal.aborted) return;
+      const consumed = previous?.continuation ? [...previous.consumed, previous.continuation] : [];
+      setPages(current => ({
+        ...current,
+        [category]: {
+          results: {
+            songs: uniqueSearchItems([...(previous?.results.songs ?? []), ...next.results.songs]),
+            videos: uniqueSearchItems([...(previous?.results.videos ?? []), ...next.results.videos]),
+            albums: uniqueSearchItems([...(previous?.results.albums ?? []), ...next.results.albums]),
+            artists: uniqueSearchItems([...(previous?.results.artists ?? []), ...next.results.artists]),
+          },
+          continuation: next.continuation && !consumed.includes(next.continuation) ? next.continuation : undefined,
+          consumed,
+        },
+      }));
+    } catch {
+      if (!controller.signal.aborted) setPageError(category);
+    } finally {
+      if (pageRequest.current === controller) {
+        pageRequest.current = null;
+        if (!controller.signal.aborted) setPending(undefined);
+      }
+    }
+  }
+
+  function selectFilter(next: Filter) {
+    setFilter(next);
+    resultsPage.current?.closest('main')?.scrollTo({
+      top: 0,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -36,18 +87,26 @@ export default function SearchView({ query }: { query: string }) {
   }
 
   const results = search && 'results' in search ? search.results : undefined;
-  const tracks = [
-    { label: 'Songs', items: results?.songs ?? [] },
-    { label: 'Videos', items: results?.videos ?? [] },
-  ];
-  const albums = results?.albums ?? [];
-  const artists = results?.artists ?? [];
+  const category = filter === 'All' ? undefined : categoryForFilter[filter];
+  const page = category ? pages[category] : undefined;
+  const canLoadMore = results && category && (!page || page.continuation);
+  const songs = uniqueSearchItems([...(results?.songs ?? []), ...(pages.songs?.results.songs ?? [])]);
+  const videos = uniqueSearchItems([...(results?.videos ?? []), ...(pages.videos?.results.videos ?? [])]);
+  const albums = uniqueSearchItems([...(results?.albums ?? []), ...(pages.albums?.results.albums ?? [])]);
+  const artists = uniqueSearchItems([...(results?.artists ?? []), ...(pages.artists?.results.artists ?? [])]);
   const topArtist = artists[0];
-  const topSongs = results?.songs.slice(0, 3) ?? [];
+  const topSongs = songs.slice(0, 3);
+  const songIds = new Set(songs.map(song => song.videoId ?? song.id));
+  const tracks = [
+    { label: 'Songs' as const, items: filter === 'All' ? songs.slice(3) : songs },
+    { label: 'Videos' as const, items: filter === 'All' ? videos.filter(video => !songIds.has(video.videoId ?? video.id)) : videos },
+  ];
   const hasItems = filter === 'All'
-    ? !!(albums.length || artists.length || tracks.some(group => group.items.length))
+    ? !!(albums.length || artists.length || songs.length || videos.length)
     : filter === 'Albums' ? !!albums.length : filter === 'Artists' ? !!artists.length
     : tracks.some(group => group.label === filter && group.items.length > 0);
+  const shownArtists = filter === 'All' ? artists.slice(1, 7) : artists;
+  const shownAlbums = filter === 'All' ? albums.slice(0, 6) : albums;
 
   return (
     <div ref={resultsPage} className="listening-library web-search-page">
@@ -55,7 +114,7 @@ export default function SearchView({ query }: { query: string }) {
       <div className="pill-tabs" aria-label="Filter search results">
         {filters.map(item => (
           <button type="button" className={`pill-tab ${filter === item ? 'active' : ''}`}
-            aria-pressed={filter === item} key={item} onClick={() => setFilter(item)}>{item}</button>
+            aria-pressed={filter === item} key={item} onClick={() => selectFilter(item)}>{item}</button>
         ))}
       </div>
       {!search && (
@@ -73,7 +132,7 @@ export default function SearchView({ query }: { query: string }) {
           }}>Try again</button>
         </div>
       )}
-      {results && !hasItems && <p className="empty-state">No {filter === 'All' ? 'results' : filter.toLowerCase()} found for “{query}”.</p>}
+      {results && !hasItems && !canLoadMore && <p className="empty-state">No {filter === 'All' ? 'results' : filter.toLowerCase()} found for “{query}”.</p>}
       {filter === 'All' && (topArtist || topSongs.length > 0) && (
         <section className="section-block">
           <h2 className="section-title">Top results</h2>
@@ -96,14 +155,8 @@ export default function SearchView({ query }: { query: string }) {
           <div className="track-list">
             {(filter === 'All' ? items.slice(0, 5) : items).map(song => <TrackRow key={song.id} song={song} />)}
           </div>
-          {filter === 'All' && items.length > 5 && (
-            <button className="pill-tab" type="button" onClick={() => {
-              setFilter(label === 'Songs' ? 'Songs' : 'Videos');
-              resultsPage.current?.closest('main')?.scrollTo({
-                top: 0,
-                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-              });
-            }}>
+          {filter === 'All' && (
+            <button className="pill-tab" type="button" onClick={() => selectFilter(label)}>
               See all {label.toLowerCase()}
             </button>
           )}
@@ -113,7 +166,7 @@ export default function SearchView({ query }: { query: string }) {
         <section className="section-block">
           <h2 className="section-title">Albums</h2>
           <div className="card-grid">
-            {albums.map(item => (
+            {shownAlbums.map(item => (
               <button className="media-card" type="button" key={item.id} onClick={() => setAlbum(item)}>
                 <span className="media-art-wrap"><img src={item.artworkUrl || '/icon.png'} alt="" loading="lazy" /></span>
                 <span className="media-title">{item.title}</span><span className="media-sub">{item.artistName}</span>
@@ -122,11 +175,11 @@ export default function SearchView({ query }: { query: string }) {
           </div>
         </section>
       )}
-      {(filter === 'All' || filter === 'Artists') && artists.length > 0 && (
+      {(filter === 'All' || filter === 'Artists') && shownArtists.length > 0 && (
         <section className="section-block">
           <h2 className="section-title">Artists</h2>
           <div className="card-grid">
-            {artists.map(item => (
+            {shownArtists.map(item => (
               <button className="media-card" type="button" key={item.id} onClick={() => setArtist(item)}>
                 <span className="media-art-wrap round"><img src={item.artworkUrl || '/icon.png'} alt="" loading="lazy" /></span>
                 <span className="media-title">{item.name}</span>
@@ -134,6 +187,23 @@ export default function SearchView({ query }: { query: string }) {
             ))}
           </div>
         </section>
+      )}
+      {filter === 'All' && !!results && (
+        <div className="search-pagination">
+          <span>Browse more results</span>
+          {filters.slice(1).map(item => (
+            <button key={item} className="pill-tab" type="button" onClick={() => selectFilter(item)}>{item}</button>
+          ))}
+        </div>
+      )}
+      {canLoadMore && category && (
+        <div className="search-pagination">
+          {pageError === category && <p role="alert">More results couldn’t load.</p>}
+          <button className="pill-tab" type="button" disabled={!!pending} onClick={() => void loadMore(category)}>
+            {pending === category ? <M3Loader size={16} label="Loading more" />
+              : pageError === category ? 'Try again' : `Load more ${category}`}
+          </button>
+        </div>
       )}
     </div>
   );

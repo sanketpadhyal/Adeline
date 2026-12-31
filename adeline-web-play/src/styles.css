@@ -3924,3 +3924,18 @@ details[open] > .track-options,
 @media (max-width: 600px) {
   .topbar-right { gap: 5px; }
 }
+
+.search-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 22px;
+}
+.search-pagination > span, .search-pagination > p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-right: 4px;
+}
+.search-pagination button:disabled { opacity: .75; cursor: wait; }

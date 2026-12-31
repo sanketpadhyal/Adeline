@@ -57,8 +57,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     ...bodyPayload,
   };
 
+  const upstreamUrl = new URL(`https://music.youtube.com/youtubei/v1/${endpoint}`);
+  upstreamUrl.searchParams.set('prettyPrint', 'false');
+  const continuation = req.query.continuation;
+  if (endpoint === 'search' && typeof continuation === 'string' && continuation.length <= 4096) {
+    upstreamUrl.searchParams.set('continuation', continuation);
+    upstreamUrl.searchParams.set('ctoken', continuation);
+  }
+
   try {
-    const upstream = await fetch(`https://music.youtube.com/youtubei/v1/${endpoint}?prettyPrint=false`, {
+    const upstream = await fetch(upstreamUrl, {
       method: 'POST',
       headers: HEADERS,
       body: JSON.stringify(upstreamPayload),
