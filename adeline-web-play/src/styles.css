@@ -1171,6 +1171,9 @@ svg {
   padding: 0 0 48px 36px;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  will-change: scroll-position;
   position: relative;
   scrollbar-width: none;
 }
