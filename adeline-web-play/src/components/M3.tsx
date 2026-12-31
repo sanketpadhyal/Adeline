@@ -20,7 +20,8 @@ export function M3Loader({
         style={{
           width: size,
           height: size,
-          filter: isDarkInk ? 'invert(1) brightness(0.15)' : undefined,
+          mixBlendMode: isDarkInk ? 'multiply' : 'screen',
+          filter: isDarkInk ? 'invert(1) contrast(1.4)' : undefined,
         }}
       />
       {label && <span className="m3-loader-label">{label}</span>}
