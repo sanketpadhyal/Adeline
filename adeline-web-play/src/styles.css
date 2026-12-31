@@ -1634,6 +1634,8 @@ svg {
   right: 0;
   max-height: min(68vh, 520px);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
   border-radius: 14px;
   background: rgba(32, 32, 36, 0.92);
   backdrop-filter: saturate(180%) blur(28px);
