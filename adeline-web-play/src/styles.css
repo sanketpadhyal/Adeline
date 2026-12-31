@@ -240,7 +240,7 @@ svg {
   width: 100%;
   height: 48px;
   border-radius: 999px;
-  background: var(--accent);
+  background: linear-gradient(135deg, #ccff42 0%, #b8f22e 52%, #97db12 100%);
   color: #000000;
   font-size: 15px;
   font-weight: 700;
@@ -248,7 +248,8 @@ svg {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  transition: border-radius 0.22s cubic-bezier(0.2, 0, 0, 1), transform 0.16s cubic-bezier(0.2, 0, 0, 1), filter 0.15s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 20px rgba(184, 242, 46, 0.16);
+  transition: border-radius 0.22s cubic-bezier(0.2, 0, 0, 1), transform 0.16s cubic-bezier(0.2, 0, 0, 1), filter 0.15s ease, box-shadow 0.2s ease;
 }
 
 .auth-continue-btn:hover {
@@ -527,7 +528,7 @@ svg {
   height: 44px;
   padding: 0 22px;
   border-radius: 999px;
-  background: var(--accent);
+  background: linear-gradient(135deg, #ccff42 0%, #b8f22e 52%, #97db12 100%);
   color: var(--accent-ink);
   font-weight: 700;
   font-size: 14px;
@@ -535,6 +536,7 @@ svg {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
   transition: border-radius 0.22s cubic-bezier(0.2, 0, 0, 1), transform 0.16s cubic-bezier(0.2, 0, 0, 1), filter 0.15s ease, box-shadow 0.2s ease;
 }
 
