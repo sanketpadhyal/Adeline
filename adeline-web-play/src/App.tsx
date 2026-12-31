@@ -26,7 +26,9 @@ export default function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSection>('home');
-  const [activeMood, setActiveMood] = useState<MoodId>('newbie');
+  const [activeMood, setActiveMood] = useState<MoodId>(
+    () => (localStorage.getItem('adeline_selected_mood') as MoodId | null) || 'newbie'
+  );
   const appShellRef = useRef<HTMLDivElement | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -178,6 +180,7 @@ export default function App() {
           localStorage.removeItem(GUEST_KEY);
           localStorage.removeItem(SYNC_GATE_KEY);
           localStorage.removeItem('adeline_for_you_unlocked');
+          localStorage.removeItem('adeline_selected_mood');
           setIsGuest(false);
           setSyncGateDone(false);
         }}

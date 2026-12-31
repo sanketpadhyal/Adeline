@@ -118,6 +118,7 @@ function ArtworkImg({
 }
 
 const FOR_YOU_CACHE_KEY = 'adeline_for_you_unlocked';
+const MOOD_CACHE_KEY = 'adeline_selected_mood';
 
 function shuffleList<T>(items: T[]): T[] {
   const copy = [...items];
@@ -219,7 +220,11 @@ export default function HomeView({
     }
   }, [user.forYouUnlocked, cachedForYou]);
 
-  const [selectedMood, setSelectedMood] = useState<MoodId>('newbie');
+  const [selectedMood, setSelectedMood] = useState<MoodId>(() => {
+    const saved = localStorage.getItem(MOOD_CACHE_KEY) as MoodId | null;
+    if (saved && MOOD_LIST.some((m) => m.id === saved)) return saved;
+    return 'newbie';
+  });
   const [homeFeed, setHomeFeed] = useState<HomeFeedData | null>(null);
   const [moodData, setMoodData] = useState<{ songs: StoredSong[]; albums: StoredAlbum[] } | null>(null);
   const [moodSectionOrder, setMoodSectionOrder] = useState<string[]>(['more', 'picks', 'albums']);
@@ -349,6 +354,7 @@ export default function HomeView({
             type="button"
             className={`mood-chip ${selectedMood === mood.id ? 'active' : ''}`}
             onClick={() => {
+              localStorage.setItem(MOOD_CACHE_KEY, mood.id);
               setSelectedMood(mood.id);
               onMoodChange?.(mood.id);
             }}
