@@ -2089,6 +2089,23 @@ svg {
   text-overflow: ellipsis;
 }
 
+.quick-pick-more {
+  margin-left: auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.72);
+  flex-shrink: 0;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.quick-pick-more:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
 .carousel-card:hover {
   background: transparent;
   transform: none;
