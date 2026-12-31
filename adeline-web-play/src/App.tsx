@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import AmbientBackground from './components/AmbientBackground';
 import AuthScreen from './components/AuthScreen';
-import MediaControlPopover from './components/MediaControlPopover';
+import CloudStatusButton from './components/CloudStatusButton';
 import { ProfileModal } from './components/Modals';
 import NavDrawer, { type NavSection } from './components/NavDrawer';
 import PlayerBar from './components/PlayerBar';
@@ -10,6 +10,7 @@ import SearchDropdown from './components/SearchDropdown';
 import SidePromoCard from './components/SidePromoCard';
 import SyncingScreen from './components/SyncingScreen';
 import HomeView from './views/HomeView';
+import ListeningLibraryView from './views/ListeningLibraryView';
 import { completeEmailLinkSignIn, observeAuth } from './lib/firebase';
 import type { MoodId } from './lib/musicApi';
 import { restorePlayback } from './lib/playerStore';
@@ -26,7 +27,6 @@ export default function App() {
   const [syncGateDone, setSyncGateDone] = useState(() => localStorage.getItem(SYNC_GATE_KEY) === '1');
   const [isGuest, setIsGuest] = useState(() => localStorage.getItem(GUEST_KEY) === '1');
   const [profileOpen, setProfileOpen] = useState(false);
-  const [mediaOpen, setMediaOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSection>(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab') as NavSection | null;
@@ -110,7 +110,9 @@ export default function App() {
 
   return (
     <div ref={appShellRef} className="app-shell">
-      <AmbientBackground moodKey={activeSection === 'home' ? activeMood : null} />
+      {activeSection !== 'liked' && activeSection !== 'recent' && (
+        <AmbientBackground moodKey={activeSection === 'home' ? activeMood : null} />
+      )}
 
       <div className="app-body">
         <div className="left-rail-col">
@@ -129,7 +131,7 @@ export default function App() {
                     verticalAlign: 'super',
                   }}
                 >
-                  WEBSITE
+                  WEB
                 </sup>
               </span>
             </div>
@@ -172,15 +174,8 @@ export default function App() {
             />
 
             <div className="topbar-right" style={{ position: 'relative' }}>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="AirPlay"
-                onClick={() => setMediaOpen((prev) => !prev)}
-              >
-                <img src="/airplay.png" alt="" className="topbar-airplay-icon" />
-              </button>
-              <MediaControlPopover open={mediaOpen} onClose={() => setMediaOpen(false)} />
+              <SidePromoCard compact />
+              <CloudStatusButton signedIn={signedIn} onProfile={() => setProfileOpen(true)} />
               <button
                 type="button"
                 className="topbar-avatar-btn"
@@ -199,6 +194,20 @@ export default function App() {
             </div>
           </header>
 
+          <nav className="listening-mobile-nav" aria-label="Library navigation">
+            {(['home', 'liked', 'recent'] as const).map(section => (
+              <button type="button" key={section} aria-current={activeSection === section ? 'page' : undefined}
+                onClick={() => {
+                  setActiveSection(section);
+                  mainPaneRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+                }}>
+                {section[0].toUpperCase() + section.slice(1)}
+              </button>
+            ))}
+          </nav>
+          {(activeSection === 'liked' || activeSection === 'recent') && (
+            <ListeningLibraryView key={activeSection} section={activeSection} />
+          )}
           {activeSection === 'home' && (
             <HomeView
               authReady={authChecked}
