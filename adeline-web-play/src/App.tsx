@@ -5,7 +5,7 @@ import AuthScreen from './components/AuthScreen';
 import { PlaylistPickerModal, ProfileModal } from './components/Modals';
 import PlayerBar from './components/PlayerBar';
 import { DesktopDrawer, NowPlayingSheet } from './components/PlayerDrawer';
-import { observeAuth } from './lib/firebase';
+import { completeEmailLinkSignIn, observeAuth } from './lib/firebase';
 import { restorePlayback } from './lib/playerStore';
 import { hydrateUserStore, usePlaylists, useUserStore } from './lib/userStore';
 import { AlbumDetailView, ArtistDetailView, PlaylistDetailView } from './views/DetailViews';
@@ -37,6 +37,7 @@ export default function App() {
   const currentRoute = routeStack[routeStack.length - 1] ?? { kind: 'home' };
 
   useEffect(() => {
+    void completeEmailLinkSignIn().catch(() => undefined);
     void restorePlayback();
     return observeAuth((firebaseUser) => {
       const nextSignedIn = firebaseUser !== null;

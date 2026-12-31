@@ -1,10 +1,11 @@
 import { initializeApp } from 'firebase/app';
 import {
-  createUserWithEmailAndPassword,
   getAuth,
   GoogleAuthProvider,
+  isSignInWithEmailLink,
   onAuthStateChanged,
-  signInWithEmailAndPassword,
+  sendSignInLinkToEmail,
+  signInWithEmailLink,
   signInWithPopup,
   signOut,
   type User,
@@ -37,19 +38,33 @@ export function observeAuth(callback: (user: User | null) => void): () => void {
   return onAuthStateChanged(auth, callback);
 }
 
+const EMAIL_LINK_STORAGE_KEY = 'adeline_email_link_address';
+
 export async function signInWithGooglePopup(): Promise<User> {
   const result = await signInWithPopup(auth, googleProvider);
   return result.user;
 }
 
-export async function signInWithEmail(email: string, password: string): Promise<User> {
-  const result = await signInWithEmailAndPassword(auth, email, password);
-  return result.user;
+export async function sendEmailSignInLink(email: string): Promise<void> {
+  const clean = email.trim();
+  await sendSignInLinkToEmail(auth, clean, {
+    url: window.location.origin,
+    handleCodeInApp: true,
+  });
+  localStorage.setItem(EMAIL_LINK_STORAGE_KEY, clean);
 }
 
-export async function signUpWithEmail(email: string, password: string): Promise<User> {
-  const result = await createUserWithEmailAndPassword(auth, email, password);
-  return result.user;
+export async function completeEmailLinkSignIn(): Promise<boolean> {
+  if (!isSignInWithEmailLink(auth, window.location.href)) return false;
+  let email = localStorage.getItem(EMAIL_LINK_STORAGE_KEY);
+  if (!email) {
+    email = window.prompt('Confirm your email address to complete sign-in:')?.trim() ?? '';
+  }
+  if (!email) return false;
+  await signInWithEmailLink(auth, email, window.location.href);
+  localStorage.removeItem(EMAIL_LINK_STORAGE_KEY);
+  window.history.replaceState({}, document.title, window.location.pathname);
+  return true;
 }
 
 export async function signOutFirebase(): Promise<void> {

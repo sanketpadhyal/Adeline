@@ -1,11 +1,10 @@
-import { AlertCircle, ArrowLeft, UserRound } from 'lucide-react';
+import { AlertCircle, ArrowLeft, MailCheck, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { signInWithEmail, signInWithGooglePopup } from '../lib/firebase';
+import { sendEmailSignInLink, signInWithGooglePopup } from '../lib/firebase';
 
 export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
-  const [step, setStep] = useState<'email' | 'password'>('email');
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -23,49 +22,70 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
     }
   }
 
-  async function handleEmailSubmit(e: FormEvent) {
-    e.preventDefault();
-    setAuthError(null);
-
-    if (step === 'email') {
-      const clean = email.trim();
-      if (!clean) {
-        setFieldError('Please enter your email address.');
-        return;
-      }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
-        setFieldError('Please enter a valid email address.');
-        return;
-      }
-      setFieldError(null);
-      setStep('password');
-      return;
-    }
-
-    if (password.length < 6) {
-      setFieldError('Password must be at least 6 characters.');
-      return;
-    }
-
-    setFieldError(null);
+  async function sendLink(targetEmail: string) {
     setLoading(true);
+    setAuthError(null);
     try {
-      await signInWithEmail(email.trim(), password);
+      await sendEmailSignInLink(targetEmail);
+      setSentTo(targetEmail);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Authentication failed');
+      setAuthError(err instanceof Error ? err.message : 'Failed to send sign-in link');
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleEmailSubmit(e: FormEvent) {
+    e.preventDefault();
+    setAuthError(null);
+    const clean = email.trim();
+    if (!clean) {
+      setFieldError('Please enter your email address.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+      setFieldError('Please enter a valid email address.');
+      return;
+    }
+    setFieldError(null);
+    await sendLink(clean);
   }
 
   return (
     <div className="auth-screen">
       <div className="auth-container">
         <img src="/icon.png" alt="Adeline" className="auth-logo" />
-        <h1 className="auth-heading">Welcome back</h1>
+        <h1 className="auth-heading">{sentTo ? 'Check your inbox' : 'Welcome back'}</h1>
 
-        <form className="auth-form" onSubmit={(e) => void handleEmailSubmit(e)} noValidate>
-          {step === 'email' ? (
+        {sentTo ? (
+          <div className="auth-form" style={{ alignItems: 'center', textAlign: 'center' }}>
+            <MailCheck size={40} color="var(--accent)" />
+            <p style={{ fontSize: 14.5, color: 'var(--muted)', lineHeight: 1.5 }}>
+              We sent a sign-in link to <strong style={{ color: '#ffffff' }}>{sentTo}</strong>. Open the link in your email to log in.
+            </p>
+            <button
+              type="button"
+              className="auth-continue-btn"
+              onClick={() => void sendLink(sentTo)}
+              disabled={loading}
+            >
+              {loading ? 'Sending...' : 'Resend link'}
+            </button>
+            <button
+              type="button"
+              className="auth-back-email"
+              style={{ alignSelf: 'center', marginTop: 4 }}
+              onClick={() => {
+                setSentTo(null);
+                setAuthError(null);
+              }}
+            >
+              <ArrowLeft size={14} />
+              <span>Use another email</span>
+            </button>
+          </div>
+        ) : (
+          <form className="auth-form" onSubmit={(e) => void handleEmailSubmit(e)} noValidate>
             <div className="auth-field">
               <label htmlFor="auth-email" className="auth-label">
                 Email
@@ -89,52 +109,14 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
                 </div>
               )}
             </div>
-          ) : (
-            <div className="auth-field">
-              <button
-                type="button"
-                className="auth-back-email"
-                onClick={() => {
-                  setStep('email');
-                  setPassword('');
-                  setFieldError(null);
-                  setAuthError(null);
-                }}
-              >
-                <ArrowLeft size={14} />
-                <span>{email.trim()}</span>
-              </button>
-              <label htmlFor="auth-password" className="auth-label">
-                Password
-              </label>
-              <input
-                id="auth-password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (fieldError) setFieldError(null);
-                }}
-                autoFocus
-                className={`auth-input ${fieldError ? 'error' : ''}`}
-              />
-              {fieldError && (
-                <div className="auth-field-error">
-                  <AlertCircle size={15} />
-                  <span>{fieldError}</span>
-                </div>
-              )}
-            </div>
-          )}
 
-          <button type="submit" className="auth-continue-btn" disabled={loading}>
-            {loading ? 'Please wait...' : step === 'email' ? 'Continue' : 'Log In'}
-          </button>
-        </form>
+            <button type="submit" className="auth-continue-btn" disabled={loading}>
+              {loading ? 'Sending link...' : 'Continue'}
+            </button>
+          </form>
+        )}
 
-        {authError && <p className="auth-error">{authError}</p>}
+        {authError && <p className="auth-error" style={{ marginTop: 12 }}>{authError}</p>}
 
         <div className="auth-or">or</div>
 
