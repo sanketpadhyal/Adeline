@@ -12,7 +12,26 @@ import {
 } from '../lib/musicApi';
 import { playSong } from '../lib/playerStore';
 import { useUserStore } from '../lib/userStore';
-import { M3CardGridSkeleton, M3Loader } from '../components/M3';
+import { M3CardGridSkeleton, M3Loader, M3TrackListSkeleton } from '../components/M3';
+
+function ArtworkImg({ src, alt }: { src: string; alt: string }) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      className={`artwork-img ${loaded ? 'loaded' : ''}`}
+      onLoad={() => setLoaded(true)}
+      onError={(e) => {
+        if (e.currentTarget.src !== `${window.location.origin}/icon.png`) {
+          e.currentTarget.src = '/icon.png';
+        }
+        setLoaded(true);
+      }}
+    />
+  );
+}
 
 export default function HomeView({
   onOpenAlbum,
@@ -179,14 +198,7 @@ export default function HomeView({
               onClick={() => void playSong(song, songs)}
             >
               <span className="quick-pick-art">
-                <img
-                  src={song.artworkUrl || '/icon.png'}
-                  alt={song.title}
-                  loading="lazy"
-                  onError={(e) => {
-                    e.currentTarget.src = '/icon.png';
-                  }}
-                />
+                <ArtworkImg src={song.artworkUrl || '/icon.png'} alt={song.title} />
                 <span className="quick-pick-play">
                   <Play size={16} fill="currentColor" />
                 </span>
@@ -209,7 +221,7 @@ export default function HomeView({
         {albums.map((album) => (
           <div key={album.id} className="media-card carousel-card" onClick={() => onOpenAlbum(album)}>
             <div className="media-art-wrap">
-              <img src={album.artworkUrl || '/icon.png'} alt={album.title} loading="lazy" />
+              <ArtworkImg src={album.artworkUrl || '/icon.png'} alt={album.title} />
               <button type="button" className="media-play-fab" aria-label={`Open ${album.title}`}>
                 <Play size={18} fill="currentColor" />
               </button>
@@ -235,7 +247,7 @@ export default function HomeView({
             onClick={() => onOpenArtist(artist.name, artist.browseId)}
           >
             <div className="media-art-wrap round">
-              <img src={artist.artworkUrl || '/icon.png'} alt={artist.name} loading="lazy" />
+              <ArtworkImg src={artist.artworkUrl || '/icon.png'} alt={artist.name} />
             </div>
             <div className="media-title" style={{ textAlign: 'center' }}>
               {artist.name}
@@ -281,18 +293,19 @@ export default function HomeView({
           <div className="home-loading-indicator">
             <M3Loader size={44} color="#ffffff" />
           </div>
-          <M3CardGridSkeleton count={12} />
+          <M3TrackListSkeleton count={6} />
+          <M3CardGridSkeleton count={6} />
         </div>
       ) : selectedMood !== 'newbie' && moodData ? (
-        <>
+        <div className="home-content-enter">
           <QuickPicksGridSection
             songs={moodData.songs}
             title={`${MOOD_LIST.find((m) => m.id === selectedMood)?.label} Picks`}
           />
           {renderAlbumGrid(moodData.albums, 'Featured Albums')}
-        </>
+        </div>
       ) : (
-        <>
+        <div className="home-content-enter">
           {user.forYouUnlocked && listenAgainSongs.length > 0 && (
             <QuickPicksGridSection
               songs={listenAgainSongs}
@@ -328,7 +341,7 @@ export default function HomeView({
               {renderAlbumGrid(homeFeed.freshAlbums, 'Fresh Releases')}
             </>
           )}
-        </>
+        </div>
       )}
     </div>
   );

@@ -853,6 +853,30 @@ svg {
   padding: 20px 0 6px;
 }
 
+.home-content-enter {
+  animation: homeFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes homeFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.artwork-img {
+  opacity: 0;
+  transition: opacity 0.26s ease;
+}
+
+.artwork-img.loaded {
+  opacity: 1;
+}
+
 @keyframes m3-pulse {
   0%,
   100% {
