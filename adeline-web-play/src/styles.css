@@ -1314,7 +1314,6 @@ svg {
   background: #e8e8ec;
   border-radius: 14px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.34);
-  transform: translateY(-1px);
 }
 
 .side-promo-btn:active {
