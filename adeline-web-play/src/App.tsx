@@ -1,4 +1,4 @@
-import { Clock, Heart, Home, Library, ListMusic, Search } from 'lucide-react';
+import { Clock, Heart, Home, Library, Menu, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { StoredAlbum, StoredSong, WebPlaylist } from '@shared/types';
 import AuthScreen from './components/AuthScreen';
@@ -36,6 +36,8 @@ export default function App() {
   const [routeStack, setRouteStack] = useState<RouteState[]>([{ kind: 'home' }]);
   const [playlistPickerSong, setPlaylistPickerSong] = useState<StoredSong | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [headerQuery, setHeaderQuery] = useState('');
 
   const currentRoute = routeStack[routeStack.length - 1] ?? { kind: 'home' };
 
@@ -110,22 +112,84 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <div className="app-body">
-        <aside className="sidebar">
-          <div className="brand-lockup" style={{ padding: '4px 10px' }}>
+      <header className="topbar">
+        <div className="topbar-left">
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Toggle navigation"
+            onClick={() => setSidebarExpanded((prev) => !prev)}
+          >
+            <Menu size={20} />
+          </button>
+          <div
+            className="brand-lockup"
+            style={{ cursor: 'pointer' }}
+            onClick={() => navigateRoot({ kind: 'home' })}
+          >
             <img src="/icon.png" alt="Adeline" />
             <span>
               the <strong>adeline</strong>
             </span>
           </div>
 
+          <form
+            className="topbar-search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              navigateRoot({ kind: 'search' });
+            }}
+          >
+            <Search size={17} color="var(--muted)" />
+            <input
+              type="text"
+              placeholder="Search songs, albums, artists..."
+              value={headerQuery}
+              onFocus={() => {
+                if (currentRoute.kind !== 'search') navigateRoot({ kind: 'search' });
+              }}
+              onChange={(e) => {
+                setHeaderQuery(e.target.value);
+                if (currentRoute.kind !== 'search') navigateRoot({ kind: 'search' });
+              }}
+            />
+          </form>
+        </div>
+
+        <button type="button" className="user-pill" onClick={() => setProfileOpen(true)}>
+          <img
+            src={userStore.profile.photoURL || '/icon.png'}
+            alt=""
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              e.currentTarget.src = '/icon.png';
+            }}
+            className="user-avatar"
+          />
+          <span>{signedIn ? userStore.profile.name?.split(' ')[0] || 'Account' : 'Guest'}</span>
+          {signedIn && (
+            <span
+              className={`sync-dot ${
+                userStore.syncStatus === 'pending' || userStore.syncStatus === 'syncing'
+                  ? 'pending'
+                  : userStore.syncStatus === 'failed'
+                    ? 'failed'
+                    : ''
+              }`}
+            />
+          )}
+        </button>
+      </header>
+
+      <div className="app-body">
+        <aside className={`sidebar ${sidebarExpanded ? 'expanded' : 'compact'}`}>
           <nav className="sidebar-nav">
             <button
               type="button"
               className={`nav-btn ${activeNav === 'home' ? 'active' : ''}`}
               onClick={() => navigateRoot({ kind: 'home' })}
             >
-              <Home size={18} />
+              <Home size={20} />
               <span>Home</span>
             </button>
             <button
@@ -133,23 +197,23 @@ export default function App() {
               className={`nav-btn ${activeNav === 'search' ? 'active' : ''}`}
               onClick={() => navigateRoot({ kind: 'search' })}
             >
-              <Search size={18} />
-              <span>Search</span>
+              <Search size={20} />
+              <span>Explore</span>
             </button>
             <button
               type="button"
               className={`nav-btn ${activeNav === 'favourites' ? 'active' : ''}`}
               onClick={() => navigateRoot({ kind: 'library', tab: 'favourites' })}
             >
-              <Heart size={18} />
-              <span>Favourites</span>
+              <Heart size={20} />
+              <span>Liked</span>
             </button>
             <button
               type="button"
               className={`nav-btn ${activeNav === 'recent' ? 'active' : ''}`}
               onClick={() => navigateRoot({ kind: 'library', tab: 'recent' })}
             >
-              <Clock size={18} />
+              <Clock size={20} />
               <span>Recent</span>
             </button>
             <button
@@ -157,71 +221,33 @@ export default function App() {
               className={`nav-btn ${activeNav === 'playlists' ? 'active' : ''}`}
               onClick={() => navigateRoot({ kind: 'library', tab: 'playlists' })}
             >
-              <Library size={18} />
+              <Library size={20} />
               <span>Library</span>
             </button>
           </nav>
 
-          <div className="sidebar-section-title">Playlists</div>
-          <div className="sidebar-playlists">
-            {playlists.map((pl) => (
-              <button
-                key={pl.id}
-                type="button"
-                className={`nav-btn ${currentRoute.kind === 'playlist' && currentRoute.id === pl.id ? 'active' : ''}`}
-                onClick={() => pushRoute({ kind: 'playlist', id: pl.id })}
-              >
-                <ListMusic size={16} />
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {pl.name}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <div className="sidebar-footer">
-            <div style={{ fontSize: 11.5, color: 'var(--subtle)', padding: '0 8px' }}>
-              {signedIn ? `Cloud Sync: ${userStore.syncStatus}` : 'Guest · Local IndexedDB'}
-            </div>
-          </div>
+          {sidebarExpanded && playlists.length > 0 && (
+            <>
+              <div className="sidebar-section-title">Playlists</div>
+              <div className="sidebar-playlists">
+                {playlists.map((pl) => (
+                  <button
+                    key={pl.id}
+                    type="button"
+                    className={`nav-btn ${currentRoute.kind === 'playlist' && currentRoute.id === pl.id ? 'active' : ''}`}
+                    onClick={() => pushRoute({ kind: 'playlist', id: pl.id })}
+                  >
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {pl.name}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </aside>
 
         <div className="main-pane">
-          <header className="topbar">
-            <div className="topbar-left">
-              <div className="topbar-mobile-brand">
-                <img src="/icon.png" alt="Adeline" />
-                <span>
-                  the <strong>adeline</strong>
-                </span>
-              </div>
-            </div>
-
-            <button type="button" className="user-pill" onClick={() => setProfileOpen(true)}>
-              <img
-                src={userStore.profile.photoURL || '/icon.png'}
-                alt=""
-                referrerPolicy="no-referrer"
-                onError={(e) => {
-                  e.currentTarget.src = '/icon.png';
-                }}
-                className="user-avatar"
-              />
-              <span>{signedIn ? userStore.profile.name?.split(' ')[0] || 'Account' : 'Guest'}</span>
-              {signedIn && (
-                <span
-                  className={`sync-dot ${
-                    userStore.syncStatus === 'pending' || userStore.syncStatus === 'syncing'
-                      ? 'pending'
-                      : userStore.syncStatus === 'failed'
-                        ? 'failed'
-                        : ''
-                  }`}
-                />
-              )}
-            </button>
-          </header>
-
           <main className="scroll-content">
             {currentRoute.kind === 'home' && (
               <HomeView
