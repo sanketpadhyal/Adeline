@@ -1,6 +1,7 @@
-import { AlertCircle, ArrowLeft, Github, Globe, MailCheck } from 'lucide-react';
+import { AlertCircle, ChevronLeft, Github, Globe } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { sendEmailSignInLink, signInWithGooglePopup } from '../lib/firebase';
+import { toUserErrorMessage } from '../lib/friendlyError';
 import GuestModal from './GuestModal';
 import { M3Loader } from './M3';
 
@@ -24,7 +25,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
     try {
       await signInWithGooglePopup();
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Google sign-in failed');
+      setAuthError(toUserErrorMessage(err, 'Unable to sign in with Google right now.'));
     } finally {
       setLoading(false);
     }
@@ -38,7 +39,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
       localStorage.setItem(SENT_TO_KEY, targetEmail);
       setSentTo(targetEmail);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Failed to send sign-in link');
+      setAuthError(toUserErrorMessage(err, 'Unable to send sign-in link right now.'));
     } finally {
       setLoading(false);
     }
@@ -94,20 +95,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
       <div className="auth-container">
         {sentTo ? (
           <div className="auth-form auth-inbox-enter" style={{ alignItems: 'center', textAlign: 'center', gap: 18 }}>
-            <div
-              style={{
-                width: 64,
-                height: 64,
-                borderRadius: 999,
-                background: 'rgba(184, 242, 46, 0.12)',
-                border: '1px solid rgba(184, 242, 46, 0.28)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <MailCheck size={30} color="var(--accent)" />
-            </div>
+            <img src="/icon.png" alt="Adeline" className="auth-logo" style={{ marginBottom: 0 }} />
             <h1 className="auth-heading" style={{ marginBottom: 0 }}>
               Check your inbox
             </h1>
@@ -149,15 +137,14 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
             </button>
             <button
               type="button"
-              className="auth-back-email"
-              style={{ alignSelf: 'center', marginTop: 2 }}
+              className="auth-apple-back"
               onClick={() => {
                 localStorage.removeItem(SENT_TO_KEY);
                 setSentTo(null);
                 setAuthError(null);
               }}
             >
-              <ArrowLeft size={14} />
+              <ChevronLeft size={15} />
               <span>Use another email</span>
             </button>
           </div>

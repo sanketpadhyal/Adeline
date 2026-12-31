@@ -15,6 +15,7 @@ import LibraryView, { type LibraryTab } from './views/LibraryView';
 import SearchView from './views/SearchView';
 
 const GUEST_KEY = 'adeline_web_guest';
+const SYNC_GATE_KEY = 'adeline_sync_gate_done';
 
 type RouteState =
   | { kind: 'home' }
@@ -30,7 +31,7 @@ export default function App() {
 
   const [authChecked, setAuthChecked] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
-  const [syncGateDone, setSyncGateDone] = useState(false);
+  const [syncGateDone, setSyncGateDone] = useState(() => localStorage.getItem(SYNC_GATE_KEY) === '1');
   const [isGuest, setIsGuest] = useState(() => localStorage.getItem(GUEST_KEY) === '1');
   const [routeStack, setRouteStack] = useState<RouteState[]>([{ kind: 'home' }]);
   const [playlistPickerSong, setPlaylistPickerSong] = useState<StoredSong | null>(null);
@@ -48,6 +49,7 @@ export default function App() {
         setIsGuest(false);
         localStorage.removeItem(GUEST_KEY);
       } else {
+        localStorage.removeItem(SYNC_GATE_KEY);
         setSyncGateDone(false);
       }
       setAuthChecked(true);
@@ -76,7 +78,10 @@ export default function App() {
       <SyncingScreen
         photoURL={userStore.profile.photoURL}
         name={userStore.profile.name}
-        onDone={() => setSyncGateDone(true)}
+        onDone={() => {
+          localStorage.setItem(SYNC_GATE_KEY, '1');
+          setSyncGateDone(true);
+        }}
       />
     );
   }
