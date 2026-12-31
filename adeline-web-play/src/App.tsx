@@ -25,12 +25,40 @@ export default function App() {
   const [isGuest, setIsGuest] = useState(() => localStorage.getItem(GUEST_KEY) === '1');
   const [profileOpen, setProfileOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState<NavSection>('home');
-  const [activeMood, setActiveMood] = useState<MoodId>(
-    () => (localStorage.getItem('adeline_selected_mood') as MoodId | null) || 'newbie'
-  );
+  const [activeSection, setActiveSection] = useState<NavSection>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get('tab') as NavSection | null;
+    if (tab && ['home', 'explore', 'library', 'liked', 'recent', 'downloads'].includes(tab)) {
+      return tab;
+    }
+    return 'home';
+  });
+  const [activeMood, setActiveMood] = useState<MoodId>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const mood = params.get('mood') as MoodId | null;
+    if (mood) return mood;
+    return (localStorage.getItem('adeline_selected_mood') as MoodId | null) || 'newbie';
+  });
   const appShellRef = useRef<HTMLDivElement | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('q') || '';
+  });
+
+  useEffect(() => {
+    if (!signedIn && !isGuest && !syncGateDone) return;
+    const params = new URLSearchParams();
+    params.set('tab', activeSection);
+    if (activeSection === 'home') {
+      params.set('mood', activeMood);
+    }
+    if (searchQuery.trim()) {
+      params.set('q', searchQuery.trim());
+    }
+    params.set('mode', signedIn ? 'cloud' : 'guest');
+    const nextUrl = `${window.location.pathname}?${params.toString()}`;
+    window.history.replaceState(null, '', nextUrl);
+  }, [activeSection, activeMood, searchQuery, signedIn, isGuest, syncGateDone]);
 
   useEffect(() => {
     void completeEmailLinkSignIn().catch(() => undefined);

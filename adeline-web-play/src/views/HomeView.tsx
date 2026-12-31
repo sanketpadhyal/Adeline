@@ -221,6 +221,8 @@ export default function HomeView({
   }, [user.forYouUnlocked, cachedForYou]);
 
   const [selectedMood, setSelectedMood] = useState<MoodId>(() => {
+    const urlMood = new URLSearchParams(window.location.search).get('mood') as MoodId | null;
+    if (urlMood && MOOD_LIST.some((m) => m.id === urlMood)) return urlMood;
     const saved = localStorage.getItem(MOOD_CACHE_KEY) as MoodId | null;
     if (saved && MOOD_LIST.some((m) => m.id === saved)) return saved;
     return 'newbie';
