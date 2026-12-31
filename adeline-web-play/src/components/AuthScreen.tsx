@@ -1,9 +1,8 @@
 import { AlertCircle, ArrowLeft, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { signInWithEmail, signInWithGooglePopup, signUpWithEmail } from '../lib/firebase';
+import { signInWithEmail, signInWithGooglePopup } from '../lib/firebase';
 
 export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [step, setStep] = useState<'email' | 'password'>('email');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -51,11 +50,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
     setFieldError(null);
     setLoading(true);
     try {
-      if (mode === 'login') {
-        await signInWithEmail(email.trim(), password);
-      } else {
-        await signUpWithEmail(email.trim(), password);
-      }
+      await signInWithEmail(email.trim(), password);
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Authentication failed');
     } finally {
@@ -67,7 +62,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
     <div className="auth-screen">
       <div className="auth-container">
         <img src="/icon.png" alt="Adeline" className="auth-logo" />
-        <h1 className="auth-heading">{mode === 'login' ? 'Welcome back' : 'Sign up for Adeline'}</h1>
+        <h1 className="auth-heading">Welcome back</h1>
 
         <form className="auth-form" onSubmit={(e) => void handleEmailSubmit(e)} noValidate>
           {step === 'email' ? (
@@ -115,8 +110,8 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
               <input
                 id="auth-password"
                 type="password"
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                placeholder={mode === 'login' ? 'Enter your password' : 'Create a password (min 6 chars)'}
+                autoComplete="current-password"
+                placeholder="Enter your password"
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
@@ -135,7 +130,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
           )}
 
           <button type="submit" className="auth-continue-btn" disabled={loading}>
-            {loading ? 'Please wait...' : step === 'email' ? 'Continue' : mode === 'login' ? 'Log In' : 'Create Account'}
+            {loading ? 'Please wait...' : step === 'email' ? 'Continue' : 'Log In'}
           </button>
         </form>
 
@@ -162,25 +157,6 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
           >
             <UserRound size={19} className="auth-provider-icon" />
             <span>Continue as Guest</span>
-          </button>
-        </div>
-
-        <div className="auth-switch">
-          <span className="auth-switch-muted">
-            {mode === 'login' ? "Don't have an account?" : 'Already have an account?'}
-          </span>
-          <button
-            type="button"
-            className="auth-switch-link"
-            onClick={() => {
-              setMode(mode === 'login' ? 'signup' : 'login');
-              setStep('email');
-              setPassword('');
-              setFieldError(null);
-              setAuthError(null);
-            }}
-          >
-            {mode === 'login' ? 'Sign up' : 'Log in'}
           </button>
         </div>
 
