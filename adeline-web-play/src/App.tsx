@@ -40,6 +40,7 @@ export default function App() {
     return (localStorage.getItem('adeline_selected_mood') as MoodId | null) || 'newbie';
   });
   const appShellRef = useRef<HTMLDivElement | null>(null);
+  const mainPaneRef = useRef<HTMLElement | null>(null);
   const [searchQuery, setSearchQuery] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('q') || '';
@@ -133,12 +134,16 @@ export default function App() {
           <NavDrawer
             expanded
             active={activeSection}
-            onSelect={(sec) => setActiveSection(sec)}
+            onSelect={(sec) => {
+              setActiveSection(sec);
+              mainPaneRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
           <SidePromoCard />
         </div>
 
         <main
+          ref={mainPaneRef}
           className="main-pane"
           onScroll={(e) => {
             appShellRef.current?.classList.toggle('is-scrolled', e.currentTarget.scrollTop > 8);
@@ -194,7 +199,10 @@ export default function App() {
               onOpenAlbum={() => undefined}
               onOpenArtist={() => undefined}
               onAddToPlaylist={() => undefined}
-              onMoodChange={(mood) => setActiveMood(mood)}
+              onMoodChange={(mood) => {
+                setActiveMood(mood);
+                mainPaneRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
             />
           )}
         </main>
