@@ -1,7 +1,7 @@
 import { Download, Heart, ListMusic, Share } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { StoredSong } from '@shared/types';
-import { setActiveDrawer, setSheetOpen } from '../lib/playerStore';
+import { setSheetOpen } from '../lib/playerStore';
 import { toggleLikedSong, useUserStore } from '../lib/userStore';
 
 export type ContextMenuState = {
@@ -110,8 +110,7 @@ export default function SongContextMenu({
         className="apple-ctx-item"
         role="menuitem"
         onClick={() => {
-          setSheetOpen(true);
-          setActiveDrawer('queue');
+          setSheetOpen(true, 'queue');
           onClose();
         }}
       >

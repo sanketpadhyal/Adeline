@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  MoveDiagonal2,
   MoreVertical,
   Pause,
   Play,
@@ -17,7 +18,6 @@ import {
   cycleRepeat,
   nextTrack,
   previousTrack,
-  setActiveDrawer,
   setSheetOpen,
   setVolume,
   togglePlay,
@@ -55,12 +55,13 @@ export default function PlayerBar() {
   const player = usePlayer();
   const user = useUserStore();
   const song = player.currentSong;
-  const [accentColor, setAccentColor] = useState('#ffb49a');
+  const [sample, setSample] = useState<{ url: string; color: string } | null>(null);
+  const accentColor = sample && sample.url === song?.artworkUrl
+    ? sample.color
+    : colorFromSeed(song?.id || song?.title || 'adeline');
 
   useEffect(() => {
     const url = song?.artworkUrl;
-    const fallback = colorFromSeed(song?.id || song?.title || 'adeline');
-    setAccentColor(fallback);
     if (!url) return;
     let active = true;
     const img = new Image();
@@ -93,19 +94,16 @@ export default function PlayerBar() {
         }
         if (count === 0) return;
         const mix = (v: number) => Math.round(v / count + (255 - v / count) * 0.35);
-        setAccentColor(`rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`);
+        setSample({ url, color: `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})` });
       } catch {
-        setAccentColor(fallback);
+        // Keep the seeded color if canvas access is unavailable.
       }
-    };
-    img.onerror = () => {
-      if (active) setAccentColor(fallback);
     };
     img.src = url;
     return () => {
       active = false;
     };
-  }, [song?.artworkUrl, song?.id, song?.title]);
+  }, [song?.artworkUrl]);
 
   if (!song) return null;
 
@@ -157,15 +155,18 @@ export default function PlayerBar() {
       </div>
 
       <div className="ytm-center" onClick={() => setSheetOpen(true)}>
-        <img
-          src={song.artworkUrl || '/icon.png'}
-          alt={song.title}
-          className="ytm-art"
-          referrerPolicy="no-referrer"
-          onError={(e) => {
-            e.currentTarget.src = '/icon.png';
-          }}
-        />
+        <button type="button" className="ytm-art-open" aria-label="Open Now Playing">
+          <img
+            src={song.artworkUrl || '/icon.png'}
+            alt={song.title}
+            className="ytm-art"
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              e.currentTarget.src = '/icon.png';
+            }}
+          />
+          <MoveDiagonal2 size={20} aria-hidden="true" />
+        </button>
         <div className="ytm-meta">
           <div className="ytm-title">{song.title}</div>
           <div className="ytm-artist">{song.artistName}</div>
@@ -196,11 +197,10 @@ export default function PlayerBar() {
         </button>
         <button
           type="button"
-          className={`ytm-cc-btn ${player.activeDrawer === 'lyrics' ? 'active' : ''}`}
+          className={`ytm-cc-btn ${player.sheetOpen && player.activeDrawer === 'lyrics' ? 'active' : ''}`}
           aria-label="Lyrics"
           onClick={() => {
-            setSheetOpen(true);
-            setActiveDrawer('lyrics');
+            setSheetOpen(true, 'lyrics');
           }}
         >
           CC

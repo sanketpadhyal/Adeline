@@ -270,6 +270,11 @@ export async function togglePlay() {
   }
 }
 
+// Read the media clock between timeupdate events without re-rendering the player.
+export function getPlaybackTime() {
+  return audio?.currentTime ?? state.currentTime;
+}
+
 export function seekTo(seconds: number) {
   const player = getAudio();
   if (!Number.isFinite(seconds) || seconds < 0) return;
@@ -357,8 +362,8 @@ export function removeFromQueue(idx: number) {
   persistSnapshot();
 }
 
-export function setSheetOpen(open: boolean) {
-  state = { ...state, sheetOpen: open };
+export function setSheetOpen(open: boolean, drawer: PlayerState['activeDrawer'] = 'none') {
+  state = { ...state, sheetOpen: open, activeDrawer: open ? drawer : state.activeDrawer };
   emit();
 }
 
