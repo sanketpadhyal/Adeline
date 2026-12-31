@@ -1,10 +1,12 @@
 import { AlertCircle, ArrowLeft, MailCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { sendEmailSignInLink, signInWithGooglePopup } from '../lib/firebase';
+import GuestModal from './GuestModal';
 import { M3Loader } from './M3';
 
 export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [guestModalOpen, setGuestModalOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -143,7 +145,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
           <button
             type="button"
             className="auth-provider-btn"
-            onClick={onGuest}
+            onClick={() => setGuestModalOpen(true)}
             disabled={loading}
           >
             <svg
@@ -158,6 +160,15 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
           </button>
         </div>
       </div>
+
+      <GuestModal
+        open={guestModalOpen}
+        onClose={() => setGuestModalOpen(false)}
+        onConfirm={() => {
+          setGuestModalOpen(false);
+          onGuest();
+        }}
+      />
     </div>
   );
 }
