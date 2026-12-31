@@ -129,7 +129,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
                 {sentTo}
               </span>
               <p style={{ fontSize: 13.5, color: 'var(--subtle)', lineHeight: 1.4, marginTop: 2 }}>
-                Open the link in your email to log in.
+                Open the link in your email to log in. Check your Spam folder if you don&apos;t see it.
               </p>
             </div>
             <button
