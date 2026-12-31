@@ -1,32 +1,8 @@
-import {
-  Heart,
-  ListMusic,
-  Mic2,
-  Pause,
-  Play,
-  Repeat,
-  Repeat1,
-  Shuffle,
-  SkipBack,
-  SkipForward,
-  Trash2,
-  X,
-} from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { formatDuration } from '@shared/utils';
-import {
-  cycleRepeat,
-  nextTrack,
-  playSong,
-  previousTrack,
-  removeFromQueue,
-  seekTo,
-  setActiveDrawer,
-  setSheetOpen,
-  togglePlay,
-  toggleShuffle,
-  usePlayer,
-} from '../lib/playerStore';
+import { Ellipsis, ListMusic, Mic2, Star, Trash2, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { formatDuration, upgradeArtworkUrl } from '@shared/utils';
+import { playSong, removeFromQueue, seekTo, setActiveDrawer, setSheetOpen, usePlayer } from '../lib/playerStore';
+import { Transport, VolumeControl } from './PlayerControls';
 import { toggleLikedSong, useUserStore } from '../lib/userStore';
 import { M3Loader } from './M3';
 
@@ -133,198 +109,154 @@ function QueueBody() {
   );
 }
 
-export function DesktopDrawer() {
-  const player = usePlayer();
-  if (player.activeDrawer === 'none' || !player.currentSong) return null;
-
+function Timeline() {
+  const { currentTime, duration } = usePlayer();
+  const [preview, setPreview] = useState<number | null>(null);
+  const time = Math.min(preview ?? currentTime, duration);
   return (
-    <aside className="drawer-panel">
-      <div className="drawer-header">
-        <span>{player.activeDrawer === 'lyrics' ? 'Synced Lyrics' : 'Up Next'}</span>
-        <button type="button" className="icon-btn" onClick={() => setActiveDrawer('none')}>
-          <X size={18} />
-        </button>
-      </div>
-      <div className="drawer-body">
-        {player.activeDrawer === 'lyrics' ? <LyricsBody /> : <QueueBody />}
-      </div>
-    </aside>
+    <div className="sheet-timeline">
+      <input type="range" className="player-range" min="0" max={duration || 1} step="any"
+        disabled={!duration} value={time} aria-label="Seek" aria-valuetext={formatDuration(time)}
+        style={{ backgroundSize: `${duration ? time / duration * 100 : 0}% 4px, 100% 4px` }}
+        onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
+        onChange={e => {
+          const value = e.currentTarget.valueAsNumber;
+          if (e.currentTarget.matches(':active')) setPreview(value);
+          else seekTo(value);
+        }}
+        onPointerUp={e => { seekTo(e.currentTarget.valueAsNumber); setPreview(null); }}
+        onPointerCancel={() => setPreview(null)}
+        onBlur={() => setPreview(null)}
+      />
+      <div><span>{formatDuration(time)}</span><span>-{formatDuration(duration - time)}</span></div>
+    </div>
   );
 }
 
-export function NowPlayingSheet({ onOpenArtist }: { onOpenArtist: (name: string) => void }) {
-  const player = usePlayer();
+export function NowPlayingSheet() {
+  const { sheetOpen, currentSong: song, activeDrawer } = usePlayer();
   const user = useUserStore();
-  const [tab, setTab] = useState<'player' | 'lyrics' | 'queue'>('player');
+  const dialog = useRef<HTMLDialogElement>(null);
+  const hasSong = Boolean(song);
+  const menu = useRef<HTMLDetailsElement>(null);
 
-  if (!player.sheetOpen || !player.currentSong) return null;
+  useLayoutEffect(() => {
+    const panel = dialog.current;
+    if (!panel || (!sheetOpen && !panel.open)) return;
+    const wasOpen = panel.open;
+    if (!wasOpen) panel.showModal();
+    if (menu.current) menu.current.open = false;
 
-  const song = player.currentSong;
-  const isLiked = user.likedSongs.some((s) => s.id === song.id && s.liked);
+    // Continue from the visible position when a user changes direction mid-slide.
+    const height = panel.offsetHeight;
+    const start = wasOpen ? panel.getBoundingClientRect().top : height;
+    const end = sheetOpen ? 0 : height;
+    const distance = Math.abs(end - start) / height;
+    if (distance < 0.001 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      panel.style.transform = sheetOpen ? 'none' : 'translateY(100%)';
+      if (!sheetOpen) panel.close();
+      return;
+    }
+
+    panel.style.transform = sheetOpen ? 'none' : 'translateY(100%)';
+    const slide = panel.animate(
+      [{ transform: `translate3d(0,${start}px,0)` }, { transform: `translate3d(0,${end}px,0)` }],
+      {
+        duration: (sheetOpen ? 440 : 320) * Math.sqrt(distance),
+        easing: sheetOpen ? 'cubic-bezier(.22,.8,.22,1)' : 'cubic-bezier(.32,.12,.32,1)',
+      },
+    );
+    slide.onfinish = () => {
+      if (!sheetOpen) panel.close();
+    };
+    return () => {
+      slide.onfinish = null;
+      if (slide.playState === 'running') slide.commitStyles();
+      slide.cancel();
+    };
+  }, [sheetOpen, hasSong]);
+
+  if (!song) return null;
+  const isLiked = user.likedSongs.some(s => s.id === song.id && s.liked);
+  const album = user.playedSongsHistory.find(s => s.id === song.id)?.albumTitle;
+  const art = song.artworkUrl || '/icon.png';
+  const viewingList = activeDrawer !== 'none';
 
   return (
-    <div className="sheet-overlay" style={{ overflow: 'hidden' }}>
-      <div
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          inset: '-40px',
-          backgroundImage: `url(${song.artworkUrl || '/icon.png'})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          filter: 'blur(72px) saturate(160%) brightness(0.42)',
-          zIndex: 0,
-          pointerEvents: 'none',
-        }}
-      />
-      <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-        <button type="button" className="icon-btn" aria-label="Close" onClick={() => setSheetOpen(false)}>
-          <X size={24} />
-        </button>
-        <div className="pill-tabs" style={{ marginBottom: 0 }}>
-          <button
-            type="button"
-            className={`pill-tab ${tab === 'player' ? 'active' : ''}`}
-            onClick={() => setTab('player')}
-          >
-            Playing
-          </button>
-          <button
-            type="button"
-            className={`pill-tab ${tab === 'lyrics' ? 'active' : ''}`}
-            onClick={() => setTab('lyrics')}
-          >
-            <Mic2 size={14} style={{ display: 'inline', marginRight: 5 }} />
-            Lyrics
-          </button>
-          <button
-            type="button"
-            className={`pill-tab ${tab === 'queue' ? 'active' : ''}`}
-            onClick={() => setTab('queue')}
-          >
-            <ListMusic size={14} style={{ display: 'inline', marginRight: 5 }} />
-            Queue
-          </button>
-        </div>
-        <div style={{ width: 34 }} />
+    <dialog className="sheet-overlay" ref={dialog} aria-label="Now Playing"
+      onCancel={event => {
+        event.preventDefault();
+        if (menu.current?.open) menu.current.open = false;
+        else setSheetOpen(false);
+      }}
+      onPointerDown={event => {
+        if (menu.current && !menu.current.contains(event.target as Node)) menu.current.open = false;
+      }}>
+      <div className="sheet-colors" aria-hidden="true" key={art}>
+        <img src={art} alt="" /><img src={art} alt="" />
       </div>
-
-      {tab === 'player' && (
-        <div
-          style={{
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 20,
-            maxWidth: 460,
-            width: '100%',
-            margin: '0 auto',
-          }}
-        >
-          <img
-            src={song.artworkUrl || '/icon.png'}
-            alt={song.title}
-            style={{
-              width: 'min(82vw, 48vh, 420px)',
-              height: 'min(82vw, 48vh, 420px)',
-              borderRadius: 14,
-              objectFit: 'cover',
-              boxShadow: '0 28px 72px rgba(0, 0, 0, 0.52)',
-            }}
-          />
-
-          <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 22, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {song.title}
-              </div>
-              <button
-                type="button"
-                style={{ fontSize: 15, color: 'var(--muted)', marginTop: 4 }}
-                onClick={() => {
-                  setSheetOpen(false);
-                  onOpenArtist(song.artistName);
-                }}
-              >
-                {song.artistName}
-              </button>
+      <button className="sheet-close" aria-label="Close" onClick={() => setSheetOpen(false)}><X size={31} strokeWidth={1.6} /></button>
+      <div className={`sheet-split ${viewingList ? 'has-panel' : ''}`}>
+        <div className="sheet-body">
+          <img className="sheet-cover" key={art} src={upgradeArtworkUrl(art, 1200).replace('544x544bb', '1200x1200bb')}
+            alt={song.title} referrerPolicy="no-referrer"
+            onError={e => {
+              const image = e.currentTarget;
+              if (image.getAttribute('src') !== '/icon.png') image.src = image.getAttribute('src') === art ? '/icon.png' : art;
+            }} />
+          <div className="sheet-info">
+            <div className="track-copy">
+              <strong>{song.title}</strong>
+              <span>{song.artistName}{album && ` — ${album}`}</span>
             </div>
+            <button aria-label="Favorite" aria-pressed={isLiked} onClick={() => toggleLikedSong(song)}>
+              <Star size={17} fill={isLiked ? 'currentColor' : 'none'} />
+            </button>
+            <details ref={menu} onBlur={e => {
+              if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
+            }}>
+              <summary aria-label="More options"><Ellipsis size={18} /></summary>
+              <div className="track-options" onClick={() => { if (menu.current) menu.current.open = false; }}>
+                <button onClick={() => setActiveDrawer('lyrics')}><span>Lyrics</span><Mic2 size={15} /></button>
+                <button onClick={() => setActiveDrawer('queue')}><span>Queue</span><ListMusic size={15} /></button>
+              </div>
+            </details>
+          </div>
+          <Timeline key={song.id} />
+          <Transport />
+          <VolumeControl />
+        </div>
+
+        <aside className="sheet-side-panel" aria-hidden={!viewingList}>
+          <div className="sheet-side-head">
             <button
               type="button"
-              className={`icon-btn ${isLiked ? 'liked' : ''}`}
-              onClick={() => toggleLikedSong(song)}
+              className={`sheet-side-tab ${activeDrawer === 'queue' ? 'active' : ''}`}
+              onClick={() => setActiveDrawer('queue')}
             >
-              <Heart size={24} fill={isLiked ? 'currentColor' : 'none'} />
+              Up Next
+            </button>
+            <button
+              type="button"
+              className={`sheet-side-tab ${activeDrawer === 'lyrics' ? 'active' : ''}`}
+              onClick={() => setActiveDrawer('lyrics')}
+            >
+              Lyrics
+            </button>
+            <button
+              type="button"
+              className="sheet-side-close"
+              aria-label="Close panel"
+              onClick={() => setActiveDrawer('none')}
+            >
+              <X size={16} />
             </button>
           </div>
-
-          <div className="progress-row" style={{ width: '100%' }}>
-            <span>{formatDuration(player.currentTime)}</span>
-            <input
-              type="range"
-              min={0}
-              max={Math.max(1, player.duration)}
-              value={Math.min(player.currentTime, player.duration || 1)}
-              onChange={(e) => seekTo(Number(e.target.value))}
-              className="range-slider"
-            />
-            <span>{formatDuration(player.duration)}</span>
+          <div className="sheet-side-scroll">
+            {activeDrawer === 'lyrics' ? <LyricsBody /> : activeDrawer === 'queue' ? <QueueBody /> : null}
           </div>
-
-          <div className="player-controls" style={{ gap: 22 }}>
-            <button
-              type="button"
-              className={`icon-btn ${player.shuffle ? 'active' : ''}`}
-              onClick={toggleShuffle}
-            >
-              <Shuffle size={22} />
-            </button>
-            <button type="button" className="icon-btn" onClick={() => void previousTrack()}>
-              <SkipBack size={28} />
-            </button>
-            <button
-              type="button"
-              className="play-circle accent"
-              style={{ width: 64, height: 64 }}
-              onClick={() => void togglePlay()}
-            >
-              {player.isLoading ? (
-                <M3Loader size={28} color="#0b0b0c" />
-              ) : player.isPlaying ? (
-                <Pause size={28} />
-              ) : (
-                <Play size={28} fill="currentColor" />
-              )}
-            </button>
-            <button type="button" className="icon-btn" onClick={() => void nextTrack()}>
-              <SkipForward size={28} />
-            </button>
-            <button
-              type="button"
-              className={`icon-btn ${player.repeatMode !== 'off' ? 'active' : ''}`}
-              onClick={cycleRepeat}
-            >
-              {player.repeatMode === 'one' ? <Repeat1 size={22} /> : <Repeat size={22} />}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {tab === 'lyrics' && (
-        <div style={{ flex: 1, maxWidth: 620, width: '100%', margin: '0 auto', overflowY: 'auto' }}>
-          <LyricsBody />
-        </div>
-      )}
-
-      {tab === 'queue' && (
-        <div style={{ flex: 1, maxWidth: 620, width: '100%', margin: '0 auto', overflowY: 'auto' }}>
-          <QueueBody />
-        </div>
-      )}
+        </aside>
       </div>
-    </div>
+    </dialog>
   );
 }

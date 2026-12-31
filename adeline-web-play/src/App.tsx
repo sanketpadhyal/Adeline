@@ -1,4 +1,3 @@
-import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import AmbientBackground from './components/AmbientBackground';
 import AuthScreen from './components/AuthScreen';
@@ -7,6 +6,7 @@ import { ProfileModal } from './components/Modals';
 import NavDrawer, { type NavSection } from './components/NavDrawer';
 import PlayerBar from './components/PlayerBar';
 import { DesktopDrawer, NowPlayingSheet } from './components/PlayerDrawer';
+import SearchDropdown from './components/SearchDropdown';
 import SidePromoCard from './components/SidePromoCard';
 import SyncingScreen from './components/SyncingScreen';
 import HomeView from './views/HomeView';
@@ -165,20 +165,11 @@ export default function App() {
           }}
         >
           <header className="topbar">
-            <form
-              className="topbar-search"
-              onSubmit={(e) => {
-                e.preventDefault();
-              }}
-            >
-              <Search size={20} color="rgba(255, 255, 255, 0.68)" />
-              <input
-                type="text"
-                placeholder="What do you want to play?"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </form>
+            <SearchDropdown
+              value={searchQuery}
+              onChange={setSearchQuery}
+              onSubmit={(q) => setSearchQuery(q)}
+            />
 
             <div className="topbar-right" style={{ position: 'relative' }}>
               <button
