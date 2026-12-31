@@ -1064,13 +1064,13 @@ svg {
 }
 
 .topbar {
-  height: 64px;
+  height: 72px;
   flex-shrink: 0;
-  padding: 0 20px;
+  padding: 0 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 18px;
   background: transparent;
   z-index: 10;
 }
@@ -1078,9 +1078,18 @@ svg {
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
   min-width: 0;
   flex: 1;
+}
+
+.topbar .brand-lockup {
+  font-size: 21px;
+}
+
+.topbar .brand-lockup img {
+  width: 32px;
+  height: 32px;
 }
 
 .topbar-search {
@@ -1089,11 +1098,11 @@ svg {
   gap: 12px;
   background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 8px;
-  padding: 0 14px;
-  height: 40px;
+  border-radius: 10px;
+  padding: 0 16px;
+  height: 44px;
   width: 100%;
-  max-width: 480px;
+  max-width: 520px;
   margin-left: 28px;
   transition: background 0.16s ease, border-color 0.16s ease;
 }
@@ -1108,7 +1117,7 @@ svg {
   background: transparent;
   border: none;
   outline: none;
-  font-size: 14.5px;
+  font-size: 15px;
   color: #ffffff;
 }
 
@@ -1119,12 +1128,12 @@ svg {
 .topbar-right {
   display: inline-flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 
 .topbar-avatar-btn {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   border-radius: 999px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.18);
