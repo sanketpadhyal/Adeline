@@ -117,14 +117,10 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
               </p>
               <span
                 style={{
-                  fontSize: 14.5,
+                  fontSize: 15,
                   fontWeight: 700,
                   letterSpacing: '-0.01em',
-                  color: 'var(--accent)',
-                  background: 'rgba(184, 242, 46, 0.08)',
-                  border: '1px solid rgba(184, 242, 46, 0.24)',
-                  padding: '8px 16px',
-                  borderRadius: 12,
+                  color: '#ffffff',
                 }}
               >
                 {sentTo}
