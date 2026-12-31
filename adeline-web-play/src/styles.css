@@ -544,7 +544,6 @@ svg {
 
 .btn-accent:hover {
   filter: brightness(1.06);
-  box-shadow: 0 6px 20px rgba(184, 242, 46, 0.24);
 }
 
 .btn-accent:active {
