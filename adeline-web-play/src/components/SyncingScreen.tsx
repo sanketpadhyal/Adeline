@@ -113,8 +113,13 @@ export default function SyncingScreen({
         </div>
 
         <div className={`collapse-wrap ${ready ? 'open' : ''}`} style={{ width: '100%' }}>
-          <div className="collapse-inner">
-            <button type="button" className="auth-continue-btn" onClick={onDone}>
+          <div className="collapse-inner" style={{ display: 'flex', justifyContent: 'center' }}>
+            <button
+              type="button"
+              className="btn-accent"
+              style={{ padding: '0 36px', height: 46, fontSize: 15 }}
+              onClick={onDone}
+            >
               Done
             </button>
           </div>
