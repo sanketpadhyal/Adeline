@@ -103,12 +103,14 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
                 }}
                 className={`auth-input ${fieldError ? 'error' : ''}`}
               />
-              {fieldError && (
-                <div className="auth-field-error">
-                  <AlertCircle size={15} />
-                  <span>{fieldError}</span>
+              <div className={`collapse-wrap ${fieldError ? 'open' : ''}`}>
+                <div className="collapse-inner">
+                  <div className="auth-field-error">
+                    <AlertCircle size={15} />
+                    <span>{fieldError ?? '\u00A0'}</span>
+                  </div>
                 </div>
-              )}
+              </div>
             </div>
 
             <button type="submit" className="auth-continue-btn" disabled={loading}>
@@ -117,7 +119,13 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
           </form>
         )}
 
-        {authError && <p className="auth-error" style={{ marginTop: 12 }}>{authError}</p>}
+        <div className={`collapse-wrap ${authError ? 'open' : ''}`} style={{ width: '100%' }}>
+          <div className="collapse-inner">
+            <p className="auth-error" style={{ marginTop: 12, textAlign: 'center' }}>
+              {authError}
+            </p>
+          </div>
+        </div>
 
         <div className="auth-or">or</div>
 
