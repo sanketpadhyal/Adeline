@@ -1,4 +1,3 @@
-import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useUserStore } from '../lib/userStore';
 
@@ -116,8 +115,7 @@ export default function SyncingScreen({
         <div className={`collapse-wrap ${ready ? 'open' : ''}`} style={{ width: '100%' }}>
           <div className="collapse-inner">
             <button type="button" className="auth-continue-btn" onClick={onDone}>
-              <Check size={18} />
-              <span>Done</span>
+              Done
             </button>
           </div>
         </div>
