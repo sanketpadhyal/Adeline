@@ -43,8 +43,7 @@ export default function SidePromoCard() {
 
   useEffect(() => {
     if (dismissed) return;
-    const delay = 4000 + Math.floor(Math.random() * 5000);
-    const id = setTimeout(() => setVisible(true), delay);
+    const id = setTimeout(() => setVisible(true), 400);
     return () => clearTimeout(id);
   }, [dismissed]);
 
