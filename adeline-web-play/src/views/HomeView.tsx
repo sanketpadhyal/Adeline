@@ -244,7 +244,7 @@ export default function HomeView({
       };
     }
     setMoodData(null);
-    setMoodSectionOrder(shuffleList(['more', 'picks', 'albums']));
+    setMoodSectionOrder(shuffleList(['more', 'picks', 'anthems', 'albums']));
     setLoading(true);
     const minDelay = new Promise<void>((resolve) => {
       setTimeout(resolve, 1500);
@@ -376,15 +376,16 @@ export default function HomeView({
         <div className="home-content-enter">
           {(() => {
             const label = MOOD_LIST.find((m) => m.id === selectedMood)?.label ?? '';
-            const half = Math.ceil(moodData.songs.length / 2);
-            const firstHalf = moodData.songs.slice(0, half);
-            const secondHalf = moodData.songs.slice(half);
+            const third = Math.max(1, Math.ceil(moodData.songs.length / 3));
+            const first = moodData.songs.slice(0, third);
+            const second = moodData.songs.slice(third, third * 2);
+            const last = moodData.songs.slice(third * 2);
             return moodSectionOrder.map((key) => {
               if (key === 'more') {
                 return (
                   <QuickPicksGridSection
                     key={key}
-                    songs={firstHalf.length > 0 ? firstHalf : moodData.songs}
+                    songs={first.length > 0 ? first : moodData.songs}
                     title={`More ${label.toLowerCase()} music`}
                   />
                 );
@@ -393,8 +394,17 @@ export default function HomeView({
                 return (
                   <QuickPicksGridSection
                     key={key}
-                    songs={secondHalf.length > 0 ? secondHalf : moodData.songs}
+                    songs={second.length > 0 ? second : moodData.songs}
                     title={`${label} picks for you`}
+                  />
+                );
+              }
+              if (key === 'anthems') {
+                return (
+                  <QuickPicksGridSection
+                    key={key}
+                    songs={last.length > 0 ? last : moodData.songs}
+                    title={`${label} anthems`}
                   />
                 );
               }
@@ -436,6 +446,7 @@ export default function HomeView({
               {renderAlbumGrid(homeFeed.popularAlbums, 'Popular albums and singles')}
               <QuickPicksGridSection songs={homeFeed.quickPicks} title="Quick picks" />
               {renderArtistGrid(homeFeed.topArtists, 'Featured artists')}
+              <QuickPicksGridSection songs={homeFeed.classics} title="Global top hits" />
               {renderAlbumGrid(homeFeed.freshAlbums, 'Fresh Releases')}
             </>
           )}
