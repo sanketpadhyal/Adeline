@@ -114,7 +114,7 @@ export default function App() {
 
         <div className="topbar-right">
           <button type="button" className="icon-btn" aria-label="AirPlay">
-            <img src="/airplay.jpg" alt="" className="topbar-airplay-icon" />
+            <img src="/airplay.png" alt="" className="topbar-airplay-icon" />
           </button>
           <button
             type="button"
