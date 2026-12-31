@@ -136,7 +136,7 @@ export default function App() {
 
       <div className="app-body">
         <NavDrawer
-          expanded={false}
+          expanded
           active={activeSection}
           onSelect={(sec) => setActiveSection(sec)}
         />
