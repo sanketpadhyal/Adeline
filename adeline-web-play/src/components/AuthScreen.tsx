@@ -131,6 +131,16 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
               <p style={{ fontSize: 13.5, color: 'var(--subtle)', lineHeight: 1.4, marginTop: 2 }}>
                 Open the link in your email to log in. Check your Spam folder if you don&apos;t see it.
               </p>
+              <img
+                src="/spam-hint.png"
+                alt="Check Spam folder in Gmail"
+                style={{
+                  width: 170,
+                  borderRadius: 12,
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  marginTop: 4,
+                }}
+              />
             </div>
             <button
               type="button"
