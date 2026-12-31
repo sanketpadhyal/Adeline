@@ -248,7 +248,7 @@ function parseItBrowseSections(json: Record<string, unknown> | null) {
 }
 
 export async function fetchHomeFeed(): Promise<HomeFeedData> {
-  const cached = await getCachedApi<HomeFeedData>('home_feed_v1');
+  const cached = await getCachedApi<HomeFeedData>('home_feed_v2');
   if (cached) return cached;
 
   const country = await detectCountry();
@@ -302,20 +302,61 @@ export async function fetchHomeFeed(): Promise<HomeFeedData> {
     if (topArtists.length >= 14) break;
   }
 
-  const allSongs = [...parsedIt.songs, ...mappedRssSongs];
-  const allAlbums = [...parsedIt.albums, ...mappedRssAlbums];
+  const [extraHits, extraAlbums, extraClassics] = await Promise.all([
+    searchMusic('trending songs global bollywood hits').catch(() => ({ songs: [], videos: [], albums: [], artists: [] })),
+    searchMusic('popular new music albums singles').catch(() => ({ songs: [], videos: [], albums: [], artists: [] })),
+    searchMusic('evergreen classic romantic hits').catch(() => ({ songs: [], videos: [], albums: [], artists: [] })),
+  ]);
+
+  const seenSong = new Set<string>();
+  const dedupeSongs = (list: StoredSong[]) =>
+    list.filter((s) => {
+      const k = `${s.title.toLowerCase()}|${s.artistName.toLowerCase()}`;
+      if (!s.title || seenSong.has(k)) return false;
+      seenSong.add(k);
+      return true;
+    });
+
+  const seenAlbum = new Set<string>();
+  const dedupeAlbums = (list: StoredAlbum[]) =>
+    list.filter((a) => {
+      const k = `${a.title.toLowerCase()}|${a.artistName.toLowerCase()}`;
+      if (!a.title || seenAlbum.has(k)) return false;
+      seenAlbum.add(k);
+      return true;
+    });
+
+  const allSongs = dedupeSongs([
+    ...parsedIt.songs,
+    ...mappedRssSongs,
+    ...extraHits.songs,
+    ...extraClassics.songs,
+  ]);
+  const allAlbums = dedupeAlbums([
+    ...parsedIt.albums,
+    ...mappedRssAlbums,
+    ...extraAlbums.albums,
+    ...extraHits.albums,
+  ]);
+
+  for (const a of [...extraHits.artists, ...extraAlbums.artists, ...extraClassics.artists]) {
+    if (!artistSeen.has(a.name.toLowerCase())) {
+      artistSeen.add(a.name.toLowerCase());
+      topArtists.push(a);
+    }
+  }
 
   const feed: HomeFeedData = {
-    quickPicks: allSongs.slice(0, 12),
-    trendingSongs: mappedRssSongs.slice(0, 14),
-    popularAlbums: allAlbums.slice(0, 12),
-    topArtists: topArtists.slice(0, 12),
-    freshAlbums: allAlbums.slice(8, 20),
-    classics: allSongs.slice(12, 24),
+    quickPicks: allSongs.slice(0, 24),
+    trendingSongs: allSongs.slice(0, 24),
+    popularAlbums: allAlbums.slice(0, 18),
+    topArtists: topArtists.slice(0, 18),
+    freshAlbums: allAlbums.slice(Math.min(6, Math.max(0, allAlbums.length - 12)), 28),
+    classics: allSongs.slice(12, 36),
   };
 
   if (feed.quickPicks.length > 0 || feed.trendingSongs.length > 0) {
-    void setCachedApi('home_feed_v1', feed, 15 * 60 * 1000);
+    void setCachedApi('home_feed_v2', feed, 15 * 60 * 1000);
   }
   return feed;
 }
@@ -341,15 +382,35 @@ const MOOD_QUERIES: Record<Exclude<MoodId, 'newbie'>, string> = {
 };
 
 export async function fetchMoodFeed(mood: Exclude<MoodId, 'newbie'>): Promise<{ songs: StoredSong[]; albums: StoredAlbum[] }> {
-  const cacheKey = `mood_${mood}_v1`;
+  const cacheKey = `mood_${mood}_v2`;
   const cached = await getCachedApi<{ songs: StoredSong[]; albums: StoredAlbum[] }>(cacheKey);
   if (cached) return cached;
 
   const query = MOOD_QUERIES[mood];
-  const results = await searchMusic(query);
+  const [primary, secondary] = await Promise.all([
+    searchMusic(query),
+    searchMusic(`${query} top hits hindi english`).catch(() => ({ songs: [], videos: [], albums: [], artists: [] })),
+  ]);
+
+  const seenSongs = new Set<string>();
+  const songs = [...primary.songs, ...secondary.songs].filter((s) => {
+    const k = `${s.title.toLowerCase()}|${s.artistName.toLowerCase()}`;
+    if (!s.title || seenSongs.has(k)) return false;
+    seenSongs.add(k);
+    return true;
+  });
+
+  const seenAlbums = new Set<string>();
+  const albums = [...primary.albums, ...secondary.albums].filter((a) => {
+    const k = `${a.title.toLowerCase()}|${a.artistName.toLowerCase()}`;
+    if (!a.title || seenAlbums.has(k)) return false;
+    seenAlbums.add(k);
+    return true;
+  });
+
   const data = {
-    songs: results.songs.slice(0, 18),
-    albums: results.albums.slice(0, 12),
+    songs: songs.slice(0, 36),
+    albums: albums.slice(0, 18),
   };
   if (data.songs.length > 0) {
     void setCachedApi(cacheKey, data, 20 * 60 * 1000);
