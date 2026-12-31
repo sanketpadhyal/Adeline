@@ -2041,7 +2041,6 @@ svg {
 
 .quick-pick-row:hover {
   background: rgba(255, 255, 255, 0.08);
-  transform: translate3d(2px, 0, 0);
 }
 
 .quick-pick-row:active {
