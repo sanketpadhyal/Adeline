@@ -73,11 +73,12 @@ export default function App() {
     );
   }
 
-  if (signedIn && !syncGateDone) {
+  if ((signedIn || isGuest) && !syncGateDone) {
     return (
       <SyncingScreen
-        photoURL={userStore.profile.photoURL}
-        name={userStore.profile.name}
+        photoURL={signedIn ? userStore.profile.photoURL : null}
+        name={signedIn ? userStore.profile.name : null}
+        isGuest={isGuest && !signedIn}
         onDone={() => {
           localStorage.setItem(SYNC_GATE_KEY, '1');
           setSyncGateDone(true);
