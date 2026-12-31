@@ -120,7 +120,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
                   fontSize: 15,
                   fontWeight: 700,
                   letterSpacing: '-0.01em',
-                  color: '#ffffff',
+                  color: 'var(--accent)',
                 }}
               >
                 {sentTo}
