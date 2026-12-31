@@ -1063,133 +1063,220 @@ svg {
   position: relative;
 }
 
-.nav-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0);
-  z-index: 65;
-  transition: background 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.nav-drawer-backdrop.open {
-  background: rgba(0, 0, 0, 0.55);
-}
-
-.nav-drawer {
-  width: 248px;
+.side-rail {
+  width: 76px;
+  flex-shrink: 0;
   height: 100%;
-  background: #030303;
-  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(10, 10, 12, 0.36);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
-  padding: 14px 12px;
-  gap: 14px;
-  transform: translateX(-100%);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  padding: 10px 8px;
+  gap: 10px;
+  overflow: hidden;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), padding 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  z-index: 4;
 }
 
-.nav-drawer.open {
-  transform: translateX(0);
+.side-rail.expanded {
+  width: 252px;
+  padding: 12px 12px;
 }
 
-.nav-drawer-top {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 2px 6px 8px;
-}
-
-.nav-drawer-list {
+.side-rail-nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
-.nav-drawer-item {
+.side-rail-item {
   width: 100%;
-  height: 44px;
-  padding: 0 14px;
-  border-radius: 10px;
+  border-radius: 12px;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 18px;
-  font-size: 14.5px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.86);
-  transition: background 0.15s ease, color 0.15s ease, transform 0.14s ease;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 4px;
+  color: rgba(255, 255, 255, 0.72);
+  transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
 }
 
-.nav-drawer-item:hover {
+.side-rail.expanded .side-rail-item {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 11px 14px;
+}
+
+.side-rail-item:hover {
   background: rgba(255, 255, 255, 0.08);
   color: #ffffff;
 }
 
-.nav-drawer-item:active {
-  transform: scale(0.98);
+.side-rail-item:active {
+  transform: scale(0.97);
 }
 
-.nav-drawer-item.active {
-  background: rgba(255, 255, 255, 0.12);
+.side-rail-item.active {
+  background: rgba(255, 255, 255, 0.13);
   color: #ffffff;
 }
 
-.nav-drawer-divider {
-  height: 1px;
-  background: rgba(255, 255, 255, 0.1);
-  margin: 2px 8px;
+.side-rail-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
 }
 
-.nav-drawer-new-btn {
-  width: 100%;
-  height: 40px;
+.side-rail.expanded .side-rail-label {
+  font-size: 14px;
+}
+
+.side-rail-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+  margin: 2px 6px;
+  flex-shrink: 0;
+}
+
+.side-rail-playlists {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.side-rail-new-btn {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
   color: #ffffff;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: background 0.15s ease, border-radius 0.2s cubic-bezier(0.2, 0, 0, 1), transform 0.14s ease;
+  flex-shrink: 0;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease, border-radius 0.2s cubic-bezier(0.2, 0, 0, 1), transform 0.14s ease;
 }
 
-.nav-drawer-new-btn:hover {
+.side-rail.expanded .side-rail-new-btn {
+  width: 100%;
+  height: 40px;
+}
+
+.side-rail-new-btn:hover {
   background: rgba(255, 255, 255, 0.16);
 }
 
-.nav-drawer-new-btn:active {
+.side-rail-new-btn:active {
   border-radius: 12px;
   transform: scale(0.97);
 }
 
-.nav-drawer-playlists {
+.side-rail-new-text {
+  display: none;
+  white-space: nowrap;
+}
+
+.side-rail.expanded .side-rail-new-text {
+  display: inline;
+}
+
+.side-rail-create-form {
+  display: flex;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.side-rail-create-form input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  border-radius: 10px;
+  padding: 0 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 13px;
+}
+
+.side-rail-create-form button {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #09090b;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.side-rail-list {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-top: 4px;
 }
 
-.nav-drawer-pl-item {
+.side-rail-pl-row {
   width: 100%;
-  padding: 9px 14px;
+  padding: 6px;
   border-radius: 10px;
-  text-align: left;
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  text-align: left;
   transition: background 0.15s ease;
 }
 
-.nav-drawer-pl-item:hover {
+.side-rail.expanded .side-rail-pl-row {
+  justify-content: flex-start;
+  padding: 7px 8px;
+}
+
+.side-rail-pl-row:hover {
   background: rgba(255, 255, 255, 0.08);
 }
 
-.nav-drawer-pl-title {
-  font-size: 14px;
+.side-rail-pl-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.side-rail-pl-thumb.liked {
+  background: linear-gradient(135deg, #4b32c3, #8f88ff);
+}
+
+.side-rail-pl-meta {
+  display: none;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.side-rail.expanded .side-rail-pl-meta {
+  display: flex;
+}
+
+.side-rail-pl-title {
+  font-size: 13.5px;
   font-weight: 600;
   color: #ffffff;
   white-space: nowrap;
@@ -1197,12 +1284,15 @@ svg {
   text-overflow: ellipsis;
 }
 
-.nav-drawer-pl-sub {
-  font-size: 12px;
+.side-rail-pl-sub {
+  font-size: 11.5px;
   color: var(--muted);
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .topbar {

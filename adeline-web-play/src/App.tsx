@@ -82,7 +82,7 @@ export default function App() {
             type="button"
             className="icon-btn"
             aria-label="Menu"
-            onClick={() => setDrawerOpen(true)}
+            onClick={() => setDrawerOpen((prev) => !prev)}
           >
             <Menu size={20} color="#ffffff" />
           </button>
@@ -144,12 +144,14 @@ export default function App() {
         </div>
       </header>
 
-      <NavDrawer
-        open={drawerOpen}
-        active={activeSection}
-        onClose={() => setDrawerOpen(false)}
-        onSelect={(sec) => setActiveSection(sec)}
-      />
+      <div className="app-body">
+        <NavDrawer
+          expanded={drawerOpen}
+          active={activeSection}
+          onSelect={(sec) => setActiveSection(sec)}
+        />
+        <main className="main-pane" />
+      </div>
 
       <ProfileModal
         open={profileOpen}

@@ -1,160 +1,138 @@
-import { Clock, Compass, Heart, Home, Library, Menu, Pin, Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import type { WebPlaylist } from '@shared/types';
-import { usePlaylists, useUserStore } from '../lib/userStore';
+import { useState } from 'react';
+import {
+  Home,
+  Compass,
+  Library,
+  Heart,
+  Clock,
+  Plus,
+  Music2,
+  Pin,
+} from 'lucide-react';
+import { createPlaylist, usePlaylists, useUserStore } from '../lib/userStore';
 
 export type NavSection = 'home' | 'explore' | 'library' | 'liked' | 'recent';
 
-export default function NavDrawer({
-  open,
-  active,
-  onClose,
-  onSelect,
-  onCreatePlaylist,
-  onSelectPlaylist,
-}: {
-  open: boolean;
+type Props = {
+  expanded: boolean;
   active: NavSection;
-  onClose: () => void;
   onSelect: (section: NavSection) => void;
-  onCreatePlaylist?: () => void;
-  onSelectPlaylist?: (playlist: WebPlaylist) => void;
-}) {
+};
+
+const NAV_ITEMS: { id: NavSection; label: string; icon: typeof Home }[] = [
+  { id: 'home', label: 'Home', icon: Home },
+  { id: 'explore', label: 'Explore', icon: Compass },
+  { id: 'library', label: 'Library', icon: Library },
+  { id: 'liked', label: 'Liked', icon: Heart },
+  { id: 'recent', label: 'Recent', icon: Clock },
+];
+
+export function NavDrawer({ expanded, active, onSelect }: Props) {
   const playlists = usePlaylists();
   const userStore = useUserStore();
-  const [rendered, setRendered] = useState(open);
-  const [visible, setVisible] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [newName, setNewName] = useState('');
 
-  useEffect(() => {
-    if (open) {
-      setRendered(true);
-      const frame = requestAnimationFrame(() => {
-        requestAnimationFrame(() => setVisible(true));
-      });
-      return () => cancelAnimationFrame(frame);
-    }
-    setVisible(false);
-    const timer = setTimeout(() => setRendered(false), 260);
-    return () => clearTimeout(timer);
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-
-  if (!rendered) return null;
-
-  const likedCount = userStore.likedSongs.filter((s) => s.liked).length;
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+    createPlaylist(trimmed);
+    setNewName('');
+    setCreating(false);
+  };
 
   return (
-    <div className={`nav-drawer-backdrop ${visible ? 'open' : ''}`} onClick={onClose}>
-      <aside
-        className={`nav-drawer ${visible ? 'open' : ''}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="nav-drawer-top">
-          <button type="button" className="icon-btn" aria-label="Close menu" onClick={onClose}>
-            <Menu size={20} color="#ffffff" />
-          </button>
-          <div className="brand-lockup" style={{ cursor: 'pointer' }} onClick={() => { onSelect('home'); onClose(); }}>
-            <img src="/icon.png" alt="Adeline" />
-            <span>
-              the <strong>adeline</strong>
-            </span>
-          </div>
-        </div>
+    <aside
+      className={`side-rail ${expanded ? 'expanded' : 'collapsed'}`}
+      aria-label="Sidebar navigation"
+    >
+      <nav className="side-rail-nav">
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const isActive = active === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`side-rail-item ${isActive ? 'active' : ''}`}
+              onClick={() => onSelect(item.id)}
+              title={item.label}
+            >
+              <Icon size={20} strokeWidth={isActive ? 2.2 : 1.8} />
+              <span className="side-rail-label">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
-        <nav className="nav-drawer-list">
-          <button
-            type="button"
-            className={`nav-drawer-item ${active === 'home' ? 'active' : ''}`}
-            onClick={() => { onSelect('home'); onClose(); }}
-          >
-            <Home size={20} />
-            <span>Home</span>
-          </button>
-          <button
-            type="button"
-            className={`nav-drawer-item ${active === 'explore' ? 'active' : ''}`}
-            onClick={() => { onSelect('explore'); onClose(); }}
-          >
-            <Compass size={20} />
-            <span>Explore</span>
-          </button>
-          <button
-            type="button"
-            className={`nav-drawer-item ${active === 'library' ? 'active' : ''}`}
-            onClick={() => { onSelect('library'); onClose(); }}
-          >
-            <Library size={20} />
-            <span>Library</span>
-          </button>
-          <button
-            type="button"
-            className={`nav-drawer-item ${active === 'liked' ? 'active' : ''}`}
-            onClick={() => { onSelect('liked'); onClose(); }}
-          >
-            <Heart size={20} />
-            <span>Liked</span>
-          </button>
-          <button
-            type="button"
-            className={`nav-drawer-item ${active === 'recent' ? 'active' : ''}`}
-            onClick={() => { onSelect('recent'); onClose(); }}
-          >
-            <Clock size={20} />
-            <span>Recent</span>
-          </button>
-        </nav>
+      <div className="side-rail-divider" />
 
-        <div className="nav-drawer-divider" />
-
+      <div className="side-rail-playlists">
         <button
           type="button"
-          className="nav-drawer-new-btn"
-          onClick={() => {
-            onCreatePlaylist?.();
-            onClose();
-          }}
+          className="side-rail-new-btn"
+          onClick={() => setCreating((v) => !v)}
+          title="New playlist"
         >
           <Plus size={18} />
-          <span>New playlist</span>
+          <span className="side-rail-new-text">New playlist</span>
         </button>
 
-        <div className="nav-drawer-playlists">
+        {expanded && creating && (
+          <form className="side-rail-create-form" onSubmit={handleCreate}>
+            <input
+              type="text"
+              placeholder="Playlist name"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              autoFocus
+            />
+            <button type="submit">Add</button>
+          </form>
+        )}
+
+        <div className="side-rail-list">
           <button
             type="button"
-            className="nav-drawer-pl-item"
-            onClick={() => { onSelect('liked'); onClose(); }}
+            className="side-rail-pl-row"
+            onClick={() => onSelect('liked')}
+            title={`Liked music (${userStore.likedSongs.length})`}
           >
-            <div className="nav-drawer-pl-title">Liked music</div>
-            <div className="nav-drawer-pl-sub">
-              <Pin size={11} />
-              <span>Auto playlist · {likedCount}</span>
-            </div>
+            <span className="side-rail-pl-thumb liked">
+              <Heart size={15} fill="#ffffff" color="#ffffff" />
+            </span>
+            <span className="side-rail-pl-meta">
+              <span className="side-rail-pl-title">Liked music</span>
+              <span className="side-rail-pl-sub">
+                <Pin size={11} /> Auto playlist · {userStore.likedSongs.length}
+              </span>
+            </span>
           </button>
 
           {playlists.map((pl) => (
             <button
               key={pl.id}
               type="button"
-              className="nav-drawer-pl-item"
-              onClick={() => {
-                onSelectPlaylist?.(pl);
-                onClose();
-              }}
+              className="side-rail-pl-row"
+              onClick={() => onSelect('library')}
+              title={pl.name}
             >
-              <div className="nav-drawer-pl-title">{pl.name}</div>
-              <div className="nav-drawer-pl-sub">{pl.songs.length} tracks</div>
+              <span className="side-rail-pl-thumb">
+                <Music2 size={15} color="rgba(255, 255, 255, 0.72)" />
+              </span>
+              <span className="side-rail-pl-meta">
+                <span className="side-rail-pl-title">{pl.name}</span>
+                <span className="side-rail-pl-sub">
+                  Playlist · {pl.songs.length} songs
+                </span>
+              </span>
             </button>
           ))}
         </div>
-      </aside>
-    </div>
+      </div>
+    </aside>
   );
 }
+
+export default NavDrawer;
