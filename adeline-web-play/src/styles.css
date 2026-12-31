@@ -798,11 +798,13 @@ svg {
   gap: 10px;
 }
 
-.m3-gif-loader {
-  object-fit: contain;
-  border-radius: 999px;
-  mix-blend-mode: screen;
+.m3-morph-loader {
+  animation: m3-rotate 2.6s linear infinite;
   flex-shrink: 0;
+}
+
+.m3-morph-path {
+  transition: d 0.42s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .m3-pulse-grid {
