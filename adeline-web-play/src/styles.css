@@ -1563,6 +1563,7 @@ svg {
 }
 
 .topbar {
+  position: relative;
   height: 72px;
   flex-shrink: 0;
   padding: 0 24px 0 0;
@@ -1571,7 +1572,7 @@ svg {
   justify-content: space-between;
   gap: 18px;
   background: transparent;
-  z-index: 4;
+  z-index: 40;
 }
 
 .topbar-left {
