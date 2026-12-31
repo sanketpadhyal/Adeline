@@ -13,6 +13,7 @@ export type PlaybackSnapshot = {
   }[];
   index: number;
   positionSec: number;
+  durationSec?: number;
   shuffle: boolean;
   repeatMode: 'off' | 'all' | 'one';
   volume: number;

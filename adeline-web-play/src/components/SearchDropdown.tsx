@@ -17,9 +17,7 @@ export default function SearchDropdown({
 }) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [songs, setSongs] = useState<StoredSong[]>([]);
-  const [artists, setArtists] = useState<FeedArtist[]>([]);
+  const [preview, setPreview] = useState<{ query: string; songs: StoredSong[]; artists: FeedArtist[] }>();
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
@@ -40,33 +38,28 @@ export default function SearchDropdown({
 
   useEffect(() => {
     const q = value.trim();
-    if (!q) {
-      setSongs([]);
-      setArtists([]);
-      setLoading(false);
-      return;
-    }
+    if (!q || !open) return;
     const controller = new AbortController();
-    setLoading(true);
     const timer = setTimeout(() => {
       void searchMusic(q, controller.signal)
         .then((res) => {
           if (controller.signal.aborted) return;
-          setSongs(res.songs.slice(0, 6));
-          setArtists(res.artists.slice(0, 4));
+          setPreview({ query: q, songs: res.songs.slice(0, 6), artists: res.artists.slice(0, 4) });
         })
-        .catch(() => undefined)
-        .finally(() => {
-          if (!controller.signal.aborted) setLoading(false);
+        .catch(() => {
+          if (!controller.signal.aborted) setPreview({ query: q, songs: [], artists: [] });
         });
     }, 220);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [value]);
+  }, [value, open]);
 
   const query = value.trim();
+  const currentPreview = preview?.query === query ? preview : undefined;
+  const songs = currentPreview?.songs ?? [];
+  const artists = currentPreview?.artists ?? [];
   const suggestions = query
     ? Array.from(
         new Set([
@@ -106,8 +99,7 @@ export default function SearchDropdown({
             aria-label="Clear search"
             onClick={() => {
               onChange('');
-              setSongs([]);
-              setArtists([]);
+              setPreview(undefined);
             }}
           >
             <X size={16} />
@@ -117,7 +109,7 @@ export default function SearchDropdown({
 
       {open && query && (
         <div className="apple-search-dd" role="listbox" aria-label="Search results">
-          {loading && songs.length === 0 && artists.length === 0 ? (
+          {!currentPreview ? (
             <div className="apple-search-loading">
               <M3Loader size={24} color="#ffffff" />
             </div>
@@ -132,6 +124,7 @@ export default function SearchDropdown({
                     onChange(text);
                     recordSearchQuery(text);
                     onSubmit(text);
+                    setOpen(false);
                   }}
                 >
                   <Search size={15} color="rgba(255, 255, 255, 0.56)" />
@@ -174,7 +167,7 @@ export default function SearchDropdown({
                   className="apple-search-row"
                   onClick={() => {
                     recordSearchQuery(query);
-                    void playSong(song, songs);
+                    void playSong(song);
                     setOpen(false);
                   }}
                 >
@@ -194,7 +187,7 @@ export default function SearchDropdown({
                 </button>
               ))}
 
-              {!loading && songs.length === 0 && artists.length === 0 && (
+              {songs.length === 0 && artists.length === 0 && (
                 <div className="apple-search-empty">No results for &ldquo;{query}&rdquo;</div>
               )}
             </>

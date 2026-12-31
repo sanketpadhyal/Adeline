@@ -249,54 +249,38 @@ export default function HomeView({
     return 'newbie';
   });
   const [homeFeed, setHomeFeed] = useState<HomeFeedData | null>(null);
-  const [moodData, setMoodData] = useState<{ songs: StoredSong[]; albums: StoredAlbum[] } | null>(null);
+  const [moodFeed, setMoodFeed] = useState<{ mood: MoodId; songs: StoredSong[]; albums: StoredAlbum[] } | null>(null);
+  const [failedMood, setFailedMood] = useState<MoodId | null>(null);
+  const [retry, setRetry] = useState(0);
+  const moodData = moodFeed?.mood === selectedMood ? moodFeed : null;
   const [moodSectionOrder, setMoodSectionOrder] = useState<string[]>(['more', 'picks', 'albums']);
   const [forYouSongs, setForYouSongs] = useState<StoredSong[]>([]);
   const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
-  const [loading, setLoading] = useState(true);
+
 
   const openCtxMenu = (song: StoredSong, rect: DOMRect) => {
-    setCtxMenu({ song, x: rect.right - 220, y: rect.bottom + 6 });
+    setCtxMenu({ song, x: rect.right - 202, y: rect.bottom + 6 });
   };
 
   useEffect(() => {
     let active = true;
     if (selectedMood === 'newbie') {
-      setMoodData(null);
-      setHomeFeed(null);
-      setLoading(true);
-      void fetchHomeFeed()
-        .then((data) => {
-          if (active) setHomeFeed(data);
-        })
-        .finally(() => {
-          if (active) setLoading(false);
-        });
-      return () => {
-        active = false;
-      };
-    }
-    setMoodData(null);
-    setMoodSectionOrder(shuffleList(['more', 'picks', 'anthems', 'albums']));
-    setLoading(true);
-    const minDelay = new Promise<void>((resolve) => {
-      setTimeout(resolve, 1500);
-    });
-    void Promise.all([fetchMoodFeed(selectedMood), minDelay])
-      .then(([data]) => {
-        if (!active) return;
-        setMoodData({
-          songs: shuffleList(data.songs),
-          albums: shuffleList(data.albums),
-        });
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+      void fetchHomeFeed().then(data => {
+        if (active) setHomeFeed(data);
+      }).catch(() => {
+        if (active) setFailedMood(selectedMood);
       });
-    return () => {
-      active = false;
-    };
-  }, [selectedMood]);
+    } else {
+      void fetchMoodFeed(selectedMood).then(data => {
+        if (!active) return;
+        setMoodSectionOrder(shuffleList(['more', 'picks', 'anthems', 'albums']));
+        setMoodFeed({ mood: selectedMood, songs: shuffleList(data.songs), albums: shuffleList(data.albums) });
+      }).catch(() => {
+        if (active) setFailedMood(selectedMood);
+      });
+    }
+    return () => { active = false; };
+  }, [selectedMood, retry]);
 
   useEffect(() => {
     if (!user.forYouUnlocked) return;
@@ -382,9 +366,11 @@ export default function HomeView({
             type="button"
             className={`mood-chip ${selectedMood === mood.id ? 'active' : ''}`}
             onClick={() => {
-              localStorage.setItem(MOOD_CACHE_KEY, mood.id);
-              setSelectedMood(mood.id);
+              if (mood.id === selectedMood) return;
               onMoodChange?.(mood.id);
+              localStorage.setItem(MOOD_CACHE_KEY, mood.id);
+              setFailedMood(null);
+              setSelectedMood(mood.id);
             }}
           >
             {mood.id === 'newbie' && isForYouUser && (
@@ -398,7 +384,15 @@ export default function HomeView({
         ))}
       </div>
 
-      {(loading || !authReady) && (selectedMood === 'newbie' ? !homeFeed || !authReady : true) ? (
+      {failedMood === selectedMood ? (
+        <div className="empty-state">
+          <p>This mix couldn’t load.</p>
+          <button type="button" className="pill-tab" onClick={() => {
+            setFailedMood(null);
+            setRetry(value => value + 1);
+          }}>Try again</button>
+        </div>
+      ) : (!authReady || (selectedMood === 'newbie' ? !homeFeed : !moodData)) ? (
         <div className="home-loading-wrap">
           <div className="home-loading-indicator">
             <M3Loader size={44} color="#ffffff" />

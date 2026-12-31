@@ -1,7 +1,7 @@
-import { Download, Heart, ListMusic, Share } from 'lucide-react';
+import { Download, ThumbsUp, ListMusic, Share } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { StoredSong } from '@shared/types';
-import { setSheetOpen } from '../lib/playerStore';
+import QueuePanel from './QueuePanel';
 import { toggleLikedSong, useUserStore } from '../lib/userStore';
 
 export type ContextMenuState = {
@@ -10,12 +10,24 @@ export type ContextMenuState = {
   y: number;
 };
 
-export default function SongContextMenu({
+export default function SongContextMenu(props: { menu: ContextMenuState | null; onClose: () => void }) {
+  const [queueSong, setQueueSong] = useState<StoredSong | null>(null);
+  return (
+    <>
+      <SongMenu {...props} onQueue={setQueueSong} />
+      <QueuePanel song={queueSong} onClose={() => setQueueSong(null)} />
+    </>
+  );
+}
+
+function SongMenu({
   menu,
   onClose,
+  onQueue,
 }: {
   menu: ContextMenuState | null;
   onClose: () => void;
+  onQueue: (song: StoredSong) => void;
 }) {
   const user = useUserStore();
   const ref = useRef<HTMLDivElement | null>(null);
@@ -50,8 +62,8 @@ export default function SongContextMenu({
 
   const { song } = menu;
   const isLiked = user.likedSongs.some((s) => s.id === song.id && s.liked);
-  const menuW = 228;
-  const menuH = 176;
+  const menuW = 202;
+  const menuH = 146;
   const left = Math.max(12, Math.min(menu.x, window.innerWidth - menuW - 12));
   const top = Math.max(12, Math.min(menu.y, window.innerHeight - menuH - 12));
 
@@ -99,7 +111,7 @@ export default function SongContextMenu({
         }}
       >
         <span>{isLiked ? 'Remove from Liked' : 'Add to Liked songs'}</span>
-        <Heart size={16} fill={isLiked ? 'currentColor' : 'none'} />
+        <ThumbsUp size={16} fill={isLiked ? 'currentColor' : 'none'} />
       </button>
       <button type="button" className="apple-ctx-item" role="menuitem" onClick={onClose}>
         <span>Download</span>
@@ -110,7 +122,7 @@ export default function SongContextMenu({
         className="apple-ctx-item"
         role="menuitem"
         onClick={() => {
-          setSheetOpen(true, 'queue');
+          onQueue(song);
           onClose();
         }}
       >

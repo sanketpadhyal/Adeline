@@ -13,11 +13,15 @@ export default function PlaybackProgress({
   duration,
   playing,
   color = '#ffb49a',
+  showTimes = false,
+  showHandle = false,
 }: {
   current: number;
   duration: number;
   playing: boolean;
   color?: string;
+  showTimes?: boolean;
+  showHandle?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const update = useRef<(props: Props) => void>(() => {});
@@ -29,6 +33,9 @@ export default function PlaybackProgress({
     const element = canvas.current!;
     const ctx = element.getContext('2d');
     if (!ctx) return;
+    const height = showHandle ? 24 : 12;
+    const center = height / 2;
+    const waveLength = showHandle ? 28 : wavelength;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let phase = 0;
     let amplitude = 0;
@@ -50,28 +57,28 @@ export default function PlaybackProgress({
       amplitude += motion.matches ? delta : Math.sign(delta) * Math.min(Math.abs(delta), elapsed / 60);
       if (moving) phase = (phase + elapsed / 1000) % 1;
 
-      ctx.clearRect(0, 0, width, 12);
+      ctx.clearRect(0, 0, width, height);
       ctx.lineCap = 'round';
       ctx.lineWidth = radius * 2;
       const tip = Math.max(radius, end - radius);
-      const trackStart = end > 0 ? tip + 2 * radius + gap : radius;
+      const handle = Math.max(3, Math.min(width - 3, end));
+      const trackStart = showHandle && duration > 0 ? handle + 6 : end > 0 ? tip + 2 * radius + gap : radius;
       if (trackStart <= width - radius) {
         ctx.strokeStyle = 'rgba(255,255,255,0.22)';
         ctx.beginPath();
-        ctx.moveTo(trackStart, 6);
-        ctx.lineTo(width - radius, 6);
+        ctx.moveTo(trackStart, center);
+        ctx.lineTo(width - radius, center);
         ctx.stroke();
         ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.arc(width - radius, 6, radius, 0, 2 * Math.PI);
+        ctx.arc(width - radius, center, radius, 0, 2 * Math.PI);
         ctx.fill();
       }
       if (end > 0) {
-        // Ease the last half-wave into a level, rounded tip instead of clipping a moving crest.
         const y = (x: number) => {
-          const t = Math.min(1, Math.min(x - radius, tip - x) / (wavelength / 2));
+          const t = Math.min(1, Math.min(x - radius, tip - x) / (waveLength / 2));
           const envelope = t * t * (3 - 2 * t);
-          return 6 + amplitude * envelope * Math.sin(2 * Math.PI * (x / wavelength - phase));
+          return center + amplitude * envelope * Math.sin(2 * Math.PI * (x / waveLength - phase));
         };
         ctx.strokeStyle = color;
         ctx.beginPath();
@@ -80,6 +87,14 @@ export default function PlaybackProgress({
           for (let x = radius + 1; x < tip; x++) ctx.lineTo(x, y(x));
         }
         ctx.lineTo(tip, y(tip));
+        ctx.stroke();
+      }
+      if (showHandle && duration > 0 && width >= 6) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(handle, 2.5);
+        ctx.lineTo(handle, height - 2.5);
         ctx.stroke();
       }
       if (moving || amplitude !== target) frame = requestAnimationFrame(draw);
@@ -97,7 +112,7 @@ export default function PlaybackProgress({
       width = element.clientWidth;
       const scale = window.devicePixelRatio || 1;
       element.width = Math.round(width * scale);
-      element.height = Math.round(12 * scale);
+      element.height = Math.round(height * scale);
       ctx.scale(scale, scale);
       draw(performance.now());
     };
@@ -110,7 +125,7 @@ export default function PlaybackProgress({
       observer.disconnect();
       motion.removeEventListener('change', resize);
     };
-  }, []);
+  }, [showHandle]);
 
   const displayTime = scrubTime !== null ? scrubTime : current;
 
@@ -128,37 +143,45 @@ export default function PlaybackProgress({
   };
 
   return (
-    <div className="m3-wavy-track">
-      <canvas ref={canvas} aria-hidden="true" />
-      <input
-        type="range"
-        aria-label="Seek"
-        aria-valuetext={formatDuration(displayTime) + ' of ' + formatDuration(duration)}
-        min={0}
-        max={duration || 1}
-        step="any"
-        disabled={!duration}
-        value={Math.min(displayTime, duration)}
-        onPointerDown={() => {
-          scrubbingRef.current = true;
-        }}
-        onChange={(event) => {
-          const val = event.currentTarget.valueAsNumber;
-          if (scrubbingRef.current) {
-            scrubValueRef.current = val;
-            setScrubTime(val);
-          } else {
-            seekTo(val);
-          }
-        }}
-        onPointerUp={commitScrub}
-        onPointerCancel={() => {
-          scrubbingRef.current = false;
-          scrubValueRef.current = null;
-          setScrubTime(null);
-        }}
-        onBlur={commitScrub}
-      />
-    </div>
+    <>
+      <div className="m3-wavy-track">
+        <canvas ref={canvas} aria-hidden="true" />
+        <input
+          type="range"
+          aria-label="Seek"
+          aria-valuetext={formatDuration(displayTime) + ' of ' + formatDuration(duration)}
+          min={0}
+          max={duration || 1}
+          step="any"
+          disabled={!duration}
+          value={Math.min(displayTime, duration)}
+          onPointerDown={() => {
+            scrubbingRef.current = true;
+          }}
+          onChange={(event) => {
+            const val = event.currentTarget.valueAsNumber;
+            if (scrubbingRef.current) {
+              scrubValueRef.current = val;
+              setScrubTime(val);
+            } else {
+              seekTo(val);
+            }
+          }}
+          onPointerUp={commitScrub}
+          onPointerCancel={() => {
+            scrubbingRef.current = false;
+            scrubValueRef.current = null;
+            setScrubTime(null);
+          }}
+          onBlur={commitScrub}
+        />
+      </div>
+      {showTimes && (
+        <div className="sheet-timeline-times">
+          <span>{formatDuration(displayTime)}</span>
+          <span>-{formatDuration(duration - displayTime)}</span>
+        </div>
+      )}
+    </>
   );
 }

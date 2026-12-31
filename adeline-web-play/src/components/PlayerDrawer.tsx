@@ -1,5 +1,5 @@
 import { Download, Ellipsis, ListMusic, Mic2, ThumbsUp, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { upgradeArtworkUrl } from '@shared/utils';
 import { playSong, seekTo, setActiveDrawer, setSheetOpen, usePlayer } from '../lib/playerStore';
 import { Transport, VolumeControl } from './PlayerControls';
@@ -11,6 +11,7 @@ import { M3Loader } from './M3';
 function LyricsBody() {
   const player = usePlayer();
   const activeRef = useRef<HTMLButtonElement | null>(null);
+  const [selectedLine, setSelectedLine] = useState<number | null>(null);
   const currentMs = player.currentTime * 1000;
 
   let activeIdx = -1;
@@ -22,7 +23,14 @@ function LyricsBody() {
   }
 
   useEffect(() => {
-    activeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const line = activeRef.current;
+    const scroller = line?.closest('.sheet-side-scroll');
+    if (!line || !scroller) return;
+    const offset = line.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    scroller.scrollTo({
+      top: scroller.scrollTop + offset - (scroller.clientHeight - line.offsetHeight) / 2,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
   }, [activeIdx]);
 
   if (player.lyricsLoading) {
@@ -46,6 +54,7 @@ function LyricsBody() {
             ref={i === activeIdx ? activeRef : undefined}
             type="button"
             className={`lyric-line ${i === activeIdx ? 'active' : ''}`}
+            aria-current={i === activeIdx ? 'true' : undefined}
             onClick={() => seekTo(line.timeMs / 1000)}
           >
             {line.text}
@@ -60,16 +69,18 @@ function LyricsBody() {
 
   return (
     <div className="lyrics-list">
+      <p className="lyrics-timing-note">Timing unavailable for these lyrics</p>
       {player.lyrics.lines.map((line, i) => (
-        <div key={i} className="lyric-line" style={{ color: 'var(--text)' }}>
+        <button key={i} type="button" className="lyric-line untimed"
+          aria-pressed={selectedLine === i} onClick={() => setSelectedLine(i)}>
           {line}
-        </div>
+        </button>
       ))}
     </div>
   );
 }
 
-function QueueBody() {
+export function QueueBody() {
   const player = usePlayer();
 
   if (player.queue.length === 0) {
@@ -81,7 +92,9 @@ function QueueBody() {
       {player.queue.map((song, idx) => {
         const isActive = idx === player.index;
         return (
-          <div
+          <button
+            type="button"
+            aria-current={isActive ? 'true' : undefined}
             key={`${song.id}-${idx}`}
             className={`track-row ${isActive ? 'active' : ''}`}
             onClick={() => void playSong(song, player.queue)}
@@ -91,7 +104,7 @@ function QueueBody() {
               <div className="track-title">{song.title}</div>
               <div className="track-artist">{song.artistName}</div>
             </div>
-          </div>
+          </button>
         );
       })}
     </div>
@@ -123,7 +136,6 @@ export function NowPlayingSheet() {
     if (!wasOpen) panel.showModal();
     if (menu.current) menu.current.open = false;
 
-    // Continue from the visible position when a user changes direction mid-slide.
     const height = panel.offsetHeight;
     const start = wasOpen ? panel.getBoundingClientRect().top : height;
     const end = sheetOpen ? 0 : height;
@@ -243,7 +255,7 @@ export function NowPlayingSheet() {
             </button>
           </div>
           <div className="sheet-side-scroll" key={activeDrawer}>
-            {activeDrawer === 'lyrics' ? <LyricsBody /> : activeDrawer === 'queue' ? <QueueBody /> : null}
+            {activeDrawer === 'lyrics' ? <LyricsBody key={song.id} /> : activeDrawer === 'queue' ? <QueueBody /> : null}
           </div>
         </aside>
       </div>

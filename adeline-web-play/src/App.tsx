@@ -5,11 +5,13 @@ import CloudStatusButton from './components/CloudStatusButton';
 import { ProfileModal } from './components/Modals';
 import NavDrawer, { type NavSection } from './components/NavDrawer';
 import PlayerBar from './components/PlayerBar';
+import ProjectLinks from './components/ProjectLinks';
 import { NowPlayingSheet } from './components/PlayerDrawer';
 import SearchDropdown from './components/SearchDropdown';
 import SidePromoCard from './components/SidePromoCard';
 import SyncingScreen from './components/SyncingScreen';
 import HomeView from './views/HomeView';
+import SearchView from './views/SearchView';
 import ListeningLibraryView from './views/ListeningLibraryView';
 import { completeEmailLinkSignIn, observeAuth } from './lib/firebase';
 import type { MoodId } from './lib/musicApi';
@@ -18,6 +20,14 @@ import { hydrateUserStore, useUserStore } from './lib/userStore';
 
 const GUEST_KEY = 'adeline_web_guest';
 const SYNC_GATE_KEY = 'adeline_sync_gate_done';
+type Section = NavSection | 'search';
+
+function readSection(params: URLSearchParams): Section {
+  const tab = params.get('tab') as Section | null;
+  if (tab === 'search') return params.get('q')?.trim() ? 'search' : 'home';
+  if (tab && ['home', 'explore', 'library', 'liked', 'recent', 'downloads'].includes(tab)) return tab;
+  return params.get('q')?.trim() ? 'search' : 'home';
+}
 
 export default function App() {
   const userStore = useUserStore();
@@ -27,14 +37,7 @@ export default function App() {
   const [syncGateDone, setSyncGateDone] = useState(() => localStorage.getItem(SYNC_GATE_KEY) === '1');
   const [isGuest, setIsGuest] = useState(() => localStorage.getItem(GUEST_KEY) === '1');
   const [profileOpen, setProfileOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState<NavSection>(() => {
-    const params = new URLSearchParams(window.location.search);
-    const tab = params.get('tab') as NavSection | null;
-    if (tab && ['home', 'explore', 'library', 'liked', 'recent', 'downloads'].includes(tab)) {
-      return tab;
-    }
-    return 'home';
-  });
+  const [activeSection, setActiveSection] = useState<Section>(() => readSection(new URLSearchParams(location.search)));
   const [activeMood, setActiveMood] = useState<MoodId>(() => {
     const params = new URLSearchParams(window.location.search);
     const mood = params.get('mood') as MoodId | null;
@@ -49,6 +52,34 @@ export default function App() {
     return params.get('q') || '';
   });
 
+  const [submittedQuery, setSubmittedQuery] = useState(searchQuery.trim());
+
+  function submitSearch(query: string) {
+    const clean = query.trim();
+    if (!clean) return;
+    const params = new URLSearchParams({ tab: 'search', q: clean, mode: signedIn ? 'cloud' : 'guest' });
+    const url = `${location.pathname}?${params}`;
+    if (location.pathname + location.search !== url) history.pushState(null, '', url);
+    setSearchQuery(clean);
+    setSubmittedQuery(clean);
+    setActiveSection('search');
+    mainPaneRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  useEffect(() => {
+    function restoreLocation() {
+      const params = new URLSearchParams(location.search);
+      const query = params.get('q')?.trim() ?? '';
+      setActiveSection(readSection(params));
+      setSearchQuery(query);
+      setSubmittedQuery(query);
+      const mood = params.get('mood') as MoodId | null;
+      if (mood) setActiveMood(mood);
+    }
+    window.addEventListener('popstate', restoreLocation);
+    return () => window.removeEventListener('popstate', restoreLocation);
+  }, []);
+
   useEffect(() => {
     if (!signedIn && !isGuest && !syncGateDone) return;
     const params = new URLSearchParams();
@@ -56,13 +87,13 @@ export default function App() {
     if (activeSection === 'home') {
       params.set('mood', activeMood);
     }
-    if (searchQuery.trim()) {
-      params.set('q', searchQuery.trim());
+    if (activeSection === 'search' && submittedQuery) {
+      params.set('q', submittedQuery);
     }
     params.set('mode', signedIn ? 'cloud' : 'guest');
     const nextUrl = `${window.location.pathname}?${params.toString()}`;
     window.history.replaceState(null, '', nextUrl);
-  }, [activeSection, activeMood, searchQuery, signedIn, isGuest, syncGateDone]);
+  }, [activeSection, activeMood, submittedQuery, signedIn, isGuest, syncGateDone]);
 
   useEffect(() => {
     void completeEmailLinkSignIn().catch(() => undefined);
@@ -117,7 +148,16 @@ export default function App() {
       <div className="app-body">
         <div className="left-rail-col">
           <div className="left-rail-brand">
-            <div className="brand-lockup" style={{ cursor: 'pointer' }}>
+            <button type="button" className="brand-lockup" aria-label="Adeline Home" onClick={() => {
+              if (activeSection !== 'home') {
+                const params = new URLSearchParams({ tab: 'home', mood: activeMood, mode: signedIn ? 'cloud' : 'guest' });
+                history.pushState(null, '', `${location.pathname}?${params}`);
+              }
+              setActiveSection('home');
+              setSearchQuery('');
+              setSubmittedQuery('');
+              mainPaneRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+            }}>
               <img src="/icon.png" alt="Adeline" />
               <span>
                 the <strong>adeline</strong>
@@ -134,11 +174,11 @@ export default function App() {
                   WEB
                 </sup>
               </span>
-            </div>
+            </button>
           </div>
           <NavDrawer
             expanded
-            active={activeSection}
+            active={activeSection === 'search' ? null : activeSection}
             onSelect={(sec) => {
               setActiveSection(sec);
               mainPaneRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -151,12 +191,13 @@ export default function App() {
           ref={mainPaneRef}
           className="main-pane"
           onScroll={(e) => {
-            const top = e.currentTarget.scrollTop;
+            const pane = e.currentTarget;
             if (scrollRafRef.current) return;
             scrollRafRef.current = requestAnimationFrame(() => {
               scrollRafRef.current = 0;
               const shell = appShellRef.current;
               if (!shell) return;
+              const top = pane.scrollTop;
               shell.classList.toggle('is-scrolled', top > 8);
               const h = Math.max(window.innerHeight, 760);
               const ty = -Math.min(h, Math.max(0, top)) * 0.45;
@@ -170,11 +211,12 @@ export default function App() {
             <SearchDropdown
               value={searchQuery}
               onChange={setSearchQuery}
-              onSubmit={(q) => setSearchQuery(q)}
+              onSubmit={submitSearch}
             />
 
             <div className="topbar-right" style={{ position: 'relative' }}>
               <SidePromoCard compact />
+              <ProjectLinks />
               <CloudStatusButton signedIn={signedIn} onProfile={() => setProfileOpen(true)} />
               <button
                 type="button"
@@ -208,6 +250,7 @@ export default function App() {
           {(activeSection === 'liked' || activeSection === 'recent') && (
             <ListeningLibraryView key={activeSection} section={activeSection} />
           )}
+          {activeSection === 'search' && <SearchView key={submittedQuery} query={submittedQuery} />}
           {activeSection === 'home' && (
             <HomeView
               authReady={authChecked}
@@ -216,7 +259,7 @@ export default function App() {
               onAddToPlaylist={() => undefined}
               onMoodChange={(mood) => {
                 setActiveMood(mood);
-                mainPaneRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                mainPaneRef.current?.scrollTo({ top: 0, behavior: 'instant' });
               }}
             />
           )}

@@ -1,4 +1,4 @@
-import { ArrowLeft, Heart, Play, Shuffle, Trash2 } from 'lucide-react';
+import { ArrowLeft, ThumbsUp, Play, Shuffle, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { StoredAlbum, StoredSong, WebPlaylist } from '@shared/types';
 import { fetchAlbumTracks, fetchArtistDetails, type AlbumTrack, type ArtistDetails } from '../lib/musicApi';
@@ -21,8 +21,8 @@ export function AlbumDetailView({
 }: {
   album: StoredAlbum;
   onBack: () => void;
-  onOpenArtist: (name: string) => void;
-  onAddToPlaylist: (song: StoredSong) => void;
+  onOpenArtist?: (name: string) => void;
+  onAddToPlaylist?: (song: StoredSong) => void;
 }) {
   const user = useUserStore();
   const [tracks, setTracks] = useState<AlbumTrack[]>([]);
@@ -68,7 +68,8 @@ export function AlbumDetailView({
             type="button"
             className="hero-sub"
             style={{ textAlign: 'left' }}
-            onClick={() => onOpenArtist(album.artistName)}
+            onClick={() => onOpenArtist?.(album.artistName)}
+            disabled={!onOpenArtist}
           >
             {album.artistName}
           </button>
@@ -84,9 +85,11 @@ export function AlbumDetailView({
             <button
               type="button"
               className={`icon-btn ${isLiked ? 'liked' : ''}`}
+              aria-label="Like album"
+              aria-pressed={isLiked}
               onClick={() => toggleLikedAlbum(album)}
             >
-              <Heart size={22} fill={isLiked ? 'currentColor' : 'none'} />
+              <ThumbsUp size={22} fill={isLiked ? 'currentColor' : 'none'} />
             </button>
           </div>
         </div>
@@ -125,7 +128,7 @@ export function ArtistDetailView({
   browseId?: string;
   onBack: () => void;
   onOpenAlbum: (album: StoredAlbum) => void;
-  onAddToPlaylist: (song: StoredSong) => void;
+  onAddToPlaylist?: (song: StoredSong) => void;
 }) {
   const [details, setDetails] = useState<ArtistDetails | null>(null);
   const [loading, setLoading] = useState(true);
