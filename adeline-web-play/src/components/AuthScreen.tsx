@@ -7,8 +7,10 @@ import { M3Loader } from './M3';
 const REPO_URL = 'https://github.com/sanketpadhyal/Adeline';
 const DEV_URL = 'https://www.sanketpadhyal.site';
 
+const SENT_TO_KEY = 'adeline_email_link_sent_to';
+
 export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(() => localStorage.getItem(SENT_TO_KEY));
   const [guestModalOpen, setGuestModalOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -33,6 +35,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
     setAuthError(null);
     try {
       await sendEmailSignInLink(targetEmail);
+      localStorage.setItem(SENT_TO_KEY, targetEmail);
       setSentTo(targetEmail);
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Failed to send sign-in link');
@@ -114,20 +117,31 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
               </p>
               <span
                 style={{
-                  fontSize: 14,
-                  fontWeight: 600,
-                  color: '#ffffff',
-                  background: 'rgba(255, 255, 255, 0.06)',
-                  border: '1px solid rgba(255, 255, 255, 0.09)',
-                  padding: '6px 14px',
-                  borderRadius: 999,
+                  fontSize: 14.5,
+                  fontWeight: 700,
+                  letterSpacing: '-0.01em',
+                  color: 'var(--accent)',
+                  background: 'rgba(184, 242, 46, 0.08)',
+                  border: '1px solid rgba(184, 242, 46, 0.24)',
+                  padding: '8px 16px',
+                  borderRadius: 12,
                 }}
               >
                 {sentTo}
               </span>
               <p style={{ fontSize: 13.5, color: 'var(--subtle)', lineHeight: 1.4, marginTop: 2 }}>
-                Open the link in your email to log in.
+                Open the link in your email to log in. Check your Spam folder if you don&apos;t see it.
               </p>
+              <img
+                src="/spam-hint.png"
+                alt="Check Spam folder in Gmail"
+                style={{
+                  width: 170,
+                  borderRadius: 12,
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  marginTop: 4,
+                }}
+              />
             </div>
             <button
               type="button"
@@ -142,6 +156,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
               className="auth-back-email"
               style={{ alignSelf: 'center', marginTop: 2 }}
               onClick={() => {
+                localStorage.removeItem(SENT_TO_KEY);
                 setSentTo(null);
                 setAuthError(null);
               }}
@@ -152,6 +167,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
           </div>
         ) : (
           <>
+            <img src="/icon.png" alt="Adeline" className="auth-logo" />
             <h1 className="auth-heading">Your free music app</h1>
             <p className="auth-sub">Sign in to sync your library across Android and Web</p>
             <form className="auth-form" onSubmit={(e) => void handleEmailSubmit(e)} noValidate>
