@@ -7,7 +7,6 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
-  ThumbsDown,
   ThumbsUp,
   Volume2,
   VolumeX,
@@ -101,9 +100,6 @@ export default function PlayerBar() {
             onClick={() => toggleLikedSong(song)}
           >
             <ThumbsUp size={20} fill={isLiked ? 'currentColor' : 'none'} />
-          </button>
-          <button type="button" className="ytm-icon-btn" aria-label="Dislike">
-            <ThumbsDown size={20} />
           </button>
           <button type="button" className="ytm-icon-btn" aria-label="More options">
             <MoreVertical size={20} />
