@@ -14,21 +14,89 @@ import { playSong } from '../lib/playerStore';
 import { useUserStore } from '../lib/userStore';
 import { M3CardGridSkeleton, M3Loader, M3TrackListSkeleton } from '../components/M3';
 
-function ArtworkImg({ src, alt }: { src: string; alt: string }) {
+function ArtworkImg({
+  src,
+  alt,
+  title,
+  artist,
+  videoId,
+}: {
+  src?: string | null;
+  alt: string;
+  title?: string;
+  artist?: string;
+  videoId?: string | null;
+}) {
+  const [resolvedSrc, setResolvedSrc] = useState(src || '');
   const [loaded, setLoaded] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    setResolvedSrc(src || '');
+    setLoaded(false);
+    setAttempt(0);
+  }, [src, title, artist, videoId]);
+
+  useEffect(() => {
+    if (resolvedSrc) return;
+    let active = true;
+    const vid = videoId || undefined;
+    if (vid && attempt === 0) {
+      setAttempt(1);
+      setResolvedSrc(`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`);
+      return;
+    }
+    const q = `${title ?? alt} ${artist ?? ''}`.trim();
+    if (!q) return;
+    void fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=3`)
+      .then((r) => r.json())
+      .then((data: { results?: { artworkUrl100?: string }[] }) => {
+        if (!active) return;
+        const art = data.results?.find((item) => item.artworkUrl100)?.artworkUrl100;
+        if (art) {
+          setResolvedSrc(art.replace('100x100bb', '400x400bb'));
+          return;
+        }
+        return searchMusic(q).then((res) => {
+          if (!active) return;
+          const found = res.songs.find((s) => s.artworkUrl)?.artworkUrl;
+          if (found) setResolvedSrc(found);
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [resolvedSrc, attempt, title, artist, alt, videoId]);
+
+  const handleError = () => {
+    if (attempt === 0 && videoId) {
+      setAttempt(1);
+      setResolvedSrc(`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`);
+      return;
+    }
+    if (attempt <= 1) {
+      setAttempt(2);
+      setResolvedSrc('');
+      return;
+    }
+    if (attempt === 2 && videoId) {
+      setAttempt(3);
+      setResolvedSrc(`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`);
+    }
+  };
+
+  if (!resolvedSrc) return null;
+
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       loading="lazy"
+      referrerPolicy="no-referrer"
       className={`artwork-img ${loaded ? 'loaded' : ''}`}
       onLoad={() => setLoaded(true)}
-      onError={(e) => {
-        if (e.currentTarget.src !== `${window.location.origin}/icon.png`) {
-          e.currentTarget.src = '/icon.png';
-        }
-        setLoaded(true);
-      }}
+      onError={handleError}
     />
   );
 }
@@ -198,7 +266,13 @@ export default function HomeView({
               onClick={() => void playSong(song, songs)}
             >
               <span className="quick-pick-art">
-                <ArtworkImg src={song.artworkUrl || '/icon.png'} alt={song.title} />
+                <ArtworkImg
+                  src={song.artworkUrl}
+                  alt={song.title}
+                  title={song.title}
+                  artist={song.artistName}
+                  videoId={song.videoId || song.id}
+                />
                 <span className="quick-pick-play">
                   <Play size={16} fill="currentColor" />
                 </span>
@@ -221,7 +295,12 @@ export default function HomeView({
         {albums.map((album) => (
           <div key={album.id} className="media-card carousel-card" onClick={() => onOpenAlbum(album)}>
             <div className="media-art-wrap">
-              <ArtworkImg src={album.artworkUrl || '/icon.png'} alt={album.title} />
+              <ArtworkImg
+                src={album.artworkUrl}
+                alt={album.title}
+                title={album.title}
+                artist={album.artistName}
+              />
               <button type="button" className="media-play-fab" aria-label={`Open ${album.title}`}>
                 <Play size={18} fill="currentColor" />
               </button>
@@ -247,7 +326,12 @@ export default function HomeView({
             onClick={() => onOpenArtist(artist.name, artist.browseId)}
           >
             <div className="media-art-wrap round">
-              <ArtworkImg src={artist.artworkUrl || '/icon.png'} alt={artist.name} />
+              <ArtworkImg
+                src={artist.artworkUrl}
+                alt={artist.name}
+                title={artist.name}
+                artist={artist.genre}
+              />
             </div>
             <div className="media-title" style={{ textAlign: 'center' }}>
               {artist.name}
