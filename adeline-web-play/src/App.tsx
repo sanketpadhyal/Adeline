@@ -1,4 +1,4 @@
-import { Cast, Menu, Search } from 'lucide-react';
+import { Cast, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import AmbientBackground from './components/AmbientBackground';
 import AuthScreen from './components/AuthScreen';
@@ -20,7 +20,6 @@ export default function App() {
   const [syncGateDone, setSyncGateDone] = useState(() => localStorage.getItem(SYNC_GATE_KEY) === '1');
   const [isGuest, setIsGuest] = useState(() => localStorage.getItem(GUEST_KEY) === '1');
   const [profileOpen, setProfileOpen] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSection>('home');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -78,15 +77,6 @@ export default function App() {
 
       <header className="topbar">
         <div className="topbar-left">
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Menu"
-            onClick={() => setDrawerOpen((prev) => !prev)}
-          >
-            <Menu size={20} color="#ffffff" />
-          </button>
-
           <div className="brand-lockup" style={{ cursor: 'pointer' }}>
             <img src="/icon.png" alt="Adeline" />
             <span>
@@ -146,7 +136,7 @@ export default function App() {
 
       <div className="app-body">
         <NavDrawer
-          expanded={drawerOpen}
+          expanded={false}
           active={activeSection}
           onSelect={(sec) => setActiveSection(sec)}
         />
