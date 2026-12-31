@@ -1004,11 +1004,33 @@ svg {
 }
 
 .app-shell > header,
-.app-shell > .app-body,
 .app-shell > footer,
 .app-shell > nav {
   position: relative;
   z-index: 1;
+}
+
+.app-shell::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 155px;
+  pointer-events: none;
+  z-index: 5;
+  background: linear-gradient(
+    180deg,
+    rgba(3, 3, 3, 0.96) 0%,
+    rgba(3, 3, 3, 0.82) 52%,
+    rgba(3, 3, 3, 0) 100%
+  );
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.app-shell.is-scrolled::before {
+  opacity: 1;
 }
 
 .app-body {
@@ -1134,7 +1156,7 @@ svg {
     background 0.24s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   position: relative;
-  z-index: 4;
+  z-index: 6;
 }
 
 .side-rail.expanded {
@@ -1355,11 +1377,6 @@ svg {
   gap: 18px;
   background: transparent;
   z-index: 10;
-  transition: background 0.24s ease;
-}
-
-.app-shell.is-scrolled .topbar {
-  background: rgba(3, 3, 3, 0.94);
 }
 
 .topbar-left {
@@ -1520,7 +1537,7 @@ svg {
 .mood-bar {
   position: sticky;
   top: 0;
-  z-index: 6;
+  z-index: 7;
   display: flex;
   gap: 8px;
   overflow-x: auto;
@@ -1528,16 +1545,6 @@ svg {
   margin: 0 0 10px -36px;
   scrollbar-width: none;
   background: transparent;
-  transition: background 0.24s ease;
-}
-
-.app-shell.is-scrolled .mood-bar {
-  background: linear-gradient(
-    180deg,
-    rgba(3, 3, 3, 0.94) 0%,
-    rgba(3, 3, 3, 0.86) 72%,
-    rgba(3, 3, 3, 0) 100%
-  );
 }
 
 .mood-bar::-webkit-scrollbar {
