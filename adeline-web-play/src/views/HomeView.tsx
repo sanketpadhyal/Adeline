@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { StoredAlbum, StoredSong } from '@shared/types';
 import {
@@ -27,15 +27,29 @@ function ArtworkImg({
   artist?: string;
   videoId?: string | null;
 }) {
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [resolvedSrc, setResolvedSrc] = useState(src || '');
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    setResolvedSrc(src || '');
-    setLoaded(false);
+    const next = src || '';
+    setResolvedSrc(next);
     setAttempt(0);
+    if (next && imgRef.current?.complete && imgRef.current.naturalWidth > 0 && imgRef.current.getAttribute('src') === next) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
   }, [src, title, artist, videoId]);
+
+  useEffect(() => {
+    if (!resolvedSrc) return;
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [resolvedSrc]);
 
   useEffect(() => {
     if (resolvedSrc) return;
@@ -90,15 +104,25 @@ function ArtworkImg({
 
   return (
     <img
+      ref={imgRef}
       src={resolvedSrc}
       alt={alt}
-      loading="lazy"
+      loading="eager"
       referrerPolicy="no-referrer"
       className={`artwork-img ${loaded ? 'loaded' : ''}`}
       onLoad={() => setLoaded(true)}
       onError={handleError}
     />
   );
+}
+
+function shuffleList<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
 }
 
 export default function HomeView({
@@ -116,35 +140,40 @@ export default function HomeView({
   const [selectedMood, setSelectedMood] = useState<MoodId>('newbie');
   const [homeFeed, setHomeFeed] = useState<HomeFeedData | null>(null);
   const [moodData, setMoodData] = useState<{ songs: StoredSong[]; albums: StoredAlbum[] } | null>(null);
+  const [moodSectionOrder, setMoodSectionOrder] = useState<string[]>(['more', 'picks', 'albums']);
   const [forYouSongs, setForYouSongs] = useState<StoredSong[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    void fetchHomeFeed()
-      .then((data) => {
-        if (active) setHomeFeed(data);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
     if (selectedMood === 'newbie') {
       setMoodData(null);
-      return;
+      setHomeFeed(null);
+      setLoading(true);
+      void fetchHomeFeed()
+        .then((data) => {
+          if (active) setHomeFeed(data);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+      return () => {
+        active = false;
+      };
     }
-    let active = true;
     setMoodData(null);
+    setMoodSectionOrder(shuffleList(['more', 'picks', 'albums']));
     setLoading(true);
-    void fetchMoodFeed(selectedMood)
-      .then((data) => {
-        if (active) setMoodData(data);
+    const minDelay = new Promise<void>((resolve) => {
+      setTimeout(resolve, 1500);
+    });
+    void Promise.all([fetchMoodFeed(selectedMood), minDelay])
+      .then(([data]) => {
+        if (!active) return;
+        setMoodData({
+          songs: shuffleList(data.songs),
+          albums: shuffleList(data.albums),
+        });
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -171,45 +200,17 @@ export default function HomeView({
 
   function CarouselSection({
     title,
-    actionLabel,
-    onAction,
     children,
   }: {
     title: string;
-    actionLabel?: string;
-    onAction?: () => void;
     children: ReactNode;
   }) {
-    const rowRef = useRef<HTMLDivElement | null>(null);
     return (
       <section className="section-block">
         <div className="section-header">
           <h2 className="section-title">{title}</h2>
-          <div className="carousel-arrows">
-            {actionLabel && onAction && (
-              <button type="button" className="section-pill-btn" onClick={onAction}>
-                {actionLabel}
-              </button>
-            )}
-            <button
-              type="button"
-              className="carousel-arrow-btn"
-              aria-label={`Scroll ${title} left`}
-              onClick={() => rowRef.current?.scrollBy({ left: -520, behavior: 'smooth' })}
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <button
-              type="button"
-              className="carousel-arrow-btn"
-              aria-label={`Scroll ${title} right`}
-              onClick={() => rowRef.current?.scrollBy({ left: 520, behavior: 'smooth' })}
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
         </div>
-        <div ref={rowRef} className="carousel-row">
+        <div className="carousel-row">
           {children}
         </div>
       </section>
@@ -225,39 +226,13 @@ export default function HomeView({
     title: string;
     headerLeft?: ReactNode;
   }) {
-    const gridRef = useRef<HTMLDivElement | null>(null);
     if (songs.length === 0) return null;
     return (
       <section className="section-block">
         <div className="section-header">
           {headerLeft ?? <h2 className="section-title">{title}</h2>}
-          <div className="carousel-arrows">
-            <button
-              type="button"
-              className="section-pill-btn"
-              onClick={() => void playSong(songs[0], songs)}
-            >
-              Play all
-            </button>
-            <button
-              type="button"
-              className="carousel-arrow-btn"
-              aria-label={`Scroll ${title} left`}
-              onClick={() => gridRef.current?.scrollBy({ left: -520, behavior: 'smooth' })}
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <button
-              type="button"
-              className="carousel-arrow-btn"
-              aria-label={`Scroll ${title} right`}
-              onClick={() => gridRef.current?.scrollBy({ left: 520, behavior: 'smooth' })}
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
         </div>
-        <div ref={gridRef} className="quick-picks-grid">
+        <div className="quick-picks-grid">
           {songs.map((song) => (
             <button
               key={song.id}
@@ -372,7 +347,7 @@ export default function HomeView({
         ))}
       </div>
 
-      {loading && (selectedMood === 'newbie' ? !homeFeed : !moodData) ? (
+      {loading && (selectedMood === 'newbie' ? !homeFeed : true) ? (
         <div className="home-loading-wrap">
           <div className="home-loading-indicator">
             <M3Loader size={44} color="#ffffff" />
@@ -382,11 +357,33 @@ export default function HomeView({
         </div>
       ) : selectedMood !== 'newbie' && moodData ? (
         <div className="home-content-enter">
-          <QuickPicksGridSection
-            songs={moodData.songs}
-            title={`${MOOD_LIST.find((m) => m.id === selectedMood)?.label} Picks`}
-          />
-          {renderAlbumGrid(moodData.albums, 'Featured Albums')}
+          {(() => {
+            const label = MOOD_LIST.find((m) => m.id === selectedMood)?.label ?? '';
+            const half = Math.ceil(moodData.songs.length / 2);
+            const firstHalf = moodData.songs.slice(0, half);
+            const secondHalf = moodData.songs.slice(half);
+            return moodSectionOrder.map((key) => {
+              if (key === 'more') {
+                return (
+                  <QuickPicksGridSection
+                    key={key}
+                    songs={firstHalf.length > 0 ? firstHalf : moodData.songs}
+                    title={`More ${label.toLowerCase()} music`}
+                  />
+                );
+              }
+              if (key === 'picks') {
+                return (
+                  <QuickPicksGridSection
+                    key={key}
+                    songs={secondHalf.length > 0 ? secondHalf : moodData.songs}
+                    title={`${label} picks for you`}
+                  />
+                );
+              }
+              return <span key={key}>{renderAlbumGrid(moodData.albums, 'Featured albums')}</span>;
+            });
+          })()}
         </div>
       ) : (
         <div className="home-content-enter">
