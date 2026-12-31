@@ -2,8 +2,6 @@ import { useState } from 'react';
 import {
   IoHeart,
   IoHeartOutline,
-  IoLibrary,
-  IoLibraryOutline,
   IoTime,
   IoTimeOutline,
 } from 'react-icons/io5';
@@ -41,7 +39,6 @@ const NAV_ITEMS: NavItemConfig[] = [
     activePng: '/nav-cached-filled.png',
     inactivePng: '/nav-cached-outline.png',
   },
-  { id: 'library', label: 'Library', activeIcon: IoLibrary, inactiveIcon: IoLibraryOutline },
   { id: 'liked', label: 'Liked', activeIcon: IoHeart, inactiveIcon: IoHeartOutline },
   { id: 'recent', label: 'Recent', activeIcon: IoTime, inactiveIcon: IoTimeOutline },
 ];
