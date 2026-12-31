@@ -340,8 +340,8 @@ export default function HomeView({
             <>
               <QuickPicksGridSection songs={homeFeed.trendingSongs} title="Trending Songs" />
               {renderAlbumGrid(homeFeed.popularAlbums, 'Popular albums and singles')}
-              {renderSongGrid(homeFeed.quickPicks, 'Quick Picks')}
-              {renderArtistGrid(homeFeed.topArtists, 'Top Artists')}
+              {renderSongGrid(homeFeed.quickPicks, 'Quick picks')}
+              {renderArtistGrid(homeFeed.topArtists, 'Featured artists')}
               {renderAlbumGrid(homeFeed.freshAlbums, 'Fresh Releases')}
             </>
           )}
