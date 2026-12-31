@@ -129,13 +129,21 @@ export default function HomeView({
     );
   }
 
-  function QuickPicksGridSection({ songs, title }: { songs: StoredSong[]; title: string }) {
+  function QuickPicksGridSection({
+    songs,
+    title,
+    headerLeft,
+  }: {
+    songs: StoredSong[];
+    title: string;
+    headerLeft?: ReactNode;
+  }) {
     const gridRef = useRef<HTMLDivElement | null>(null);
     if (songs.length === 0) return null;
     return (
       <section className="section-block">
         <div className="section-header">
-          <h2 className="section-title">{title}</h2>
+          {headerLeft ?? <h2 className="section-title">{title}</h2>}
           <div className="carousel-arrows">
             <button
               type="button"
@@ -171,7 +179,14 @@ export default function HomeView({
               onClick={() => void playSong(song, songs)}
             >
               <span className="quick-pick-art">
-                <img src={song.artworkUrl || '/icon.png'} alt={song.title} loading="lazy" />
+                <img
+                  src={song.artworkUrl || '/icon.png'}
+                  alt={song.title}
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.src = '/icon.png';
+                  }}
+                />
                 <span className="quick-pick-play">
                   <Play size={16} fill="currentColor" />
                 </span>
@@ -279,8 +294,10 @@ export default function HomeView({
       ) : (
         <>
           {user.forYouUnlocked && listenAgainSongs.length > 0 && (
-            <section className="section-block">
-              <div className="section-header">
+            <QuickPicksGridSection
+              songs={listenAgainSongs}
+              title="Listen again"
+              headerLeft={
                 <div className="listen-again-head">
                   <img
                     src={user.profile.photoURL || '/guest-avatar.svg'}
@@ -298,30 +315,8 @@ export default function HomeView({
                     <h2 className="section-title">Listen again</h2>
                   </div>
                 </div>
-              </div>
-              <div className="carousel-row">
-                {listenAgainSongs.map((song) => (
-                  <div
-                    key={song.id}
-                    className="media-card carousel-card"
-                    onClick={() => void playSong(song, listenAgainSongs)}
-                  >
-                    <div className="media-art-wrap">
-                      <img src={song.artworkUrl || '/icon.png'} alt={song.title} loading="lazy" />
-                      <button
-                        type="button"
-                        className="media-play-fab"
-                        aria-label={`Play ${song.title}`}
-                      >
-                        <Play size={18} fill="currentColor" />
-                      </button>
-                    </div>
-                    <div className="media-title">{song.title}</div>
-                    <div className="media-sub">Song · {song.artistName}</div>
-                  </div>
-                ))}
-              </div>
-            </section>
+              }
+            />
           )}
 
           {homeFeed && (
