@@ -1016,13 +1016,13 @@ svg {
   top: 0;
   left: 0;
   right: 0;
-  height: 155px;
+  height: 112px;
   pointer-events: none;
   z-index: 5;
   background: linear-gradient(
     180deg,
     rgba(3, 3, 3, 0.96) 0%,
-    rgba(3, 3, 3, 0.82) 52%,
+    rgba(3, 3, 3, 0.82) 56%,
     rgba(3, 3, 3, 0) 100%
   );
   opacity: 0;
@@ -1137,6 +1137,32 @@ svg {
 
 .main-pane::-webkit-scrollbar {
   display: none;
+}
+
+.left-rail-col {
+  flex-shrink: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 6;
+}
+
+.left-rail-brand {
+  height: 72px;
+  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.left-rail-brand .brand-lockup {
+  font-size: 21px;
+}
+
+.left-rail-brand .brand-lockup img {
+  width: 32px;
+  height: 32px;
 }
 
 .side-rail {
@@ -1370,13 +1396,13 @@ svg {
 .topbar {
   height: 72px;
   flex-shrink: 0;
-  padding: 0 24px;
+  padding: 0 24px 0 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
   background: transparent;
-  z-index: 10;
+  z-index: 4;
 }
 
 .topbar-left {
@@ -1407,7 +1433,7 @@ svg {
   height: 46px;
   width: 100%;
   max-width: 480px;
-  margin-left: 42px;
+  margin-left: 0;
   transition: background 0.16s ease, border-color 0.16s ease;
 }
 
