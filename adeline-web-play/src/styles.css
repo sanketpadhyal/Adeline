@@ -1053,13 +1053,13 @@ svg {
   top: 0;
   left: 0;
   right: 0;
-  height: 112px;
+  height: 124px;
   pointer-events: none;
   z-index: 5;
   background: linear-gradient(
     180deg,
-    rgba(3, 3, 3, 0.88) 0%,
-    rgba(3, 3, 3, 0.56) 54%,
+    #030303 0%,
+    rgba(3, 3, 3, 0.96) 58%,
     rgba(3, 3, 3, 0) 100%
   );
   opacity: 0;
