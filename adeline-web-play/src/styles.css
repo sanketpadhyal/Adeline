@@ -157,7 +157,8 @@ svg {
 
 .hl-lime,
 .hl-blue,
-.hl-purple {
+.hl-purple,
+.hl-amber {
   color: #ffffff;
   font-weight: 600;
   padding: 1px 6px;
@@ -174,6 +175,10 @@ svg {
 
 .hl-purple {
   background: rgba(191, 90, 242, 0.24);
+}
+
+.hl-amber {
+  background: rgba(184, 146, 40, 0.34);
 }
 
 .auth-info-link {
@@ -222,7 +227,7 @@ svg {
   border-radius: 14px;
   overflow: hidden;
   font-size: 12.8px;
-  line-height: 1.45;
+  line-height: 1.75;
   color: #d1d1d6;
 }
 
@@ -590,7 +595,8 @@ svg {
 
 .hl-lime,
 .hl-blue,
-.hl-purple {
+.hl-purple,
+.hl-amber {
   color: #ffffff;
   font-weight: 600;
   padding: 1px 6px;
@@ -607,6 +613,10 @@ svg {
 
 .hl-purple {
   background: rgba(191, 90, 242, 0.24);
+}
+
+.hl-amber {
+  background: rgba(184, 146, 40, 0.34);
 }
 
 .auth-info-link {
@@ -655,7 +665,7 @@ svg {
   border-radius: 14px;
   overflow: hidden;
   font-size: 12.8px;
-  line-height: 1.45;
+  line-height: 1.75;
   color: #d1d1d6;
 }
 

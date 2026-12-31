@@ -261,10 +261,18 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
 
           <h3 className="auth-info-subtitle">Terms &amp; Conditions</h3>
           <ul className="auth-info-list">
-            <li>For personal, non-commercial listening only.</li>
-            <li>Guest mode stores all data locally in your browser (IndexedDB).</li>
-            <li>Google or Email sign-in syncs your library via Firebase.</li>
-            <li>Zero ads, zero trackers, and full source transparency.</li>
+            <li>
+              For <span className="hl-amber">personal, non-commercial</span> listening only.
+            </li>
+            <li>
+              Guest mode stores all data locally in your browser (<span className="hl-blue">IndexedDB</span>).
+            </li>
+            <li>
+              Google or Email sign-in syncs your library via <span className="hl-purple">Firebase</span>.
+            </li>
+            <li>
+              <span className="hl-lime">Zero ads, zero trackers</span>, and full source transparency.
+            </li>
           </ul>
         </aside>
       </div>
