@@ -777,14 +777,15 @@ svg {
 
 .m3-pulse-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 18px;
+  padding-right: 24px;
 }
 
 .m3-pulse-card {
-  background: var(--surface);
-  border-radius: var(--radius-md);
-  padding: 12px;
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -794,8 +795,8 @@ svg {
 .m3-pulse-art {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .m3-pulse-list {
@@ -816,7 +817,7 @@ svg {
   width: 46px;
   height: 46px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.14);
   flex-shrink: 0;
 }
 
@@ -831,12 +832,25 @@ svg {
   height: 12px;
   width: 72%;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .m3-pulse-line.short {
   width: 44%;
   height: 10px;
+}
+
+.home-loading-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.home-loading-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 0 6px;
 }
 
 @keyframes m3-pulse {

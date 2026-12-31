@@ -12,7 +12,7 @@ import {
 } from '../lib/musicApi';
 import { playSong } from '../lib/playerStore';
 import { useUserStore } from '../lib/userStore';
-import { M3CardGridSkeleton } from '../components/M3';
+import { M3CardGridSkeleton, M3Loader } from '../components/M3';
 
 export default function HomeView({
   onOpenAlbum,
@@ -53,6 +53,7 @@ export default function HomeView({
       return;
     }
     let active = true;
+    setMoodData(null);
     setLoading(true);
     void fetchMoodFeed(selectedMood)
       .then((data) => {
@@ -278,8 +279,13 @@ export default function HomeView({
         ))}
       </div>
 
-      {loading && !homeFeed ? (
-        <M3CardGridSkeleton count={12} />
+      {loading && (selectedMood === 'newbie' ? !homeFeed : !moodData) ? (
+        <div className="home-loading-wrap">
+          <div className="home-loading-indicator">
+            <M3Loader size={44} color="#ffffff" />
+          </div>
+          <M3CardGridSkeleton count={12} />
+        </div>
       ) : selectedMood !== 'newbie' && moodData ? (
         <>
           <QuickPicksGridSection
