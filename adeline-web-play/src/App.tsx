@@ -95,22 +95,22 @@ export default function App() {
               </sup>
             </span>
           </div>
-        </div>
 
-        <form
-          className="topbar-search"
-          onSubmit={(e) => {
-            e.preventDefault();
-          }}
-        >
-          <Search size={18} color="rgba(255, 255, 255, 0.55)" />
-          <input
-            type="text"
-            placeholder="Search songs, albums, artists, podcasts"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </form>
+          <form
+            className="topbar-search"
+            onSubmit={(e) => {
+              e.preventDefault();
+            }}
+          >
+            <Search size={18} color="rgba(255, 255, 255, 0.55)" />
+            <input
+              type="text"
+              placeholder="Search songs, albums, artists, podcasts"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </form>
+        </div>
 
         <div className="topbar-right">
           <button type="button" className="icon-btn" aria-label="Connect device">

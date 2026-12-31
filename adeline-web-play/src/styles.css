@@ -1274,9 +1274,9 @@ svg {
   height: 72px;
   flex-shrink: 0;
   padding: 0 24px;
-  display: grid;
-  grid-template-columns: 1fr minmax(0, 520px) 1fr;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 18px;
   background: transparent;
   z-index: 10;
@@ -1287,6 +1287,7 @@ svg {
   align-items: center;
   gap: 18px;
   min-width: 0;
+  flex: 1;
 }
 
 .topbar .brand-lockup {
@@ -1309,7 +1310,7 @@ svg {
   height: 44px;
   width: 100%;
   max-width: 520px;
-  margin: 0 auto;
+  margin-left: 16px;
   transition: background 0.16s ease, border-color 0.16s ease;
 }
 
@@ -1359,11 +1360,6 @@ svg {
 }
 
 @media (max-width: 900px) {
-  .topbar {
-    display: flex;
-    justify-content: space-between;
-  }
-
   .topbar-search {
     display: none;
   }
