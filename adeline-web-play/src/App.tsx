@@ -83,6 +83,18 @@ export default function App() {
             <img src="/icon.png" alt="Adeline" />
             <span>
               the <strong>adeline</strong>
+              <sup
+                style={{
+                  fontSize: 9,
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  color: 'rgba(255, 255, 255, 0.65)',
+                  marginLeft: 4,
+                  verticalAlign: 'super',
+                }}
+              >
+                WEBSITE
+              </sup>
             </span>
           </div>
 
