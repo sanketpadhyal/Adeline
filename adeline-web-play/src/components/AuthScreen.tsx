@@ -98,7 +98,8 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
         </div>
       </div>
 
-      <div className="auth-container">
+      <div className="auth-split">
+        <div className="auth-container">
         {sentTo ? (
           <div className="auth-form auth-inbox-enter" style={{ alignItems: 'center', textAlign: 'center', gap: 18 }}>
             <img src="/icon.png" alt="Adeline" className="auth-logo" style={{ marginBottom: 0 }} />
@@ -235,6 +236,34 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
             </div>
           </>
         )}
+        </div>
+
+        <aside className="auth-info-card">
+          <div className="auth-info-badge">Open Source · MIT</div>
+          <h2 className="auth-info-title">the adeline on GitHub</h2>
+          <p className="auth-info-desc">
+            Free, open-source music streaming for Android and Web. Sync your liked songs, listening history, and playlists seamlessly across devices.
+          </p>
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="auth-info-link"
+          >
+            <span>github.com/sanketpadhyal/Adeline</span>
+            <span>↗</span>
+          </a>
+
+          <div className="auth-info-divider" />
+
+          <h3 className="auth-info-subtitle">Terms &amp; Conditions</h3>
+          <ul className="auth-info-list">
+            <li>For personal, non-commercial listening only.</li>
+            <li>Guest mode stores all data locally in your browser (IndexedDB).</li>
+            <li>Google or Email sign-in syncs your library via Firebase.</li>
+            <li>Zero ads, zero trackers, and full source transparency.</li>
+          </ul>
+        </aside>
       </div>
 
       <GuestModal
