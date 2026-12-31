@@ -5,6 +5,7 @@ import AuthScreen from './components/AuthScreen';
 import MediaControlPopover from './components/MediaControlPopover';
 import { ProfileModal } from './components/Modals';
 import NavDrawer, { type NavSection } from './components/NavDrawer';
+import PlayerBar from './components/PlayerBar';
 import SidePromoCard from './components/SidePromoCard';
 import SyncingScreen from './components/SyncingScreen';
 import HomeView from './views/HomeView';
@@ -207,6 +208,8 @@ export default function App() {
           )}
         </main>
       </div>
+
+      <PlayerBar />
 
       <ProfileModal
         open={profileOpen}
