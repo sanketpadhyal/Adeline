@@ -1,13 +1,18 @@
 import { useState } from 'react';
 import {
-  Home,
-  Compass,
-  Library,
-  Heart,
-  Clock,
-  Plus,
-  Pin,
-} from 'lucide-react';
+  IoCompass,
+  IoCompassOutline,
+  IoHeart,
+  IoHeartOutline,
+  IoHome,
+  IoHomeOutline,
+  IoLibrary,
+  IoLibraryOutline,
+  IoTime,
+  IoTimeOutline,
+} from 'react-icons/io5';
+import { Plus, Pin } from 'lucide-react';
+import type { IconType } from 'react-icons';
 import { createPlaylist, usePlaylists, useUserStore } from '../lib/userStore';
 
 export type NavSection = 'home' | 'explore' | 'library' | 'liked' | 'recent';
@@ -18,12 +23,17 @@ type Props = {
   onSelect: (section: NavSection) => void;
 };
 
-const NAV_ITEMS: { id: NavSection; label: string; icon: typeof Home }[] = [
-  { id: 'home', label: 'Home', icon: Home },
-  { id: 'explore', label: 'Explore', icon: Compass },
-  { id: 'library', label: 'Library', icon: Library },
-  { id: 'liked', label: 'Liked', icon: Heart },
-  { id: 'recent', label: 'Recent', icon: Clock },
+const NAV_ITEMS: {
+  id: NavSection;
+  label: string;
+  activeIcon: IconType;
+  inactiveIcon: IconType;
+}[] = [
+  { id: 'home', label: 'Home', activeIcon: IoHome, inactiveIcon: IoHomeOutline },
+  { id: 'explore', label: 'Explore', activeIcon: IoCompass, inactiveIcon: IoCompassOutline },
+  { id: 'library', label: 'Library', activeIcon: IoLibrary, inactiveIcon: IoLibraryOutline },
+  { id: 'liked', label: 'Liked', activeIcon: IoHeart, inactiveIcon: IoHeartOutline },
+  { id: 'recent', label: 'Recent', activeIcon: IoTime, inactiveIcon: IoTimeOutline },
 ];
 
 export function NavDrawer({ expanded, active, onSelect }: Props) {
@@ -48,8 +58,8 @@ export function NavDrawer({ expanded, active, onSelect }: Props) {
     >
       <nav className="side-rail-nav">
         {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
           const isActive = active === item.id;
+          const Icon = isActive ? item.activeIcon : item.inactiveIcon;
           return (
             <button
               key={item.id}
@@ -58,7 +68,7 @@ export function NavDrawer({ expanded, active, onSelect }: Props) {
               onClick={() => onSelect(item.id)}
               title={item.label}
             >
-              <Icon size={20} strokeWidth={isActive ? 2.2 : 1.8} />
+              <Icon size={20} />
               <span className="side-rail-label">{item.label}</span>
             </button>
           );
