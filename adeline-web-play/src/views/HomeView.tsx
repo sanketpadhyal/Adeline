@@ -34,11 +34,12 @@ function ArtworkImg({
 
   useEffect(() => {
     const next = src || '';
+    if (next === resolvedSrc && loaded) return;
     setResolvedSrc(next);
     setAttempt(0);
     if (next && imgRef.current?.complete && imgRef.current.naturalWidth > 0 && imgRef.current.getAttribute('src') === next) {
       setLoaded(true);
-    } else {
+    } else if (!next) {
       setLoaded(false);
     }
   }, [src, title, artist, videoId]);
