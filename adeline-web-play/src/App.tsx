@@ -46,7 +46,7 @@ export default function App() {
     });
   }, []);
 
-  if (!authChecked) {
+  if (!authChecked && !syncGateDone) {
     return (
       <div className="auth-screen">
         <AmbientBackground />
@@ -57,7 +57,7 @@ export default function App() {
     );
   }
 
-  if (!signedIn && !isGuest) {
+  if (authChecked && !signedIn && !isGuest) {
     return (
       <AuthScreen
         onGuest={() => {
@@ -69,7 +69,7 @@ export default function App() {
     );
   }
 
-  if ((signedIn || isGuest) && !syncGateDone) {
+  if (authChecked && (signedIn || isGuest) && !syncGateDone) {
     return (
       <SyncingScreen
         photoURL={signedIn ? userStore.profile.photoURL : null}
