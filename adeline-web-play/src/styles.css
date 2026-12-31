@@ -1620,12 +1620,14 @@ svg {
 .mood-for-you-icon {
   width: 16px;
   height: 16px;
-  object-fit: contain;
   flex-shrink: 0;
+  background-color: #b8f22e;
+  -webkit-mask: url('/for-you-icon.png') center / contain no-repeat;
+  mask: url('/for-you-icon.png') center / contain no-repeat;
 }
 
 .mood-for-you-icon.selected {
-  filter: brightness(0);
+  background-color: #09090b;
 }
 
 .section-block {

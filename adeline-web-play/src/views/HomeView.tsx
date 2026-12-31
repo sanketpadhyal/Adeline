@@ -187,30 +187,6 @@ export default function HomeView({
     );
   }
 
-  function renderSongGrid(songs: StoredSong[], title: string) {
-    if (songs.length === 0) return null;
-    return (
-      <CarouselSection title={title}>
-        {songs.map((song) => (
-          <div key={song.id} className="media-card carousel-card" onClick={() => void playSong(song, songs)}>
-            <div className="media-art-wrap">
-              <img src={song.artworkUrl || '/icon.png'} alt={song.title} loading="lazy" />
-              <button
-                type="button"
-                className="media-play-fab"
-                aria-label={`Play ${song.title}`}
-              >
-                <Play size={18} fill="currentColor" />
-              </button>
-            </div>
-            <div className="media-title">{song.title}</div>
-            <div className="media-sub">{song.artistName}</div>
-          </div>
-        ))}
-      </CarouselSection>
-    );
-  }
-
   function renderAlbumGrid(albums: StoredAlbum[], title: string) {
     if (albums.length === 0) return null;
     return (
@@ -275,10 +251,9 @@ export default function HomeView({
             }}
           >
             {mood.id === 'newbie' && user.forYouUnlocked && (
-              <img
-                src="/for-you-icon.png"
-                alt=""
+              <span
                 className={`mood-for-you-icon ${selectedMood === 'newbie' ? 'selected' : ''}`}
+                aria-hidden="true"
               />
             )}
             <span>{mood.id === 'newbie' && user.forYouUnlocked ? 'For You' : mood.label}</span>
@@ -353,7 +328,7 @@ export default function HomeView({
             <>
               <QuickPicksGridSection songs={homeFeed.trendingSongs} title="Trending Songs" />
               {renderAlbumGrid(homeFeed.popularAlbums, 'Popular albums and singles')}
-              {renderSongGrid(homeFeed.quickPicks, 'Quick picks')}
+              <QuickPicksGridSection songs={homeFeed.quickPicks} title="Quick picks" />
               {renderArtistGrid(homeFeed.topArtists, 'Featured artists')}
               {renderAlbumGrid(homeFeed.freshAlbums, 'Fresh Releases')}
             </>
