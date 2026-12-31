@@ -116,6 +116,15 @@ function ArtworkImg({
   );
 }
 
+function shuffleList<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 export default function HomeView({
   onOpenAlbum,
   onOpenArtist,
@@ -131,6 +140,7 @@ export default function HomeView({
   const [selectedMood, setSelectedMood] = useState<MoodId>('newbie');
   const [homeFeed, setHomeFeed] = useState<HomeFeedData | null>(null);
   const [moodData, setMoodData] = useState<{ songs: StoredSong[]; albums: StoredAlbum[] } | null>(null);
+  const [moodSectionOrder, setMoodSectionOrder] = useState<string[]>(['more', 'picks', 'albums']);
   const [forYouSongs, setForYouSongs] = useState<StoredSong[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -152,10 +162,18 @@ export default function HomeView({
       };
     }
     setMoodData(null);
+    setMoodSectionOrder(shuffleList(['more', 'picks', 'albums']));
     setLoading(true);
-    void fetchMoodFeed(selectedMood)
-      .then((data) => {
-        if (active) setMoodData(data);
+    const minDelay = new Promise<void>((resolve) => {
+      setTimeout(resolve, 1500);
+    });
+    void Promise.all([fetchMoodFeed(selectedMood), minDelay])
+      .then(([data]) => {
+        if (!active) return;
+        setMoodData({
+          songs: shuffleList(data.songs),
+          albums: shuffleList(data.albums),
+        });
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -383,7 +401,7 @@ export default function HomeView({
         ))}
       </div>
 
-      {loading && (selectedMood === 'newbie' ? !homeFeed : !moodData) ? (
+      {loading && (selectedMood === 'newbie' ? !homeFeed : true) ? (
         <div className="home-loading-wrap">
           <div className="home-loading-indicator">
             <M3Loader size={44} color="#ffffff" />
@@ -393,11 +411,33 @@ export default function HomeView({
         </div>
       ) : selectedMood !== 'newbie' && moodData ? (
         <div className="home-content-enter">
-          <QuickPicksGridSection
-            songs={moodData.songs}
-            title={`${MOOD_LIST.find((m) => m.id === selectedMood)?.label} Picks`}
-          />
-          {renderAlbumGrid(moodData.albums, 'Featured Albums')}
+          {(() => {
+            const label = MOOD_LIST.find((m) => m.id === selectedMood)?.label ?? '';
+            const half = Math.ceil(moodData.songs.length / 2);
+            const firstHalf = moodData.songs.slice(0, half);
+            const secondHalf = moodData.songs.slice(half);
+            return moodSectionOrder.map((key) => {
+              if (key === 'more') {
+                return (
+                  <QuickPicksGridSection
+                    key={key}
+                    songs={firstHalf.length > 0 ? firstHalf : moodData.songs}
+                    title={`More ${label.toLowerCase()} music`}
+                  />
+                );
+              }
+              if (key === 'picks') {
+                return (
+                  <QuickPicksGridSection
+                    key={key}
+                    songs={secondHalf.length > 0 ? secondHalf : moodData.songs}
+                    title={`${label} picks for you`}
+                  />
+                );
+              }
+              return <span key={key}>{renderAlbumGrid(moodData.albums, 'Featured albums')}</span>;
+            });
+          })()}
         </div>
       ) : (
         <div className="home-content-enter">
