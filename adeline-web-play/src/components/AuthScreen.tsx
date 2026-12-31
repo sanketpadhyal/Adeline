@@ -242,7 +242,10 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
           <div className="auth-info-badge">Open Source · MIT</div>
           <h2 className="auth-info-title">the adeline on GitHub</h2>
           <p className="auth-info-desc">
-            Free, open-source music streaming for Android and Web. Sync your liked songs, listening history, and playlists seamlessly across devices.
+            Free, <span className="hl-lime">open-source music streaming</span> for{' '}
+            <span className="hl-blue">Android and Web</span>. Sync your{' '}
+            <span className="hl-purple">liked songs, listening history, and playlists</span>{' '}
+            seamlessly across devices.
           </p>
           <a
             href={REPO_URL}
