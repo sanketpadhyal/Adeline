@@ -19,10 +19,12 @@ export default function HomeView({
   onOpenAlbum,
   onOpenArtist,
   onAddToPlaylist,
+  onMoodChange,
 }: {
   onOpenAlbum: (album: StoredAlbum) => void;
   onOpenArtist: (name: string, browseId?: string) => void;
   onAddToPlaylist: (song: StoredSong) => void;
+  onMoodChange?: (mood: MoodId) => void;
 }) {
   const user = useUserStore();
   const [selectedMood, setSelectedMood] = useState<MoodId>('newbie');
@@ -191,7 +193,10 @@ export default function HomeView({
             key={mood.id}
             type="button"
             className={`mood-chip ${selectedMood === mood.id ? 'active' : ''}`}
-            onClick={() => setSelectedMood(mood.id)}
+            onClick={() => {
+              setSelectedMood(mood.id);
+              onMoodChange?.(mood.id);
+            }}
           >
             {mood.id === 'newbie' && (
               <img src="/for-you-icon.png" alt="" style={{ width: 16, height: 16, borderRadius: 4 }} />
