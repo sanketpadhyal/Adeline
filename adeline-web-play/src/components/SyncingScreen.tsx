@@ -54,11 +54,11 @@ export default function SyncingScreen({
           }}
         >
           <img
-            src={photoURL || '/icon.png'}
+            src={photoURL || '/guest-avatar.svg'}
             alt={name || 'Profile'}
             referrerPolicy="no-referrer"
             onError={(e) => {
-              e.currentTarget.src = '/icon.png';
+              e.currentTarget.src = '/guest-avatar.svg';
             }}
             style={{
               width: '100%',

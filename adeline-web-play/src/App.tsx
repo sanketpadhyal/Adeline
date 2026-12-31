@@ -113,11 +113,11 @@ export default function App() {
             onClick={() => setProfileOpen(true)}
           >
             <img
-              src={userStore.profile.photoURL || '/icon.png'}
+              src={(signedIn && userStore.profile.photoURL) || '/guest-avatar.svg'}
               alt=""
               referrerPolicy="no-referrer"
               onError={(e) => {
-                e.currentTarget.src = '/icon.png';
+                e.currentTarget.src = '/guest-avatar.svg';
               }}
             />
           </button>
