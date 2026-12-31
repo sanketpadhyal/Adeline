@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Play, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { StoredAlbum, StoredSong } from '@shared/types';
 import {
@@ -12,13 +12,12 @@ import {
 } from '../lib/musicApi';
 import { playSong } from '../lib/playerStore';
 import { useUserStore } from '../lib/userStore';
-import TrackRow from '../components/TrackRow';
 import { M3CardGridSkeleton } from '../components/M3';
 
 export default function HomeView({
   onOpenAlbum,
   onOpenArtist,
-  onAddToPlaylist,
+  onAddToPlaylist: _onAddToPlaylist,
   onMoodChange,
 }: {
   onOpenAlbum: (album: StoredAlbum) => void;
@@ -82,18 +81,33 @@ export default function HomeView({
     };
   }, [user.forYouUnlocked, user.playedSongsHistory.length]);
 
-  function CarouselSection({ title, children }: { title: string; children: ReactNode }) {
+  function CarouselSection({
+    title,
+    actionLabel,
+    onAction,
+    children,
+  }: {
+    title: string;
+    actionLabel?: string;
+    onAction?: () => void;
+    children: ReactNode;
+  }) {
     const rowRef = useRef<HTMLDivElement | null>(null);
     return (
       <section className="section-block">
         <div className="section-header">
           <h2 className="section-title">{title}</h2>
           <div className="carousel-arrows">
+            {actionLabel && onAction && (
+              <button type="button" className="section-pill-btn" onClick={onAction}>
+                {actionLabel}
+              </button>
+            )}
             <button
               type="button"
               className="carousel-arrow-btn"
               aria-label={`Scroll ${title} left`}
-              onClick={() => rowRef.current?.scrollBy({ left: -480, behavior: 'smooth' })}
+              onClick={() => rowRef.current?.scrollBy({ left: -520, behavior: 'smooth' })}
             >
               <ChevronLeft size={18} />
             </button>
@@ -101,7 +115,7 @@ export default function HomeView({
               type="button"
               className="carousel-arrow-btn"
               aria-label={`Scroll ${title} right`}
-              onClick={() => rowRef.current?.scrollBy({ left: 480, behavior: 'smooth' })}
+              onClick={() => rowRef.current?.scrollBy({ left: 520, behavior: 'smooth' })}
             >
               <ChevronRight size={18} />
             </button>
@@ -109,6 +123,64 @@ export default function HomeView({
         </div>
         <div ref={rowRef} className="carousel-row">
           {children}
+        </div>
+      </section>
+    );
+  }
+
+  function QuickPicksGridSection({ songs, title }: { songs: StoredSong[]; title: string }) {
+    const gridRef = useRef<HTMLDivElement | null>(null);
+    if (songs.length === 0) return null;
+    return (
+      <section className="section-block">
+        <div className="section-header">
+          <h2 className="section-title">{title}</h2>
+          <div className="carousel-arrows">
+            <button
+              type="button"
+              className="section-pill-btn"
+              onClick={() => void playSong(songs[0], songs)}
+            >
+              Play all
+            </button>
+            <button
+              type="button"
+              className="carousel-arrow-btn"
+              aria-label={`Scroll ${title} left`}
+              onClick={() => gridRef.current?.scrollBy({ left: -520, behavior: 'smooth' })}
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <button
+              type="button"
+              className="carousel-arrow-btn"
+              aria-label={`Scroll ${title} right`}
+              onClick={() => gridRef.current?.scrollBy({ left: 520, behavior: 'smooth' })}
+            >
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        </div>
+        <div ref={gridRef} className="quick-picks-grid">
+          {songs.map((song) => (
+            <button
+              key={song.id}
+              type="button"
+              className="quick-pick-row"
+              onClick={() => void playSong(song, songs)}
+            >
+              <span className="quick-pick-art">
+                <img src={song.artworkUrl || '/icon.png'} alt={song.title} loading="lazy" />
+                <span className="quick-pick-play">
+                  <Play size={16} fill="currentColor" />
+                </span>
+              </span>
+              <span className="quick-pick-meta">
+                <span className="quick-pick-title">{song.title}</span>
+                <span className="quick-pick-sub">{song.artistName}</span>
+              </span>
+            </button>
+          ))}
         </div>
       </section>
     );
@@ -198,9 +270,6 @@ export default function HomeView({
               onMoodChange?.(mood.id);
             }}
           >
-            {mood.id === 'newbie' && (
-              <img src="/for-you-icon.png" alt="" style={{ width: 16, height: 16, borderRadius: 4 }} />
-            )}
             <span>{mood.label}</span>
           </button>
         ))}
@@ -210,71 +279,23 @@ export default function HomeView({
         <M3CardGridSkeleton count={12} />
       ) : selectedMood !== 'newbie' && moodData ? (
         <>
-          <section className="section-block">
-            <div className="section-header">
-              <h2 className="section-title">
-                {MOOD_LIST.find((m) => m.id === selectedMood)?.label} Picks
-              </h2>
-            </div>
-            <div className="track-list">
-              {moodData.songs.map((song) => (
-                <TrackRow
-                  key={song.id}
-                  song={song}
-                  queue={moodData.songs}
-                  onAddToPlaylist={onAddToPlaylist}
-                  onOpenArtist={(name) => onOpenArtist(name)}
-                />
-              ))}
-            </div>
-          </section>
+          <QuickPicksGridSection
+            songs={moodData.songs}
+            title={`${MOOD_LIST.find((m) => m.id === selectedMood)?.label} Picks`}
+          />
           {renderAlbumGrid(moodData.albums, 'Featured Albums')}
         </>
       ) : (
         <>
-          {user.forYouUnlocked && forYouSongs.length > 0 ? (
+          {user.forYouUnlocked && forYouSongs.length > 0 && (
             renderSongGrid(forYouSongs, 'Personalized For You')
-          ) : (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: '14px 18px',
-                borderRadius: 16,
-                background: 'rgba(184, 242, 46, 0.08)',
-                border: '1px solid rgba(184, 242, 46, 0.2)',
-                marginBottom: 26,
-              }}
-            >
-              <Sparkles size={20} color="#b8f22e" />
-              <div style={{ fontSize: 13.5 }}>
-                <strong>For You</strong> unlocks after playing 2 tracks. Play songs you love to personalize your home feed.
-              </div>
-            </div>
           )}
 
           {homeFeed && (
             <>
+              <QuickPicksGridSection songs={homeFeed.trendingSongs} title="Trending Songs" />
+              {renderAlbumGrid(homeFeed.popularAlbums, 'Popular albums and singles')}
               {renderSongGrid(homeFeed.quickPicks, 'Quick Picks')}
-              {renderAlbumGrid(homeFeed.popularAlbums, 'Popular Albums')}
-              <section className="section-block">
-                <div className="section-header">
-                  <h2 className="section-title">Trending Songs</h2>
-                </div>
-                <div className="track-list">
-                  {homeFeed.trendingSongs.map((song, idx) => (
-                    <TrackRow
-                      key={song.id}
-                      song={song}
-                      queue={homeFeed.trendingSongs}
-                      index={idx}
-                      onAddToPlaylist={onAddToPlaylist}
-                      onOpenArtist={(name) => onOpenArtist(name)}
-                    />
-                  ))}
-                </div>
-              </section>
               {renderArtistGrid(homeFeed.topArtists, 'Top Artists')}
               {renderAlbumGrid(homeFeed.freshAlbums, 'Fresh Releases')}
             </>
