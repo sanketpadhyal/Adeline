@@ -1,15 +1,12 @@
-import { useState } from 'react';
 import {
   IoHeart,
   IoHeartOutline,
-  IoLibrary,
-  IoLibraryOutline,
   IoTime,
   IoTimeOutline,
 } from 'react-icons/io5';
-import { Plus, Pin } from 'lucide-react';
+import { Pin } from 'lucide-react';
 import type { IconType } from 'react-icons';
-import { createPlaylist, usePlaylists, useUserStore } from '../lib/userStore';
+import { usePlaylists, useUserStore } from '../lib/userStore';
 
 export type NavSection = 'home' | 'explore' | 'library' | 'liked' | 'recent';
 
@@ -37,11 +34,10 @@ const NAV_ITEMS: NavItemConfig[] = [
   },
   {
     id: 'explore',
-    label: 'Explore',
+    label: 'Cached',
     activePng: '/nav-cached-filled.png',
     inactivePng: '/nav-cached-outline.png',
   },
-  { id: 'library', label: 'Library', activeIcon: IoLibrary, inactiveIcon: IoLibraryOutline },
   { id: 'liked', label: 'Liked', activeIcon: IoHeart, inactiveIcon: IoHeartOutline },
   { id: 'recent', label: 'Recent', activeIcon: IoTime, inactiveIcon: IoTimeOutline },
 ];
@@ -49,17 +45,6 @@ const NAV_ITEMS: NavItemConfig[] = [
 export function NavDrawer({ expanded, active, onSelect }: Props) {
   const playlists = usePlaylists();
   const userStore = useUserStore();
-  const [creating, setCreating] = useState(false);
-  const [newName, setNewName] = useState('');
-
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newName.trim();
-    if (!trimmed) return;
-    createPlaylist(trimmed);
-    setNewName('');
-    setCreating(false);
-  };
 
   return (
     <aside
@@ -80,7 +65,11 @@ export function NavDrawer({ expanded, active, onSelect }: Props) {
               title={item.label}
             >
               {pngSrc ? (
-                <img src={pngSrc} alt="" className="side-rail-png-icon" />
+                <img
+                  src={pngSrc}
+                  alt=""
+                  className={`side-rail-png-icon ${item.id === 'home' ? 'is-home' : ''}`}
+                />
               ) : Icon ? (
                 <Icon size={24} />
               ) : null}
@@ -95,29 +84,6 @@ export function NavDrawer({ expanded, active, onSelect }: Props) {
           <div className="side-rail-divider" />
 
           <div className="side-rail-playlists">
-            <button
-              type="button"
-              className="side-rail-new-btn"
-              onClick={() => setCreating((v) => !v)}
-              title="New playlist"
-            >
-              <Plus size={18} />
-              <span className="side-rail-new-text">New playlist</span>
-            </button>
-
-            {creating && (
-              <form className="side-rail-create-form" onSubmit={handleCreate}>
-                <input
-                  type="text"
-                  placeholder="Playlist name"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  autoFocus
-                />
-                <button type="submit">Add</button>
-              </form>
-            )}
-
             <div className="side-rail-list">
               <button
                 type="button"
