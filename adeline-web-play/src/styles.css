@@ -31,7 +31,7 @@ body,
   height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -97,9 +97,10 @@ img {
 }
 
 .auth-heading {
-  font-size: 32px;
+  font-size: 38px;
   font-weight: 800;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
   text-align: center;
   margin-bottom: 28px;
   color: #ffffff;
@@ -280,6 +281,41 @@ img {
   font-size: 11.5px;
   color: #727272;
   text-align: center;
+}
+
+@media (max-width: 600px) {
+  .auth-screen {
+    justify-content: flex-start;
+    padding: 40px 28px 24px;
+  }
+
+  .auth-container {
+    max-width: 400px;
+    min-height: calc(100vh - 64px);
+  }
+
+  .auth-logo {
+    width: 38px;
+    height: 38px;
+    margin-bottom: 16px;
+  }
+
+  .auth-heading {
+    font-size: 34px;
+    margin-bottom: 26px;
+  }
+
+  .auth-input,
+  .auth-continue-btn,
+  .auth-provider-btn {
+    height: 50px;
+    font-size: 15.5px;
+  }
+
+  .auth-legal {
+    margin-top: auto;
+    padding-top: 32px;
+  }
 }
 
 .brand-lockup {
