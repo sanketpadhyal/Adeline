@@ -43,7 +43,7 @@ export default function PlayerBar() {
   return (
     <footer className="player-bar">
       <div
-        className="ytm-progress-track"
+        className="ytm-progress-track m3-wavy-track"
         role="progressbar"
         aria-valuenow={Math.round(pct)}
         aria-valuemin={0}
@@ -54,7 +54,8 @@ export default function PlayerBar() {
           if (duration > 0) seekTo(ratio * duration);
         }}
       >
-        <div className="ytm-progress-fill" style={{ width: `${pct}%` }} />
+        <div className="m3-wavy-inactive" />
+        <div className="m3-wavy-active" style={{ width: `${pct}%` }} />
       </div>
 
       <div className="ytm-left">
