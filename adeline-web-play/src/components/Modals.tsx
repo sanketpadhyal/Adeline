@@ -11,6 +11,7 @@ import {
   useUserStore,
 } from '../lib/userStore';
 import { M3Loader } from './M3';
+import UniversalPanel from './UniversalPanel';
 
 export function PlaylistPickerModal({
   song,
@@ -22,8 +23,6 @@ export function PlaylistPickerModal({
   const playlists = usePlaylists();
   const [newName, setNewName] = useState('');
 
-  if (!song) return null;
-
   async function handleCreate() {
     if (!newName.trim() || !song) return;
     const pl = await createPlaylist(newName);
@@ -33,8 +32,8 @@ export function PlaylistPickerModal({
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+    <UniversalPanel open={song !== null} onClose={onClose} maxWidth={440}>
+      <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 16, textAlign: 'left' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <h3 style={{ fontSize: 18, fontWeight: 700 }}>Add to Playlist</h3>
           <button type="button" className="icon-btn" onClick={onClose}>
@@ -43,7 +42,7 @@ export function PlaylistPickerModal({
         </div>
 
         <div style={{ fontSize: 13, color: 'var(--muted)' }}>
-          {song.title} · {song.artistName}
+          {song?.title} · {song?.artistName}
         </div>
 
         <div style={{ display: 'flex', gap: 8 }}>
@@ -80,7 +79,7 @@ export function PlaylistPickerModal({
                 className="nav-btn"
                 style={{ justifyContent: 'space-between', background: 'rgba(255,255,255,0.04)' }}
                 onClick={() => {
-                  void addSongToPlaylist(pl.id, song).then(onClose);
+                  if (song) void addSongToPlaylist(pl.id, song).then(onClose);
                 }}
               >
                 <span>{pl.name}</span>
@@ -90,7 +89,7 @@ export function PlaylistPickerModal({
           )}
         </div>
       </div>
-    </div>
+    </UniversalPanel>
   );
 }
 
@@ -108,8 +107,6 @@ export function ProfileModal({
   const user = useUserStore();
   const [busy, setBusy] = useState(false);
 
-  if (!open) return null;
-
   async function handleSync() {
     setBusy(true);
     await syncNow();
@@ -117,8 +114,8 @@ export function ProfileModal({
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+    <UniversalPanel open={open} onClose={onClose} maxWidth={440}>
+      <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 16, textAlign: 'left' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <h3 style={{ fontSize: 18, fontWeight: 700 }}>Profile & Cloud Sync</h3>
           <button type="button" className="icon-btn" onClick={onClose}>
@@ -243,6 +240,6 @@ export function ProfileModal({
           </>
         )}
       </div>
-    </div>
+    </UniversalPanel>
   );
 }
