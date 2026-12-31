@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import type { StoredSong } from '@shared/types';
 import { queueTarget } from '@shared/utils';
-import { loadPlaybackSnapshot, savePlaybackSnapshot } from './db';
+import { loadPlaybackSnapshot, savePlaybackSnapshot, type PlaybackSnapshot } from './db';
 import { fetchLyrics, fetchUpNextQueue, resolveVideoIdForSong, type LyricsData } from './musicApi';
+import { isOfflineAudio, readOfflineAudio } from './offlineAudio';
 import { addListeningSeconds, recordSongPlay } from './userStore';
 
 export type RepeatMode = 'off' | 'all' | 'one';
@@ -47,6 +48,49 @@ const listeners = new Set<() => void>();
 let audio: HTMLAudioElement | null = null;
 let playRequestId = 0;
 let lastListenTick = 0;
+let loadedSongId: string | undefined;
+let offlineObjectUrl: string | undefined;
+const PLAYBACK_CHECKPOINT = 'adeline_playback_checkpoint';
+let restoreRequest: Promise<void> | undefined;
+
+const PLAYBACK_OWNER = 'adeline_playback_owner';
+
+function claimPlayback() {
+  try {
+    localStorage.setItem(PLAYBACK_OWNER, `${Date.now()}-${Math.random()}`);
+  } catch {
+  }
+}
+
+function handlePlaybackOwner(event: StorageEvent) {
+  if (event.key !== PLAYBACK_OWNER || !event.newValue) return;
+  if (localStorage.getItem(PLAYBACK_OWNER) === event.newValue) audio?.pause();
+}
+
+function checkpointWhenHidden() {
+  if (document.visibilityState === 'hidden') persistSnapshot();
+}
+
+window.addEventListener('storage', handlePlaybackOwner);
+window.addEventListener('pagehide', persistSnapshot);
+document.addEventListener('visibilitychange', checkpointWhenHidden);
+
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    persistSnapshot();
+    playRequestId++;
+    const player = audio;
+    audio = null;
+    loadedSongId = undefined;
+    player?.pause();
+    player?.removeAttribute('src');
+    player?.load();
+    if (offlineObjectUrl) URL.revokeObjectURL(offlineObjectUrl);
+    window.removeEventListener('storage', handlePlaybackOwner);
+    window.removeEventListener('pagehide', persistSnapshot);
+    document.removeEventListener('visibilitychange', checkpointWhenHidden);
+  });
+}
 
 function emit() {
   for (const listener of listeners) listener();
@@ -58,8 +102,12 @@ function getAudio(): HTMLAudioElement {
   audio.preload = 'auto';
   audio.volume = state.volume;
 
+  for (const event of ['playing', 'pause', 'durationchange', 'seeked', 'ratechange', 'ended', 'emptied', 'error']) {
+    audio.addEventListener(event, syncMediaSession);
+  }
+
   audio.addEventListener('timeupdate', () => {
-    if (!audio) return;
+    if (!audio || loadedSongId !== state.currentSong?.id) return;
     const now = Date.now();
     if (state.isPlaying && now - lastListenTick >= 5000) {
       lastListenTick = now;
@@ -83,13 +131,15 @@ function getAudio(): HTMLAudioElement {
   });
 
   audio.addEventListener('playing', () => {
+    if (!audio || loadedSongId !== state.currentSong?.id) return;
     lastListenTick = Date.now();
     state = { ...state, isPlaying: true, isLoading: false, error: null };
     emit();
   });
 
   audio.addEventListener('pause', () => {
-    state = { ...state, isPlaying: false };
+    if (!audio || !audio.paused || loadedSongId !== state.currentSong?.id) return;
+    state = { ...state, isPlaying: false, currentTime: audio?.currentTime ?? state.currentTime };
     emit();
     persistSnapshot();
   });
@@ -105,47 +155,87 @@ function getAudio(): HTMLAudioElement {
   });
 
   audio.addEventListener('error', () => {
+    if (!audio?.error || loadedSongId !== state.currentSong?.id) return;
     state = {
       ...state,
       isPlaying: false,
       isLoading: false,
-      error: 'Unable to play this track in browser',
+      error: state.currentSong && isOfflineAudio(state.currentSong)
+        ? 'This audio file couldn’t play.'
+        : 'This track is unavailable right now. Press Play to retry.',
     };
     emit();
   });
 
   audio.addEventListener('ended', () => {
-    void nextTrack();
+    if (audio?.ended && loadedSongId === state.currentSong?.id) void nextTrack();
   });
 
   return audio;
 }
 
 function persistSnapshot() {
-  void savePlaybackSnapshot({
-    queue: state.queue.slice(0, 50),
-    index: state.index,
-    positionSec: state.currentTime,
+  if (!state.currentSong || state.index < 0) return;
+  const queueStart = Math.max(0, state.index - 25);
+  const snapshot: PlaybackSnapshot = {
+    queue: state.queue.slice(queueStart, queueStart + 50),
+    index: state.index - queueStart,
+    positionSec: getPlaybackTime(),
+    durationSec: state.duration,
     shuffle: state.shuffle,
     repeatMode: state.repeatMode,
     volume: state.volume,
+  };
+  try {
+    localStorage.setItem(PLAYBACK_CHECKPOINT, JSON.stringify(snapshot));
+  } catch {
+  }
+  void savePlaybackSnapshot(snapshot).catch(() => undefined);
+}
+
+function syncMediaSession() {
+  if (!audio || !('mediaSession' in navigator)) return;
+  const session = navigator.mediaSession;
+  const { duration, currentTime, playbackRate, paused, ended, error } = audio;
+  session.playbackState = error || ended ? 'none' : paused ? 'paused' : 'playing';
+  if (!session.setPositionState) return;
+  if (error || !Number.isFinite(duration) || duration <= 0 || !playbackRate) {
+    session.setPositionState();
+    return;
+  }
+  session.setPositionState({
+    duration,
+    playbackRate,
+    position: Math.max(0, Math.min(currentTime, duration)),
   });
 }
 
 function updateMediaSession(song: StoredSong) {
-  if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
-  navigator.mediaSession.metadata = new MediaMetadata({
+  if (!('mediaSession' in navigator)) return;
+  const session = navigator.mediaSession;
+  session.metadata = new MediaMetadata({
     title: song.title,
     artist: song.artistName,
-    artwork: song.artworkUrl ? [{ src: song.artworkUrl, sizes: '512x512', type: 'image/jpeg' }] : [],
+    artwork: [{ src: song.artworkUrl || '/icon.png' }],
   });
-  navigator.mediaSession.setActionHandler('play', () => void togglePlay());
-  navigator.mediaSession.setActionHandler('pause', () => void togglePlay());
-  navigator.mediaSession.setActionHandler('previoustrack', () => void previousTrack());
-  navigator.mediaSession.setActionHandler('nexttrack', () => void nextTrack());
-  navigator.mediaSession.setActionHandler('seekto', (details) => {
-    if (typeof details.seekTime === 'number') seekTo(details.seekTime);
-  });
+  const seek = (seconds: number) => {
+    if (state.duration > 0) seekTo(Math.max(0, Math.min(seconds, state.duration)));
+  };
+  const actions: [MediaSessionAction, MediaSessionActionHandler][] = [
+    ['play', () => { if (!audio || audio.paused) void togglePlay(); }],
+    ['pause', () => audio?.pause()],
+    ['previoustrack', () => void previousTrack()],
+    ['nexttrack', () => void nextTrack()],
+    ['seekto', ({ seekTime }) => { if (seekTime != null) seek(seekTime); }],
+    ['seekbackward', ({ seekOffset }) => seek(getPlaybackTime() - (seekOffset ?? 10))],
+    ['seekforward', ({ seekOffset }) => seek(getPlaybackTime() + (seekOffset ?? 10))],
+  ];
+  for (const [action, handler] of actions) {
+    try {
+      session.setActionHandler(action, handler);
+    } catch {
+    }
+  }
 }
 
 export function subscribePlayer(listener: () => void): () => void {
@@ -157,8 +247,19 @@ export function usePlayer(): PlayerState {
   return useSyncExternalStore(subscribePlayer, () => state, () => state);
 }
 
-export async function restorePlayback(): Promise<void> {
-  const snap = await loadPlaybackSnapshot();
+export function restorePlayback(): Promise<void> {
+  restoreRequest ??= restoreSnapshot();
+  return restoreRequest;
+}
+
+async function restoreSnapshot() {
+  let snap: PlaybackSnapshot | null = null;
+  try {
+    snap = JSON.parse(localStorage.getItem(PLAYBACK_CHECKPOINT) ?? 'null');
+  } catch {
+  }
+  if (!snap?.queue?.[snap.index]) snap = await loadPlaybackSnapshot().catch(() => null);
+  if (state.currentSong || playRequestId > 0) return;
   if (!snap || snap.queue.length === 0 || snap.index < 0 || snap.index >= snap.queue.length) return;
   const song = snap.queue[snap.index];
   state = {
@@ -169,28 +270,60 @@ export async function restorePlayback(): Promise<void> {
     shuffle: snap.shuffle,
     repeatMode: snap.repeatMode,
     volume: snap.volume ?? 0.9,
-    currentTime: snap.positionSec || 0,
+    currentTime: Math.max(0, snap.positionSec || 0),
+    duration: Math.max(0, snap.durationSec || 0),
   };
   emit();
 }
 
-async function startPlayback(song: StoredSong, autoPlay = true) {
+async function startPlayback(song: StoredSong, autoPlay = true, resumeAt?: number) {
   const requestId = ++playRequestId;
   const player = getAudio();
+  loadedSongId = undefined;
+  player.pause();
 
   state = {
     ...state,
     currentSong: song,
+    isPlaying: false,
     isLoading: true,
     error: null,
-    currentTime: 0,
-    duration: 0,
+    currentTime: resumeAt ?? 0,
+    duration: resumeAt == null ? 0 : state.duration,
     lyrics: null,
-    lyricsLoading: true,
+    lyricsLoading: !isOfflineAudio(song),
   };
   emit();
-  updateMediaSession(song);
-  recordSongPlay(song);
+
+  if (isOfflineAudio(song)) {
+    const blob = await readOfflineAudio(song).catch(() => null);
+    if (requestId !== playRequestId) return;
+    if (!blob) {
+      state = { ...state, isLoading: false, error: 'This file is no longer available offline.' };
+      emit();
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    if (offlineObjectUrl) URL.revokeObjectURL(offlineObjectUrl);
+    offlineObjectUrl = url;
+    loadedSongId = song.id;
+    player.src = url;
+    player.load();
+    if (resumeAt && resumeAt > 0) player.currentTime = resumeAt;
+    updateMediaSession(song);
+    if (autoPlay) {
+      claimPlayback();
+      await player.play().catch(() => {
+        if (requestId !== playRequestId) return;
+        state = { ...state, isLoading: false, error: 'This audio format could not play.' };
+        emit();
+      });
+    }
+    if (requestId === playRequestId) persistSnapshot();
+    return;
+  }
+
+  if (resumeAt == null) recordSongPlay(song);
 
   const videoId = song.videoId ?? (await resolveVideoIdForSong(song));
   if (requestId !== playRequestId) return;
@@ -206,20 +339,30 @@ async function startPlayback(song: StoredSong, autoPlay = true) {
   state = { ...state, currentSong: enrichedSong, queue: updatedQueue };
   emit();
 
+  if (offlineObjectUrl) {
+    URL.revokeObjectURL(offlineObjectUrl);
+    offlineObjectUrl = undefined;
+  }
+  loadedSongId = enrichedSong.id;
   player.src = `/api/stream?videoId=${encodeURIComponent(videoId)}`;
   player.load();
+  if (resumeAt && resumeAt > 0) player.currentTime = resumeAt;
+  updateMediaSession(enrichedSong);
 
   if (autoPlay) {
     try {
+      claimPlayback();
       await player.play();
-    } catch {
-      if (requestId === playRequestId) {
-        state = { ...state, isLoading: false, isPlaying: false };
+    } catch (error) {
+      if (requestId === playRequestId && !(error instanceof DOMException && error.name === 'AbortError')) {
+        state = { ...state, isLoading: false, isPlaying: false,
+          error: state.error ?? 'Playback couldn’t start. Press Play to retry.' };
         emit();
       }
     }
   }
 
+  if (requestId !== playRequestId) return;
   persistSnapshot();
 
   const { queue: upNext, lyricsBrowseId } = await fetchUpNextQueue(videoId);
@@ -259,20 +402,28 @@ export async function playSong(song: StoredSong, queue?: StoredSong[]) {
 export async function togglePlay() {
   const player = getAudio();
   if (!state.currentSong) return;
-  if (!player.src) {
-    await startPlayback(state.currentSong, true);
+  if (!player.src || player.error || loadedSongId !== state.currentSong.id) {
+    await startPlayback(state.currentSong, true, state.currentTime);
     return;
   }
   if (player.paused) {
-    await player.play().catch(() => undefined);
+    claimPlayback();
+    const requestId = playRequestId;
+    await player.play().catch(error => {
+      if (requestId !== playRequestId || error?.name === 'AbortError') return;
+      state = { ...state, isLoading: false, isPlaying: false,
+        error: state.error ?? 'Playback couldn’t start. Press Play to retry.' };
+      emit();
+    });
   } else {
     player.pause();
   }
 }
 
-// Read the media clock between timeupdate events without re-rendering the player.
 export function getPlaybackTime() {
-  return audio?.currentTime ?? state.currentTime;
+  return audio?.readyState && loadedSongId === state.currentSong?.id
+    ? audio.currentTime
+    : state.currentTime;
 }
 
 export function seekTo(seconds: number) {
@@ -281,6 +432,7 @@ export function seekTo(seconds: number) {
   player.currentTime = seconds;
   state = { ...state, currentTime: seconds };
   emit();
+  persistSnapshot();
 }
 
 export function setVolume(vol: number) {

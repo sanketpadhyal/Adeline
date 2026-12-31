@@ -418,22 +418,82 @@ export async function fetchMoodFeed(mood: Exclude<MoodId, 'newbie'>): Promise<{ 
   return data;
 }
 
+const searchFilterParams = {
+  songs: 'EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D',
+  videos: 'EgWKAQIQAWoKEAkQChAFEAMQBA%3D%3D',
+  albums: 'EgWKAQIYAWoKEAkQChAFEAMQBA%3D%3D',
+  artists: 'EgWKAQIgAWoKEAkQChAFEAMQBA%3D%3D',
+};
+
+export type SearchCategory = keyof typeof searchFilterParams;
+type SearchPage = { results: SearchResults; continuation?: string };
+
+type SearchShelf = {
+  title?: { runs?: unknown };
+  contents?: Record<string, unknown>[];
+  continuations?: { nextContinuationData?: { continuation?: string } }[];
+};
+
+type SearchSection = {
+  musicCardShelfRenderer?: Record<string, unknown>;
+  musicShelfRenderer?: SearchShelf;
+  itemSectionRenderer?: SearchShelf;
+};
+
+type SearchResponse = {
+  contents?: { tabbedSearchResultsRenderer?: { tabs?: { tabRenderer?: {
+    content?: { sectionListRenderer?: { contents?: SearchSection[] } };
+  } }[] } };
+  continuationContents?: { musicShelfContinuation?: SearchShelf };
+  onResponseReceivedActions?: { appendContinuationItemsAction?: {
+    continuationItems?: Record<string, unknown>[];
+  } }[];
+};
+
 export async function searchMusic(query: string, signal?: AbortSignal): Promise<SearchResults> {
   const clean = query.trim();
   if (!clean) return { songs: [], videos: [], albums: [], artists: [] };
+  const json = await innertube<SearchResponse>('search', { query: clean }, signal);
+  return parseSearchPage(json).results;
+}
 
-  const json = await innertube<Record<string, unknown>>('search', { query: clean }, signal);
+export async function searchMusicPage(
+  query: string, category: SearchCategory, continuation: string | undefined, signal: AbortSignal,
+): Promise<SearchPage> {
+  const params = new URLSearchParams({ endpoint: 'search' });
+  if (continuation) params.set('continuation', continuation);
+  const response = await fetch(`/api/innertube?${params}`, {
+    method: 'POST',
+    signal,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      endpoint: 'search',
+      gl: (await detectCountry()).toUpperCase(),
+      body: continuation ? {} : { query, params: searchFilterParams[category] },
+    }),
+  });
+  if (!response.ok) throw new Error('Search page could not load');
+  return parseSearchPage(await response.json() as SearchResponse, category);
+}
+
+function parseSearchPage(json: SearchResponse | null, category?: SearchCategory): SearchPage {
   const songs: StoredSong[] = [];
   const videos: StoredSong[] = [];
   const albums: StoredAlbum[] = [];
   const artists: FeedArtist[] = [];
+  let continuation: string | undefined;
 
-  const sections =
-    (json as { contents?: { tabbedSearchResultsRenderer?: { tabs?: { tabRenderer?: { content?: { sectionListRenderer?: { contents?: unknown[] } } } }[] } } })
-      ?.contents?.tabbedSearchResultsRenderer?.tabs?.[0]?.tabRenderer?.content?.sectionListRenderer?.contents ?? [];
+  const sections = [...(json?.contents?.tabbedSearchResultsRenderer?.tabs?.[0]
+    ?.tabRenderer?.content?.sectionListRenderer?.contents ?? [])];
+  const continuedShelf = json?.continuationContents?.musicShelfContinuation;
+  if (continuedShelf) sections.push({ musicShelfRenderer: continuedShelf });
+  for (const action of json?.onResponseReceivedActions ?? []) {
+    const contents = action.appendContinuationItemsAction?.continuationItems;
+    if (contents) sections.push({ musicShelfRenderer: { contents } });
+  }
 
-  for (const sec of sections as Record<string, unknown>[]) {
-    const card = sec?.musicCardShelfRenderer as Record<string, unknown> | undefined;
+  for (const sec of sections) {
+    const card = sec.musicCardShelfRenderer;
     if (card) {
       const titleRuns = (card.title as { runs?: { text?: string; navigationEndpoint?: { watchEndpoint?: { videoId?: string }; browseEndpoint?: { browseId?: string } } }[] })?.runs;
       const title = runsText(titleRuns);
@@ -441,7 +501,7 @@ export async function searchMusic(query: string, signal?: AbortSignal): Promise<
       const art = bestThumb((card.thumbnail as { musicThumbnailRenderer?: { thumbnail?: { thumbnails?: unknown } } })?.musicThumbnailRenderer?.thumbnail?.thumbnails, 544);
       const nav = (card.onTap ?? titleRuns?.[0]?.navigationEndpoint) as { watchEndpoint?: { videoId?: string }; browseEndpoint?: { browseId?: string } } | undefined;
       if (nav?.watchEndpoint?.videoId && title) {
-        songs.push({
+        (category === 'videos' ? videos : songs).push({
           id: nav.watchEndpoint.videoId,
           videoId: nav.watchEndpoint.videoId,
           title,
@@ -459,11 +519,16 @@ export async function searchMusic(query: string, signal?: AbortSignal): Promise<
       }
     }
 
-    const shelf = (sec?.musicShelfRenderer ?? sec?.itemSectionRenderer) as { title?: { runs?: unknown }; contents?: Record<string, unknown>[] } | undefined;
+    const shelf = sec.musicShelfRenderer ?? sec.itemSectionRenderer;
     if (!shelf?.contents) continue;
     const shelfTitle = runsText(shelf.title?.runs).toLowerCase();
+    continuation ??= shelf.continuations?.[0]?.nextContinuationData?.continuation;
 
     for (const entry of shelf.contents) {
+      const next = entry.continuationItemRenderer as {
+        continuationEndpoint?: { continuationCommand?: { token?: string } };
+      } | undefined;
+      continuation ??= next?.continuationEndpoint?.continuationCommand?.token;
       const r = entry?.musicResponsiveListItemRenderer as Record<string, unknown> | undefined;
       if (!r) continue;
       const flex = (r.flexColumns as { musicResponsiveListItemFlexColumnRenderer?: { text?: { runs?: { text?: string; navigationEndpoint?: { watchEndpoint?: { videoId?: string }; browseEndpoint?: { browseId?: string } } }[] } } }[]) ?? [];
@@ -490,7 +555,7 @@ export async function searchMusic(query: string, signal?: AbortSignal): Promise<
           artistName: sub.split('•').find((p) => !/^\d+:\d+$/.test(p.trim()) && !/^(song|video)$/i.test(p.trim()))?.trim() || sub.split('•')[0]?.trim() || 'Unknown Artist',
           artworkUrl: art,
         };
-        if (shelfTitle.includes('video')) {
+        if (category === 'videos' || shelfTitle.includes('video')) {
           videos.push(entrySong);
         } else {
           songs.push(entrySong);
@@ -518,7 +583,25 @@ export async function searchMusic(query: string, signal?: AbortSignal): Promise<
     }
   }
 
-  return { songs, videos, albums, artists };
+  return {
+    results: {
+      songs: uniqueSearchItems(songs),
+      videos: uniqueSearchItems(videos),
+      albums: uniqueSearchItems(albums),
+      artists: uniqueSearchItems(artists),
+    },
+    continuation,
+  };
+}
+
+export function uniqueSearchItems<T extends { id: string; videoId?: string; browseId?: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter(item => {
+    const id = item.videoId ?? item.browseId ?? item.id;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
 }
 
 export async function fetchSearchSuggestions(query: string, signal?: AbortSignal): Promise<string[]> {

@@ -62,7 +62,7 @@ export default function LibraryView({
       {tab === 'favourites' && (
         <>
           {likedSongs.length === 0 && likedAlbums.length === 0 ? (
-            <div className="empty-state">No favourites yet. Tap the heart icon on any song or album.</div>
+            <div className="empty-state">No favourites yet. Tap the Like button on any song or album.</div>
           ) : (
             <>
               {likedSongs.length > 0 && (

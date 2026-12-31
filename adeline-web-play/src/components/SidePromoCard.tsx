@@ -1,64 +1,102 @@
-import { useEffect, useMemo, useState } from 'react';
-import { FaApple, FaWindows } from 'react-icons/fa6';
+import { useRef, useState, useSyncExternalStore } from 'react';
+import { Download, X } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-function detectDesktopOs(): 'mac' | 'windows' | 'other' {
-  const ua = typeof navigator !== 'undefined' ? navigator.userAgent.toLowerCase() : '';
-  if (ua.includes('mac')) return 'mac';
-  if (ua.includes('win')) return 'windows';
-  return 'other';
+let installEvent: BeforeInstallPromptEvent | null = null;
+let installed = false;
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
 }
 
-export default function SidePromoCard() {
-  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
-  const [installHint, setInstallHint] = useState(false);
-  const os = useMemo(() => detectDesktopOs(), []);
+function updateInstallState() {
+  listeners.forEach(listener => listener());
+}
 
-  useEffect(() => {
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setInstallEvent(e as BeforeInstallPromptEvent);
-    };
-    window.addEventListener('beforeinstallprompt', onPrompt);
-    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
-  }, []);
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installEvent = event as BeforeInstallPromptEvent;
+});
+window.addEventListener('appinstalled', () => {
+  installed = true;
+  installEvent = null;
+  updateInstallState();
+});
 
-  const handleInstall = async () => {
-    if (installEvent) {
-      await installEvent.prompt();
-      setInstallEvent(null);
-      return;
+function isInstalled() {
+  return installed || matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+}
+
+function installInstructions() {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) {
+    return 'Open Adeline in Safari. Tap Share, choose Add to Home Screen, then tap Add. Turn on Open as Web App if shown.';
+  }
+  if (/Android/.test(ua)) {
+    return 'In Chrome, open the three-dot menu and choose Add to Home screen, then Install. If you see Create shortcut, you can add a launcher shortcut.';
+  }
+  if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR/.test(ua)) {
+    return 'In Safari on macOS Sonoma or later, choose File → Add to Dock. On older macOS versions, open Adeline in Chrome and use its install menu.';
+  }
+  return 'In Chrome, open the three-dot menu and choose Cast, save, and share → Install page as app. In Edge, open the three-dot menu and choose Apps → Install this site as an app. If your browser has no install option, open this page in Chrome or Edge.';
+}
+
+export default function SidePromoCard({ compact = false }: { compact?: boolean }) {
+  const alreadyInstalled = useSyncExternalStore(subscribe, isInstalled);
+  const [prompting, setPrompting] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  async function handleInstall() {
+    const prompt = installEvent;
+    if (prompt) {
+      installEvent = null;
+      setPrompting(true);
+      try {
+        await prompt.prompt();
+        await prompt.userChoice;
+        return;
+      } catch {
+      } finally {
+        setPrompting(false);
+      }
     }
-    setInstallHint(true);
-  };
+    dialog.current?.showModal();
+  }
+
+  if (alreadyInstalled) return null;
+
+  const button = (
+    <button type="button" className={compact ? 'icon-btn' : 'side-promo-btn'}
+      aria-label="Install app" title="Install app" disabled={prompting} onClick={() => void handleInstall()}>
+      <Download size={compact ? 20 : 17} />
+      {!compact && <span>Install app</span>}
+    </button>
+  );
 
   return (
-    <div className="side-promo-card" role="complementary" aria-label="Install app">
-      <div className="side-promo-icons">
-        <img src="/icon.png" alt="Adeline" className="side-promo-app-logo" />
-        <span className="side-promo-badge">
-          {os === 'windows' ? <FaWindows size={14} color="#38bdf8" /> : <FaApple size={16} />}
-        </span>
-      </div>
-
-      <div className="side-promo-title">
-        Install on {os === 'mac' ? 'Mac' : os === 'windows' ? 'PC' : 'Desktop'}
-      </div>
-      <div className="side-promo-text">
-        {installHint
-          ? os === 'mac'
-            ? 'Open browser menu and click Install App or Add to Dock.'
-            : 'Open browser menu and click Install the adeline.'
-          : `Run the adeline as a native app on your ${os === 'mac' ? 'Mac' : 'PC'}.`}
-      </div>
-      <button type="button" className="side-promo-btn" onClick={() => void handleInstall()}>
-        <img src="/ios-download.png" alt="" className="side-promo-btn-icon" />
-        <span>Install app</span>
-      </button>
-    </div>
+    <>
+      {compact ? <div className="compact-install">{button}</div> : (
+        <aside className="side-promo-card" aria-label="Install app">
+          <img src="/icon.png" alt="" className="side-promo-app-logo" />
+          <div className="side-promo-title">Install Adeline</div>
+          <div className="side-promo-text">Open Adeline from your desktop or Home Screen.</div>
+          {button}
+        </aside>
+      )}
+      <dialog ref={dialog} className="install-dialog" aria-label="Install Adeline">
+        <form method="dialog">
+          <button type="submit" className="icon-btn" aria-label="Close"><X size={20} /></button>
+        </form>
+        <h2>Install Adeline</h2>
+        <p>{installInstructions()}</p>
+      </dialog>
+    </>
   );
 }
