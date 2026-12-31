@@ -6,9 +6,19 @@ const wavelength = 40;
 const radius = 2;
 const gap = 4;
 
-type Props = { current: number; duration: number; playing: boolean; scrubbing: boolean };
+type Props = { current: number; duration: number; playing: boolean; scrubbing: boolean; color: string };
 
-export default function PlaybackProgress({ current, duration, playing }: Omit<Props, 'scrubbing'>) {
+export default function PlaybackProgress({
+  current,
+  duration,
+  playing,
+  color = '#ffb49a',
+}: {
+  current: number;
+  duration: number;
+  playing: boolean;
+  color?: string;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const update = useRef<(props: Props) => void>(() => {});
   const [scrubTime, setScrubTime] = useState<number | null>(null);
@@ -22,7 +32,7 @@ export default function PlaybackProgress({ current, duration, playing }: Omit<Pr
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let phase = 0;
     let amplitude = 0;
-    let playback: Props = { current: 0, duration: 0, playing: false, scrubbing: false };
+    let playback: Props = { current: 0, duration: 0, playing: false, scrubbing: false, color: '#ffb49a' };
     let width = 0;
     let frame = 0;
     let last = performance.now();
@@ -31,7 +41,7 @@ export default function PlaybackProgress({ current, duration, playing }: Omit<Pr
       frame = 0;
       const elapsed = Math.max(0, now - last);
       last = now;
-      const { current, duration, playing, scrubbing } = playback;
+      const { current, duration, playing, scrubbing, color } = playback;
       const moving = playing && duration > 0 && !motion.matches;
       const time = scrubbing ? current : moving ? getPlaybackTime() : current;
       const end = duration > 0 ? width * Math.min(1, Math.max(0, time / duration)) : 0;
@@ -51,7 +61,7 @@ export default function PlaybackProgress({ current, duration, playing }: Omit<Pr
         ctx.moveTo(trackStart, 6);
         ctx.lineTo(width - radius, 6);
         ctx.stroke();
-        ctx.fillStyle = '#ffb49a';
+        ctx.fillStyle = color;
         ctx.beginPath();
         ctx.arc(width - radius, 6, radius, 0, 2 * Math.PI);
         ctx.fill();
@@ -63,7 +73,7 @@ export default function PlaybackProgress({ current, duration, playing }: Omit<Pr
           const envelope = t * t * (3 - 2 * t);
           return 6 + amplitude * envelope * Math.sin(2 * Math.PI * (x / wavelength - phase));
         };
-        ctx.strokeStyle = '#ffb49a';
+        ctx.strokeStyle = color;
         ctx.beginPath();
         ctx.moveTo(radius, y(radius));
         if (amplitude) {
@@ -105,8 +115,8 @@ export default function PlaybackProgress({ current, duration, playing }: Omit<Pr
   const displayTime = scrubTime !== null ? scrubTime : current;
 
   useLayoutEffect(() => {
-    update.current({ current: displayTime, duration, playing, scrubbing: scrubTime !== null });
-  }, [displayTime, duration, playing, scrubTime]);
+    update.current({ current: displayTime, duration, playing, scrubbing: scrubTime !== null, color });
+  }, [displayTime, duration, playing, scrubTime, color]);
 
   const commitScrub = () => {
     if (!scrubbingRef.current) return;
