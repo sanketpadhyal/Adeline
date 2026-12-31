@@ -1,5 +1,6 @@
-import { CheckCircle2, CircleAlert, Clock3, Cloud, CloudOff, CloudUpload, X } from 'lucide-react';
+import { CheckCircle2, CircleAlert, Clock3, Cloud, CloudOff, X } from 'lucide-react';
 import { useRef } from 'react';
+import { IoCloudUploadOutline } from 'react-icons/io5';
 import { formatDurationCompact } from '@shared/utils';
 import { syncNow, useUserStore } from '../lib/userStore';
 import { M3Loader } from './M3';
@@ -63,7 +64,7 @@ export default function CloudStatusButton({ signedIn, onProfile }: { signedIn: b
           {signedIn ? (
             <button type="button" className="btn-accent cloud-panel-action" disabled={syncing}
               onClick={() => void syncNow()}>
-              {syncing ? <M3Loader size={18} color="currentColor" label="Syncing" /> : <><CloudUpload size={18} /> Sync now</>}
+              {syncing ? <M3Loader size={18} color="currentColor" label="Syncing" /> : <><IoCloudUploadOutline size={20} /> Sync now</>}
             </button>
           ) : (
             <button type="button" className="btn-accent cloud-panel-action" onClick={() => {

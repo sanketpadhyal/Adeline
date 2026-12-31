@@ -3815,7 +3815,7 @@ details[open] > .track-options,
 .cloud-panel-status { padding: 16px 3px 0; }
 .cloud-panel-status p, .cloud-panel-history p, .cloud-panel-history time { color: var(--muted); font-size: 13px; }
 .cloud-status-dialog .cloud-panel-status p { margin-top: 5px; }
-.cloud-panel-action { width: 100%; min-height: 44px; justify-content: center; }
+.cloud-panel-action { width: 100%; min-height: 46px; justify-content: center; border-radius: 16px; background: #fff; color: #0a0a0a; }
 .cloud-panel-history { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 18px; }
 .cloud-panel-history h3 { font-size: 14px; font-weight: 650; }
 .cloud-panel-history ul { list-style: none; margin-top: 6px; }
