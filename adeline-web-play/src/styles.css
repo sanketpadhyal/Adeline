@@ -165,6 +165,32 @@ svg {
   border-radius: 5px;
 }
 
+.auth-info-desc .hl-lime,
+.auth-info-desc .hl-blue,
+.auth-info-desc .hl-purple {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1.5px;
+}
+
+.auth-info-desc .hl-lime {
+  text-decoration-color: var(--accent);
+}
+
+.auth-info-desc .hl-blue {
+  text-decoration-color: #30d158;
+}
+
+.auth-info-desc .hl-purple {
+  text-decoration-color: #bf5af2;
+}
+
 .hl-lime {
   background: rgba(184, 242, 46, 0.22);
 }
@@ -601,6 +627,32 @@ svg {
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 5px;
+}
+
+.auth-info-desc .hl-lime,
+.auth-info-desc .hl-blue,
+.auth-info-desc .hl-purple {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1.5px;
+}
+
+.auth-info-desc .hl-lime {
+  text-decoration-color: var(--accent);
+}
+
+.auth-info-desc .hl-blue {
+  text-decoration-color: #30d158;
+}
+
+.auth-info-desc .hl-purple {
+  text-decoration-color: #bf5af2;
 }
 
 .hl-lime {
