@@ -374,10 +374,11 @@ export async function searchMusic(query: string, signal?: AbortSignal): Promise<
   for (const sec of sections as Record<string, unknown>[]) {
     const card = sec?.musicCardShelfRenderer as Record<string, unknown> | undefined;
     if (card) {
-      const title = runsText((card.title as { runs?: unknown })?.runs);
+      const titleRuns = (card.title as { runs?: { text?: string; navigationEndpoint?: { watchEndpoint?: { videoId?: string }; browseEndpoint?: { browseId?: string } } }[] })?.runs;
+      const title = runsText(titleRuns);
       const subtitle = runsText((card.subtitle as { runs?: unknown })?.runs);
       const art = bestThumb((card.thumbnail as { musicThumbnailRenderer?: { thumbnail?: { thumbnails?: unknown } } })?.musicThumbnailRenderer?.thumbnail?.thumbnails, 544);
-      const nav = card.onTap as { watchEndpoint?: { videoId?: string }; browseEndpoint?: { browseId?: string } } | undefined;
+      const nav = (card.onTap ?? titleRuns?.[0]?.navigationEndpoint) as { watchEndpoint?: { videoId?: string }; browseEndpoint?: { browseId?: string } } | undefined;
       if (nav?.watchEndpoint?.videoId && title) {
         songs.push({
           id: nav.watchEndpoint.videoId,
@@ -397,18 +398,23 @@ export async function searchMusic(query: string, signal?: AbortSignal): Promise<
       }
     }
 
-    const shelf = sec?.musicShelfRenderer as { title?: { runs?: unknown }; contents?: Record<string, unknown>[] } | undefined;
+    const shelf = (sec?.musicShelfRenderer ?? sec?.itemSectionRenderer) as { title?: { runs?: unknown }; contents?: Record<string, unknown>[] } | undefined;
     if (!shelf?.contents) continue;
     const shelfTitle = runsText(shelf.title?.runs).toLowerCase();
 
     for (const entry of shelf.contents) {
       const r = entry?.musicResponsiveListItemRenderer as Record<string, unknown> | undefined;
       if (!r) continue;
-      const flex = (r.flexColumns as { musicResponsiveListItemFlexColumnRenderer?: { text?: { runs?: unknown } } }[]) ?? [];
-      const title = runsText(flex[0]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs);
+      const flex = (r.flexColumns as { musicResponsiveListItemFlexColumnRenderer?: { text?: { runs?: { text?: string; navigationEndpoint?: { watchEndpoint?: { videoId?: string }; browseEndpoint?: { browseId?: string } } }[] } } }[]) ?? [];
+      const titleRuns = flex[0]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs;
+      const title = runsText(titleRuns);
       const sub = runsText(flex[1]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs);
       const art = bestThumb((r.thumbnail as { musicThumbnailRenderer?: { thumbnail?: { thumbnails?: unknown } } })?.musicThumbnailRenderer?.thumbnail?.thumbnails, 544);
-      const nav = (r.navigationEndpoint ?? (r.overlay as { musicItemThumbnailOverlayRenderer?: { content?: { musicPlayButtonRenderer?: { playNavigationEndpoint?: unknown } } } })?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer?.playNavigationEndpoint) as {
+      const nav = (
+        r.navigationEndpoint ??
+        titleRuns?.[0]?.navigationEndpoint ??
+        (r.overlay as { musicItemThumbnailOverlayRenderer?: { content?: { musicPlayButtonRenderer?: { playNavigationEndpoint?: unknown } } } })?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer?.playNavigationEndpoint
+      ) as {
         watchEndpoint?: { videoId?: string };
         browseEndpoint?: { browseId?: string };
       } | undefined;

@@ -192,7 +192,7 @@ async function startPlayback(song: StoredSong, autoPlay = true) {
   updateMediaSession(song);
   recordSongPlay(song);
 
-  const videoId = await resolveVideoIdForSong(song);
+  const videoId = song.videoId ?? (await resolveVideoIdForSong(song));
   if (requestId !== playRequestId) return;
 
   if (!videoId) {

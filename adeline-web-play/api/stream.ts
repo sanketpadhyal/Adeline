@@ -177,12 +177,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
-  const rangeHeader = typeof req.headers.range === 'string' ? req.headers.range : undefined;
+  const MAX_CHUNK_BYTES = 1_572_864;
+  const rawRange = typeof req.headers.range === 'string' ? req.headers.range : undefined;
+  let effectiveRange = rawRange;
+  if (req.method !== 'HEAD') {
+    if (!rawRange) {
+      effectiveRange = `bytes=0-${MAX_CHUNK_BYTES - 1}`;
+    } else {
+      const m = rawRange.match(/^bytes=(\d+)-(\d*)$/);
+      if (m) {
+        const start = Number(m[1]);
+        const end = m[2] ? Number(m[2]) : start + MAX_CHUNK_BYTES - 1;
+        const cappedEnd = Math.min(end, start + MAX_CHUNK_BYTES - 1);
+        effectiveRange = `bytes=${start}-${cappedEnd}`;
+      }
+    }
+  }
   const upstreamHeaders: Record<string, string> = {
     'User-Agent': info.userAgent,
   };
-  if (rangeHeader) {
-    upstreamHeaders.Range = rangeHeader;
+  if (effectiveRange) {
+    upstreamHeaders.Range = effectiveRange;
   }
 
   try {
