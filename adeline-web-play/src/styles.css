@@ -1323,19 +1323,19 @@ svg {
   justify-content: center;
   padding: 20px;
   z-index: 70;
-  transition: background 0.24s cubic-bezier(0.2, 0, 0, 1), backdrop-filter 0.24s cubic-bezier(0.2, 0, 0, 1);
+  transition: background 0.32s cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .upanel-backdrop.open {
   background: rgba(0, 0, 0, 0.68);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(12px);
 }
 
 .upanel-sheet {
   width: 100%;
   background: #141416;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 30px;
   padding: 14px 24px 26px;
   display: flex;
   flex-direction: column;
@@ -1344,16 +1344,48 @@ svg {
   gap: 18px;
   max-height: 88vh;
   overflow-y: auto;
-  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 32px 84px rgba(0, 0, 0, 0.72);
   opacity: 0;
-  transform: translateY(20px) scale(0.95);
-  transition: transform 0.24s cubic-bezier(0.2, 0, 0, 1), opacity 0.22s cubic-bezier(0.2, 0, 0, 1);
+  transform: translateY(28px) scale(0.84);
+  transform-origin: center 65%;
+  transition:
+    transform 0.38s cubic-bezier(0.32, 1.24, 0.45, 1),
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   touch-action: pan-x;
 }
 
 .upanel-sheet.open {
   opacity: 1;
   transform: translateY(0) scale(1);
+}
+
+.upanel-sheet > * {
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+  transition:
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.upanel-sheet.open > * {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.upanel-sheet.open > *:nth-child(2) {
+  transition-delay: 0.03s;
+}
+
+.upanel-sheet.open > *:nth-child(3) {
+  transition-delay: 0.06s;
+}
+
+.upanel-sheet.open > *:nth-child(4) {
+  transition-delay: 0.09s;
+}
+
+.upanel-sheet.open > *:nth-child(5) {
+  transition-delay: 0.12s;
 }
 
 .upanel-handle {
@@ -1374,15 +1406,19 @@ svg {
 
   .upanel-sheet {
     max-width: 100% !important;
-    border-radius: 28px 28px 0 0;
+    border-radius: 30px 30px 0 0;
     border-bottom: none;
     padding: 14px 24px calc(28px + env(safe-area-inset-bottom));
     opacity: 1;
-    transform: translateY(100%);
+    transform-origin: bottom center;
+    transform: translateY(100%) scale(0.97);
+    transition:
+      transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.24s ease;
   }
 
   .upanel-sheet.open {
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
