@@ -11,5 +11,10 @@
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/stream.ts": {
+      "regions": ["bom1"]
+    }
+  }
 }
