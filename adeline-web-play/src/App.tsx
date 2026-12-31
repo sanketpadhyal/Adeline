@@ -7,6 +7,7 @@ import NavDrawer, { type NavSection } from './components/NavDrawer';
 import SyncingScreen from './components/SyncingScreen';
 import HomeView from './views/HomeView';
 import { completeEmailLinkSignIn, observeAuth } from './lib/firebase';
+import type { MoodId } from './lib/musicApi';
 import { restorePlayback } from './lib/playerStore';
 import { hydrateUserStore, useUserStore } from './lib/userStore';
 
@@ -22,6 +23,7 @@ export default function App() {
   const [isGuest, setIsGuest] = useState(() => localStorage.getItem(GUEST_KEY) === '1');
   const [profileOpen, setProfileOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSection>('home');
+  const [activeMood, setActiveMood] = useState<MoodId>('newbie');
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -74,7 +76,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <AmbientBackground />
+      <AmbientBackground moodKey={activeSection === 'home' ? activeMood : null} />
 
       <header className="topbar">
         <div className="topbar-left">
@@ -147,6 +149,7 @@ export default function App() {
               onOpenAlbum={() => undefined}
               onOpenArtist={() => undefined}
               onAddToPlaylist={() => undefined}
+              onMoodChange={(mood) => setActiveMood(mood)}
             />
           )}
         </main>

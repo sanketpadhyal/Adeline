@@ -948,12 +948,59 @@ svg {
   position: relative;
 }
 
+@property --amb-p {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #365314;
+}
+
+@property --amb-s {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #142608;
+}
+
 .ambient-bg {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  transition: background 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  background:
+    radial-gradient(
+      ellipse 130% 105% at 50% 0%,
+      color-mix(in srgb, var(--amb-p) 56%, transparent) 0%,
+      color-mix(in srgb, var(--amb-p) 38%, transparent) 24%,
+      color-mix(in srgb, var(--amb-s) 27%, transparent) 46%,
+      color-mix(in srgb, var(--amb-s) 13%, transparent) 64%,
+      color-mix(in srgb, var(--amb-s) 4%, transparent) 80%,
+      transparent 94%
+    ),
+    linear-gradient(180deg, color-mix(in srgb, var(--amb-p) 13%, transparent) 0%, transparent 72%);
+  transition:
+    --amb-p 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --amb-s 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.listen-again-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.listen-again-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.listen-again-kicker {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.68);
+  margin-bottom: 2px;
 }
 
 .app-shell > header,

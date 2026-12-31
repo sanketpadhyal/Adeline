@@ -257,6 +257,9 @@ export default function HomeView({
     );
   }
 
+  const listenAgainSongs =
+    user.playedSongsHistory.length > 0 ? user.playedSongsHistory.slice(0, 12) : forYouSongs;
+
   return (
     <div>
       <div className="mood-bar">
@@ -270,7 +273,7 @@ export default function HomeView({
               onMoodChange?.(mood.id);
             }}
           >
-            <span>{mood.label}</span>
+            <span>{mood.id === 'newbie' && user.forYouUnlocked ? 'For You' : mood.label}</span>
           </button>
         ))}
       </div>
@@ -287,8 +290,50 @@ export default function HomeView({
         </>
       ) : (
         <>
-          {user.forYouUnlocked && forYouSongs.length > 0 && (
-            renderSongGrid(forYouSongs, 'Personalized For You')
+          {user.forYouUnlocked && listenAgainSongs.length > 0 && (
+            <section className="section-block">
+              <div className="section-header">
+                <div className="listen-again-head">
+                  <img
+                    src={user.profile.photoURL || '/guest-avatar.svg'}
+                    alt=""
+                    className="listen-again-avatar"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      e.currentTarget.src = '/guest-avatar.svg';
+                    }}
+                  />
+                  <div>
+                    <div className="listen-again-kicker">
+                      {(user.profile.name || 'YOU').toUpperCase()}
+                    </div>
+                    <h2 className="section-title">Listen again</h2>
+                  </div>
+                </div>
+              </div>
+              <div className="carousel-row">
+                {listenAgainSongs.map((song) => (
+                  <div
+                    key={song.id}
+                    className="media-card carousel-card"
+                    onClick={() => void playSong(song, listenAgainSongs)}
+                  >
+                    <div className="media-art-wrap">
+                      <img src={song.artworkUrl || '/icon.png'} alt={song.title} loading="lazy" />
+                      <button
+                        type="button"
+                        className="media-play-fab"
+                        aria-label={`Play ${song.title}`}
+                      >
+                        <Play size={18} fill="currentColor" />
+                      </button>
+                    </div>
+                    <div className="media-title">{song.title}</div>
+                    <div className="media-sub">Song · {song.artistName}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
           )}
 
           {homeFeed && (

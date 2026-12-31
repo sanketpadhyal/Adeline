@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 
 const RANDOM_AMBIENT_PALETTES: [string, string][] = [
   ['#365314', '#142608'],
@@ -44,16 +44,10 @@ export default function AmbientBackground({ moodKey }: { moodKey?: string | null
     return SESSION_PALETTE;
   }, [moodKey]);
 
-  return (
-    <div
-      className="ambient-bg"
-      aria-hidden="true"
-      style={{
-        background: [
-          `radial-gradient(ellipse 130% 105% at 50% 0%, ${primary}8f 0%, ${primary}61 24%, ${secondary}45 46%, ${secondary}21 64%, ${secondary}0a 80%, transparent 94%)`,
-          `linear-gradient(180deg, ${primary}22 0%, transparent 72%)`,
-        ].join(', '),
-      }}
-    />
-  );
+  const style = {
+    '--amb-p': primary,
+    '--amb-s': secondary,
+  } as CSSProperties;
+
+  return <div className="ambient-bg" aria-hidden="true" style={style} />;
 }
