@@ -2,6 +2,7 @@ import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import AmbientBackground from './components/AmbientBackground';
 import AuthScreen from './components/AuthScreen';
+import MediaControlPopover from './components/MediaControlPopover';
 import { ProfileModal } from './components/Modals';
 import NavDrawer, { type NavSection } from './components/NavDrawer';
 import SyncingScreen from './components/SyncingScreen';
@@ -22,6 +23,7 @@ export default function App() {
   const [syncGateDone, setSyncGateDone] = useState(() => localStorage.getItem(SYNC_GATE_KEY) === '1');
   const [isGuest, setIsGuest] = useState(() => localStorage.getItem(GUEST_KEY) === '1');
   const [profileOpen, setProfileOpen] = useState(false);
+  const [mediaOpen, setMediaOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSection>('home');
   const [activeMood, setActiveMood] = useState<MoodId>('newbie');
   const appShellRef = useRef<HTMLDivElement | null>(null);
@@ -126,10 +128,16 @@ export default function App() {
               />
             </form>
 
-            <div className="topbar-right">
-              <button type="button" className="icon-btn" aria-label="AirPlay">
+            <div className="topbar-right" style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="AirPlay"
+                onClick={() => setMediaOpen((prev) => !prev)}
+              >
                 <img src="/airplay.png" alt="" className="topbar-airplay-icon" />
               </button>
+              <MediaControlPopover open={mediaOpen} onClose={() => setMediaOpen(false)} />
               <button
                 type="button"
                 className="topbar-avatar-btn"
