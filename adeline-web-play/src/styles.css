@@ -1288,23 +1288,45 @@ svg {
 }
 
 .side-promo-btn {
-  margin-top: 4px;
-  height: 32px;
-  border-radius: 10px;
+  margin-top: 6px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
   background: #ffffff;
   color: #09090b;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  display: flex;
+  letter-spacing: 0.01em;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   text-decoration: none;
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
+  transition:
+    border-radius 0.22s cubic-bezier(0.2, 0, 0, 1),
+    transform 0.18s cubic-bezier(0.2, 0, 0, 1),
+    background 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .side-promo-btn:hover {
-  opacity: 0.92;
+  background: #e8e8ec;
+  border-radius: 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.34);
   transform: translateY(-1px);
+}
+
+.side-promo-btn:active {
+  border-radius: 10px;
+  transform: scale(0.96);
+}
+
+.side-promo-btn-icon {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+  display: block;
 }
 
 .side-rail {

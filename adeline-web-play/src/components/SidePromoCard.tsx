@@ -56,7 +56,8 @@ export default function SidePromoCard() {
           : `Run the adeline as a native app on your ${os === 'mac' ? 'Mac' : 'PC'}.`}
       </div>
       <button type="button" className="side-promo-btn" onClick={() => void handleInstall()}>
-        Install app
+        <img src="/ios-download.png" alt="" className="side-promo-btn-icon" />
+        <span>Install app</span>
       </button>
     </div>
   );
