@@ -1617,6 +1617,17 @@ svg {
   border-color: transparent;
 }
 
+.mood-for-you-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.mood-for-you-icon.selected {
+  filter: brightness(0);
+}
+
 .section-block {
   margin-bottom: 36px;
 }

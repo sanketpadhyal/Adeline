@@ -274,6 +274,13 @@ export default function HomeView({
               onMoodChange?.(mood.id);
             }}
           >
+            {mood.id === 'newbie' && user.forYouUnlocked && (
+              <img
+                src="/for-you-icon.png"
+                alt=""
+                className={`mood-for-you-icon ${selectedMood === 'newbie' ? 'selected' : ''}`}
+              />
+            )}
             <span>{mood.id === 'newbie' && user.forYouUnlocked ? 'For You' : mood.label}</span>
           </button>
         ))}
