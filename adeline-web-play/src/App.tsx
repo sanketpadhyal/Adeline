@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import AmbientBackground from './components/AmbientBackground';
 import AuthScreen from './components/AuthScreen';
 import { ProfileModal } from './components/Modals';
+import NavDrawer, { type NavSection } from './components/NavDrawer';
 import SyncingScreen from './components/SyncingScreen';
 import { completeEmailLinkSignIn, observeAuth } from './lib/firebase';
 import { restorePlayback } from './lib/playerStore';
@@ -19,6 +20,8 @@ export default function App() {
   const [syncGateDone, setSyncGateDone] = useState(() => localStorage.getItem(SYNC_GATE_KEY) === '1');
   const [isGuest, setIsGuest] = useState(() => localStorage.getItem(GUEST_KEY) === '1');
   const [profileOpen, setProfileOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<NavSection>('home');
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -75,7 +78,12 @@ export default function App() {
 
       <header className="topbar">
         <div className="topbar-left">
-          <button type="button" className="icon-btn" aria-label="Menu">
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Menu"
+            onClick={() => setDrawerOpen(true)}
+          >
             <Menu size={20} color="#ffffff" />
           </button>
 
@@ -135,6 +143,13 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      <NavDrawer
+        open={drawerOpen}
+        active={activeSection}
+        onClose={() => setDrawerOpen(false)}
+        onSelect={(sec) => setActiveSection(sec)}
+      />
 
       <ProfileModal
         open={profileOpen}
