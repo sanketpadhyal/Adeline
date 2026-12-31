@@ -1139,6 +1139,12 @@ svg {
   opacity: 0.78;
 }
 
+.side-rail-png-icon.is-home {
+  width: 29px;
+  height: 29px;
+  margin: -2.5px;
+}
+
 .side-rail-item.active .side-rail-png-icon,
 .side-rail-item:hover .side-rail-png-icon {
   opacity: 1;

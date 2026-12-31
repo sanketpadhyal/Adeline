@@ -80,7 +80,11 @@ export function NavDrawer({ expanded, active, onSelect }: Props) {
               title={item.label}
             >
               {pngSrc ? (
-                <img src={pngSrc} alt="" className="side-rail-png-icon" />
+                <img
+                  src={pngSrc}
+                  alt=""
+                  className={`side-rail-png-icon ${item.id === 'home' ? 'is-home' : ''}`}
+                />
               ) : Icon ? (
                 <Icon size={24} />
               ) : null}
