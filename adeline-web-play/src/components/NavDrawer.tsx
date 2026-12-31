@@ -1,11 +1,7 @@
 import { useState } from 'react';
 import {
-  IoCompass,
-  IoCompassOutline,
   IoHeart,
   IoHeartOutline,
-  IoHome,
-  IoHomeOutline,
   IoLibrary,
   IoLibraryOutline,
   IoTime,
@@ -23,14 +19,28 @@ type Props = {
   onSelect: (section: NavSection) => void;
 };
 
-const NAV_ITEMS: {
+type NavItemConfig = {
   id: NavSection;
   label: string;
-  activeIcon: IconType;
-  inactiveIcon: IconType;
-}[] = [
-  { id: 'home', label: 'Home', activeIcon: IoHome, inactiveIcon: IoHomeOutline },
-  { id: 'explore', label: 'Explore', activeIcon: IoCompass, inactiveIcon: IoCompassOutline },
+  activeIcon?: IconType;
+  inactiveIcon?: IconType;
+  activePng?: string;
+  inactivePng?: string;
+};
+
+const NAV_ITEMS: NavItemConfig[] = [
+  {
+    id: 'home',
+    label: 'Home',
+    activePng: '/nav-home-filled.png',
+    inactivePng: '/nav-home-outline.png',
+  },
+  {
+    id: 'explore',
+    label: 'Explore',
+    activePng: '/nav-cached-filled.png',
+    inactivePng: '/nav-cached-outline.png',
+  },
   { id: 'library', label: 'Library', activeIcon: IoLibrary, inactiveIcon: IoLibraryOutline },
   { id: 'liked', label: 'Liked', activeIcon: IoHeart, inactiveIcon: IoHeartOutline },
   { id: 'recent', label: 'Recent', activeIcon: IoTime, inactiveIcon: IoTimeOutline },
@@ -60,6 +70,7 @@ export function NavDrawer({ expanded, active, onSelect }: Props) {
         {NAV_ITEMS.map((item) => {
           const isActive = active === item.id;
           const Icon = isActive ? item.activeIcon : item.inactiveIcon;
+          const pngSrc = isActive ? item.activePng : item.inactivePng;
           return (
             <button
               key={item.id}
@@ -68,7 +79,11 @@ export function NavDrawer({ expanded, active, onSelect }: Props) {
               onClick={() => onSelect(item.id)}
               title={item.label}
             >
-              <Icon size={20} />
+              {pngSrc ? (
+                <img src={pngSrc} alt="" className="side-rail-png-icon" />
+              ) : Icon ? (
+                <Icon size={20} />
+              ) : null}
               <span className="side-rail-label">{item.label}</span>
             </button>
           );
