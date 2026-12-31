@@ -2,7 +2,6 @@ import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import AmbientBackground from './components/AmbientBackground';
 import AuthScreen from './components/AuthScreen';
-import { M3Loader } from './components/M3';
 import { ProfileModal } from './components/Modals';
 import NavDrawer, { type NavSection } from './components/NavDrawer';
 import SyncingScreen from './components/SyncingScreen';
@@ -46,18 +45,7 @@ export default function App() {
     });
   }, []);
 
-  if (!authChecked && !syncGateDone) {
-    return (
-      <div className="auth-screen">
-        <AmbientBackground />
-        <div style={{ position: 'relative', zIndex: 2, display: 'grid', placeItems: 'center', minHeight: '100vh' }}>
-          <M3Loader size={48} color="#ffffff" />
-        </div>
-      </div>
-    );
-  }
-
-  if (authChecked && !signedIn && !isGuest) {
+  if (!signedIn && !isGuest && !syncGateDone) {
     return (
       <AuthScreen
         onGuest={() => {
