@@ -1,8 +1,5 @@
 import {
-  ChevronUp,
-  Heart,
-  ListMusic,
-  Mic2,
+  MoreVertical,
   Pause,
   Play,
   Repeat,
@@ -10,6 +7,8 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
+  ThumbsDown,
+  ThumbsUp,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -37,127 +36,144 @@ export default function PlayerBar() {
   if (!song) return null;
 
   const isLiked = user.likedSongs.some((s) => s.id === song.id && s.liked);
+  const duration = Math.max(0, player.duration || 0);
+  const current = Math.max(0, player.currentTime || 0);
+  const pct = duration > 0 ? Math.min(100, (current / duration) * 100) : 0;
 
   return (
     <footer className="player-bar">
-      <div className="player-now">
+      <div
+        className="ytm-progress-track m3-wavy-track"
+        role="progressbar"
+        aria-valuenow={Math.round(pct)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        onClick={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          if (duration > 0) seekTo(ratio * duration);
+        }}
+      >
+        <div className="m3-wavy-inactive" />
+        <div
+          className={`m3-wavy-active ${player.isPlaying ? 'is-playing' : ''}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+
+      <div className="ytm-left">
+        <button
+          type="button"
+          className="ytm-icon-btn"
+          aria-label="Previous"
+          onClick={() => void previousTrack()}
+        >
+          <SkipBack size={20} fill="currentColor" />
+        </button>
+        <button
+          type="button"
+          className="ytm-play-btn"
+          aria-label={player.isPlaying ? 'Pause' : 'Play'}
+          onClick={() => void togglePlay()}
+        >
+          {player.isLoading ? (
+            <M3Loader size={22} color="#ffffff" />
+          ) : player.isPlaying ? (
+            <Pause size={26} fill="currentColor" />
+          ) : (
+            <Play size={26} fill="currentColor" style={{ marginLeft: 2 }} />
+          )}
+        </button>
+        <button
+          type="button"
+          className="ytm-icon-btn"
+          aria-label="Next"
+          onClick={() => void nextTrack()}
+        >
+          <SkipForward size={20} fill="currentColor" />
+        </button>
+        <span className="ytm-time">
+          {formatDuration(current)} / {formatDuration(duration)}
+        </span>
+      </div>
+
+      <div className="ytm-center" onClick={() => setSheetOpen(true)}>
         <img
           src={song.artworkUrl || '/icon.png'}
           alt={song.title}
-          className="player-art"
-          onClick={() => setSheetOpen(true)}
+          className="ytm-art"
+          referrerPolicy="no-referrer"
+          onError={(e) => {
+            e.currentTarget.src = '/icon.png';
+          }}
         />
-        <div className="track-meta" style={{ cursor: 'pointer' }} onClick={() => setSheetOpen(true)}>
-          <div className="track-title">{song.title}</div>
-          <div className="track-artist">{player.error ? player.error : song.artistName}</div>
+        <div className="ytm-meta">
+          <div className="ytm-title">{song.title}</div>
+          <div className="ytm-artist">{song.artistName}</div>
         </div>
+        <div className="ytm-meta-actions" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            className={`ytm-icon-btn ${isLiked ? 'active' : ''}`}
+            aria-label="Like"
+            onClick={() => toggleLikedSong(song)}
+          >
+            <ThumbsUp size={17} fill={isLiked ? 'currentColor' : 'none'} />
+          </button>
+          <button type="button" className="ytm-icon-btn" aria-label="Dislike">
+            <ThumbsDown size={17} />
+          </button>
+          <button type="button" className="ytm-icon-btn" aria-label="More options">
+            <MoreVertical size={17} />
+          </button>
+        </div>
+      </div>
+
+      <div className="ytm-right">
         <button
           type="button"
-          className={`icon-btn ${isLiked ? 'liked' : ''}`}
-          aria-label="Toggle favourite"
-          onClick={() => toggleLikedSong(song)}
+          className="ytm-icon-btn"
+          aria-label={player.volume > 0 ? 'Mute' : 'Unmute'}
+          onClick={() => setVolume(player.volume > 0 ? 0 : 0.85)}
         >
-          <Heart size={18} fill={isLiked ? 'currentColor' : 'none'} />
+          {player.volume > 0 ? <Volume2 size={19} /> : <VolumeX size={19} />}
         </button>
-      </div>
-
-      <div className="player-center">
-        <div className="player-controls">
-          <button
-            type="button"
-            className={`icon-btn ${player.shuffle ? 'active' : ''}`}
-            aria-label="Shuffle"
-            onClick={toggleShuffle}
-          >
-            <Shuffle size={17} />
-          </button>
-          <button type="button" className="icon-btn" aria-label="Previous" onClick={() => void previousTrack()}>
-            <SkipBack size={20} />
-          </button>
-          <button
-            type="button"
-            className="play-circle accent"
-            aria-label={player.isPlaying ? 'Pause' : 'Play'}
-            onClick={() => void togglePlay()}
-          >
-            {player.isLoading ? (
-              <M3Loader size={20} color="#0b0b0c" />
-            ) : player.isPlaying ? (
-              <Pause size={20} />
-            ) : (
-              <Play size={20} fill="currentColor" />
-            )}
-          </button>
-          <button type="button" className="icon-btn" aria-label="Next" onClick={() => void nextTrack()}>
-            <SkipForward size={20} />
-          </button>
-          <button
-            type="button"
-            className={`icon-btn ${player.repeatMode !== 'off' ? 'active' : ''}`}
-            aria-label="Repeat"
-            onClick={cycleRepeat}
-          >
-            {player.repeatMode === 'one' ? <Repeat1 size={17} /> : <Repeat size={17} />}
-          </button>
-        </div>
-
-        <div className="progress-row">
-          <span>{formatDuration(player.currentTime)}</span>
-          <input
-            type="range"
-            min={0}
-            max={Math.max(1, player.duration)}
-            value={Math.min(player.currentTime, player.duration || 1)}
-            onChange={(e) => seekTo(Number(e.target.value))}
-            className="range-slider"
-            aria-label="Seek"
-          />
-          <span>{formatDuration(player.duration)}</span>
-        </div>
-      </div>
-
-      <div className="player-right">
         <button
           type="button"
-          className={`icon-btn ${player.activeDrawer === 'lyrics' ? 'active' : ''}`}
+          className={`ytm-cc-btn ${player.activeDrawer === 'lyrics' ? 'active' : ''}`}
           aria-label="Lyrics"
-          onClick={() => setActiveDrawer('lyrics')}
+          onClick={() => {
+            setSheetOpen(true);
+            setActiveDrawer('lyrics');
+          }}
         >
-          <Mic2 size={18} />
+          CC
         </button>
         <button
           type="button"
-          className={`icon-btn ${player.activeDrawer === 'queue' ? 'active' : ''}`}
-          aria-label="Queue"
-          onClick={() => setActiveDrawer('queue')}
+          className={`ytm-icon-btn ${player.repeatMode !== 'off' ? 'active' : ''}`}
+          aria-label="Repeat"
+          onClick={cycleRepeat}
         >
-          <ListMusic size={18} />
+          {player.repeatMode === 'one' ? <Repeat1 size={19} /> : <Repeat size={19} />}
         </button>
         <button
           type="button"
-          className="icon-btn"
-          aria-label={player.volume === 0 ? 'Unmute' : 'Mute'}
-          onClick={() => setVolume(player.volume === 0 ? 0.9 : 0)}
+          className={`ytm-icon-btn ${player.shuffle ? 'active' : ''}`}
+          aria-label="Shuffle"
+          onClick={toggleShuffle}
         >
-          {player.volume === 0 ? <VolumeX size={18} /> : <Volume2 size={18} />}
+          <Shuffle size={19} />
         </button>
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.02}
-          value={player.volume}
-          onChange={(e) => setVolume(Number(e.target.value))}
-          className="volume-slider"
-          aria-label="Volume"
-        />
         <button
           type="button"
-          className="icon-btn"
+          className="ytm-icon-btn"
           aria-label="Expand player"
           onClick={() => setSheetOpen(true)}
         >
-          <ChevronUp size={18} />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 7l-7 9h14L12 7z" />
+          </svg>
         </button>
       </div>
     </footer>
