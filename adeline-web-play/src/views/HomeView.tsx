@@ -12,7 +12,94 @@ import {
 } from '../lib/musicApi';
 import { playSong } from '../lib/playerStore';
 import { useUserStore } from '../lib/userStore';
-import { M3CardGridSkeleton, M3Loader } from '../components/M3';
+import { M3CardGridSkeleton, M3Loader, M3TrackListSkeleton } from '../components/M3';
+
+function ArtworkImg({
+  src,
+  alt,
+  title,
+  artist,
+  videoId,
+}: {
+  src?: string | null;
+  alt: string;
+  title?: string;
+  artist?: string;
+  videoId?: string | null;
+}) {
+  const [resolvedSrc, setResolvedSrc] = useState(src || '');
+  const [loaded, setLoaded] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    setResolvedSrc(src || '');
+    setLoaded(false);
+    setAttempt(0);
+  }, [src, title, artist, videoId]);
+
+  useEffect(() => {
+    if (resolvedSrc) return;
+    let active = true;
+    const vid = videoId || undefined;
+    if (vid && attempt === 0) {
+      setAttempt(1);
+      setResolvedSrc(`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`);
+      return;
+    }
+    const q = `${title ?? alt} ${artist ?? ''}`.trim();
+    if (!q) return;
+    void fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=3`)
+      .then((r) => r.json())
+      .then((data: { results?: { artworkUrl100?: string }[] }) => {
+        if (!active) return;
+        const art = data.results?.find((item) => item.artworkUrl100)?.artworkUrl100;
+        if (art) {
+          setResolvedSrc(art.replace('100x100bb', '400x400bb'));
+          return;
+        }
+        return searchMusic(q).then((res) => {
+          if (!active) return;
+          const found = res.songs.find((s) => s.artworkUrl)?.artworkUrl;
+          if (found) setResolvedSrc(found);
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [resolvedSrc, attempt, title, artist, alt, videoId]);
+
+  const handleError = () => {
+    if (attempt === 0 && videoId) {
+      setAttempt(1);
+      setResolvedSrc(`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`);
+      return;
+    }
+    if (attempt <= 1) {
+      setAttempt(2);
+      setResolvedSrc('');
+      return;
+    }
+    if (attempt === 2 && videoId) {
+      setAttempt(3);
+      setResolvedSrc(`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`);
+    }
+  };
+
+  if (!resolvedSrc) return null;
+
+  return (
+    <img
+      src={resolvedSrc}
+      alt={alt}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      className={`artwork-img ${loaded ? 'loaded' : ''}`}
+      onLoad={() => setLoaded(true)}
+      onError={handleError}
+    />
+  );
+}
 
 export default function HomeView({
   onOpenAlbum,
@@ -129,13 +216,21 @@ export default function HomeView({
     );
   }
 
-  function QuickPicksGridSection({ songs, title }: { songs: StoredSong[]; title: string }) {
+  function QuickPicksGridSection({
+    songs,
+    title,
+    headerLeft,
+  }: {
+    songs: StoredSong[];
+    title: string;
+    headerLeft?: ReactNode;
+  }) {
     const gridRef = useRef<HTMLDivElement | null>(null);
     if (songs.length === 0) return null;
     return (
       <section className="section-block">
         <div className="section-header">
-          <h2 className="section-title">{title}</h2>
+          {headerLeft ?? <h2 className="section-title">{title}</h2>}
           <div className="carousel-arrows">
             <button
               type="button"
@@ -171,7 +266,13 @@ export default function HomeView({
               onClick={() => void playSong(song, songs)}
             >
               <span className="quick-pick-art">
-                <img src={song.artworkUrl || '/icon.png'} alt={song.title} loading="lazy" />
+                <ArtworkImg
+                  src={song.artworkUrl}
+                  alt={song.title}
+                  title={song.title}
+                  artist={song.artistName}
+                  videoId={song.videoId || song.id}
+                />
                 <span className="quick-pick-play">
                   <Play size={16} fill="currentColor" />
                 </span>
@@ -187,30 +288,6 @@ export default function HomeView({
     );
   }
 
-  function renderSongGrid(songs: StoredSong[], title: string) {
-    if (songs.length === 0) return null;
-    return (
-      <CarouselSection title={title}>
-        {songs.map((song) => (
-          <div key={song.id} className="media-card carousel-card" onClick={() => void playSong(song, songs)}>
-            <div className="media-art-wrap">
-              <img src={song.artworkUrl || '/icon.png'} alt={song.title} loading="lazy" />
-              <button
-                type="button"
-                className="media-play-fab"
-                aria-label={`Play ${song.title}`}
-              >
-                <Play size={18} fill="currentColor" />
-              </button>
-            </div>
-            <div className="media-title">{song.title}</div>
-            <div className="media-sub">{song.artistName}</div>
-          </div>
-        ))}
-      </CarouselSection>
-    );
-  }
-
   function renderAlbumGrid(albums: StoredAlbum[], title: string) {
     if (albums.length === 0) return null;
     return (
@@ -218,7 +295,12 @@ export default function HomeView({
         {albums.map((album) => (
           <div key={album.id} className="media-card carousel-card" onClick={() => onOpenAlbum(album)}>
             <div className="media-art-wrap">
-              <img src={album.artworkUrl || '/icon.png'} alt={album.title} loading="lazy" />
+              <ArtworkImg
+                src={album.artworkUrl}
+                alt={album.title}
+                title={album.title}
+                artist={album.artistName}
+              />
               <button type="button" className="media-play-fab" aria-label={`Open ${album.title}`}>
                 <Play size={18} fill="currentColor" />
               </button>
@@ -244,7 +326,12 @@ export default function HomeView({
             onClick={() => onOpenArtist(artist.name, artist.browseId)}
           >
             <div className="media-art-wrap round">
-              <img src={artist.artworkUrl || '/icon.png'} alt={artist.name} loading="lazy" />
+              <ArtworkImg
+                src={artist.artworkUrl}
+                alt={artist.name}
+                title={artist.name}
+                artist={artist.genre}
+              />
             </div>
             <div className="media-title" style={{ textAlign: 'center' }}>
               {artist.name}
@@ -275,10 +362,9 @@ export default function HomeView({
             }}
           >
             {mood.id === 'newbie' && user.forYouUnlocked && (
-              <img
-                src="/for-you-icon.png"
-                alt=""
+              <span
                 className={`mood-for-you-icon ${selectedMood === 'newbie' ? 'selected' : ''}`}
+                aria-hidden="true"
               />
             )}
             <span>{mood.id === 'newbie' && user.forYouUnlocked ? 'For You' : mood.label}</span>
@@ -291,21 +377,24 @@ export default function HomeView({
           <div className="home-loading-indicator">
             <M3Loader size={44} color="#ffffff" />
           </div>
-          <M3CardGridSkeleton count={12} />
+          <M3TrackListSkeleton count={6} />
+          <M3CardGridSkeleton count={6} />
         </div>
       ) : selectedMood !== 'newbie' && moodData ? (
-        <>
+        <div className="home-content-enter">
           <QuickPicksGridSection
             songs={moodData.songs}
             title={`${MOOD_LIST.find((m) => m.id === selectedMood)?.label} Picks`}
           />
           {renderAlbumGrid(moodData.albums, 'Featured Albums')}
-        </>
+        </div>
       ) : (
-        <>
+        <div className="home-content-enter">
           {user.forYouUnlocked && listenAgainSongs.length > 0 && (
-            <section className="section-block">
-              <div className="section-header">
+            <QuickPicksGridSection
+              songs={listenAgainSongs}
+              title="Listen again"
+              headerLeft={
                 <div className="listen-again-head">
                   <img
                     src={user.profile.photoURL || '/guest-avatar.svg'}
@@ -323,42 +412,20 @@ export default function HomeView({
                     <h2 className="section-title">Listen again</h2>
                   </div>
                 </div>
-              </div>
-              <div className="carousel-row">
-                {listenAgainSongs.map((song) => (
-                  <div
-                    key={song.id}
-                    className="media-card carousel-card"
-                    onClick={() => void playSong(song, listenAgainSongs)}
-                  >
-                    <div className="media-art-wrap">
-                      <img src={song.artworkUrl || '/icon.png'} alt={song.title} loading="lazy" />
-                      <button
-                        type="button"
-                        className="media-play-fab"
-                        aria-label={`Play ${song.title}`}
-                      >
-                        <Play size={18} fill="currentColor" />
-                      </button>
-                    </div>
-                    <div className="media-title">{song.title}</div>
-                    <div className="media-sub">Song · {song.artistName}</div>
-                  </div>
-                ))}
-              </div>
-            </section>
+              }
+            />
           )}
 
           {homeFeed && (
             <>
               <QuickPicksGridSection songs={homeFeed.trendingSongs} title="Trending Songs" />
               {renderAlbumGrid(homeFeed.popularAlbums, 'Popular albums and singles')}
-              {renderSongGrid(homeFeed.quickPicks, 'Quick picks')}
+              <QuickPicksGridSection songs={homeFeed.quickPicks} title="Quick picks" />
               {renderArtistGrid(homeFeed.topArtists, 'Featured artists')}
               {renderAlbumGrid(homeFeed.freshAlbums, 'Fresh Releases')}
             </>
           )}
-        </>
+        </div>
       )}
     </div>
   );

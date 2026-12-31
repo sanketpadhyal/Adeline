@@ -853,6 +853,30 @@ svg {
   padding: 20px 0 6px;
 }
 
+.home-content-enter {
+  animation: homeFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes homeFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.artwork-img {
+  opacity: 0;
+  transition: opacity 0.26s ease;
+}
+
+.artwork-img.loaded {
+  opacity: 1;
+}
+
 @keyframes m3-pulse {
   0%,
   100% {
@@ -1620,12 +1644,14 @@ svg {
 .mood-for-you-icon {
   width: 16px;
   height: 16px;
-  object-fit: contain;
   flex-shrink: 0;
+  background-color: #b8f22e;
+  -webkit-mask: url('/for-you-icon.png') center / contain no-repeat;
+  mask: url('/for-you-icon.png') center / contain no-repeat;
 }
 
 .mood-for-you-icon.selected {
-  filter: brightness(0);
+  background-color: #09090b;
 }
 
 .section-block {
@@ -1741,7 +1767,7 @@ svg {
   border-radius: 6px;
   overflow: hidden;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .quick-pick-art img {
@@ -1821,7 +1847,7 @@ svg {
   aspect-ratio: 1;
   border-radius: 8px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .media-art-wrap.round {
