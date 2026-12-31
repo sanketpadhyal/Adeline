@@ -21,6 +21,7 @@ import {
   saveUserState,
 } from './db';
 import { fetchRemoteUserDoc, pushRemoteUserDoc } from './firebase';
+import { toUserErrorMessage } from './friendlyError';
 
 function createEmptyState(ownerKey: string): SharedUserState {
   const now = Date.now();
@@ -176,7 +177,7 @@ export async function syncNow(): Promise<boolean> {
       void saveUserState(state);
       return true;
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Sync failed';
+      const msg = toUserErrorMessage(error, 'Unable to sync right now. Your data is safe on this device.');
       const now = Date.now();
       state = {
         ...state,

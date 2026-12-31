@@ -1,6 +1,7 @@
 import { AlertCircle, ChevronLeft, Github, Globe } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { sendEmailSignInLink, signInWithGooglePopup } from '../lib/firebase';
+import { toUserErrorMessage } from '../lib/friendlyError';
 import GuestModal from './GuestModal';
 import { M3Loader } from './M3';
 
@@ -24,7 +25,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
     try {
       await signInWithGooglePopup();
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Google sign-in failed');
+      setAuthError(toUserErrorMessage(err, 'Unable to sign in with Google right now.'));
     } finally {
       setLoading(false);
     }
@@ -38,7 +39,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
       localStorage.setItem(SENT_TO_KEY, targetEmail);
       setSentTo(targetEmail);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Failed to send sign-in link');
+      setAuthError(toUserErrorMessage(err, 'Unable to send sign-in link right now.'));
     } finally {
       setLoading(false);
     }
