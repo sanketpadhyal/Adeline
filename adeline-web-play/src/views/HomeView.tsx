@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react';
+import { MoreVertical, Play } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { StoredAlbum, StoredSong } from '@shared/types';
 import {
@@ -165,11 +165,18 @@ function QuickPicksGridSection({
       </div>
       <div className="quick-picks-grid">
         {songs.map((song) => (
-          <button
+          <div
             key={song.id}
-            type="button"
+            role="button"
+            tabIndex={0}
             className="quick-pick-row"
             onClick={() => void playSong(song, songs)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                void playSong(song, songs);
+              }
+            }}
           >
             <span className="quick-pick-art">
               <ArtworkImg
@@ -187,7 +194,17 @@ function QuickPicksGridSection({
               <span className="quick-pick-title">{song.title}</span>
               <span className="quick-pick-sub">{song.artistName}</span>
             </span>
-          </button>
+            <button
+              type="button"
+              className="quick-pick-more"
+              aria-label={`More options for ${song.title}`}
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
+            >
+              <MoreVertical size={18} />
+            </button>
+          </div>
         ))}
       </div>
     </section>
@@ -221,6 +238,8 @@ export default function HomeView({
   }, [user.forYouUnlocked, cachedForYou]);
 
   const [selectedMood, setSelectedMood] = useState<MoodId>(() => {
+    const urlMood = new URLSearchParams(window.location.search).get('mood') as MoodId | null;
+    if (urlMood && MOOD_LIST.some((m) => m.id === urlMood)) return urlMood;
     const saved = localStorage.getItem(MOOD_CACHE_KEY) as MoodId | null;
     if (saved && MOOD_LIST.some((m) => m.id === saved)) return saved;
     return 'newbie';
