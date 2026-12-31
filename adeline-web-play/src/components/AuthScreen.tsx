@@ -89,12 +89,11 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
       </div>
 
       <div className="auth-container">
-        <img src="/icon.png" alt="Adeline" className="auth-logo" />
         <h1 className="auth-heading">{sentTo ? 'Check your inbox' : 'Your free music app'}</h1>
         {!sentTo && <p className="auth-sub">Sign in to sync your library across Android and Web</p>}
 
         {sentTo ? (
-          <div className="auth-form" style={{ alignItems: 'center', textAlign: 'center' }}>
+          <div className="auth-form auth-inbox-enter" style={{ alignItems: 'center', textAlign: 'center' }}>
             <MailCheck size={40} color="var(--accent)" />
             <p style={{ fontSize: 14.5, color: 'var(--muted)', lineHeight: 1.5 }}>
               We sent a sign-in link to <strong style={{ color: '#ffffff' }}>{sentTo}</strong>. Open the link in your email to log in.
@@ -162,36 +161,40 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
           </div>
         </div>
 
-        <div className="auth-or">or</div>
+        {!sentTo && (
+          <>
+            <div className="auth-or">or</div>
 
-        <div className="auth-providers">
-          <button
-            type="button"
-            className="auth-provider-btn"
-            onClick={() => void handleGoogle()}
-            disabled={loading}
-          >
-            <img src="/google-logo.png" alt="" className="auth-provider-icon" />
-            <span>Continue with Google</span>
-          </button>
+            <div className="auth-providers">
+              <button
+                type="button"
+                className="auth-provider-btn"
+                onClick={() => void handleGoogle()}
+                disabled={loading}
+              >
+                <img src="/google-logo.png" alt="" className="auth-provider-icon" />
+                <span>Continue with Google</span>
+              </button>
 
-          <button
-            type="button"
-            className="auth-provider-btn"
-            onClick={() => setGuestModalOpen(true)}
-            disabled={loading}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="auth-provider-icon"
-              fill="#CAC4D0"
-              aria-hidden="true"
-            >
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-4.43-.82-6.14-2.88a9.947 9.947 0 0 1 12.28 0C16.43 19.18 14.03 20 12 20z" />
-            </svg>
-            <span>Continue as Guest</span>
-          </button>
-        </div>
+              <button
+                type="button"
+                className="auth-provider-btn"
+                onClick={() => setGuestModalOpen(true)}
+                disabled={loading}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="auth-provider-icon"
+                  fill="#CAC4D0"
+                  aria-hidden="true"
+                >
+                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-4.43-.82-6.14-2.88a9.947 9.947 0 0 1 12.28 0C16.43 19.18 14.03 20 12 20z" />
+                </svg>
+                <span>Continue as Guest</span>
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
       <GuestModal
