@@ -13,6 +13,7 @@ import {
 import { playSong } from '../lib/playerStore';
 import { useUserStore } from '../lib/userStore';
 import { M3CardGridSkeleton, M3Loader, M3TrackListSkeleton } from '../components/M3';
+import SongContextMenu, { type ContextMenuState } from '../components/SongContextMenu';
 
 function ArtworkImg({
   src,
@@ -152,10 +153,12 @@ function QuickPicksGridSection({
   songs,
   title,
   headerLeft,
+  onMore,
 }: {
   songs: StoredSong[];
   title: string;
   headerLeft?: ReactNode;
+  onMore: (song: StoredSong, rect: DOMRect) => void;
 }) {
   if (songs.length === 0) return null;
   return (
@@ -200,6 +203,7 @@ function QuickPicksGridSection({
               aria-label={`More options for ${song.title}`}
               onClick={(e) => {
                 e.stopPropagation();
+                onMore(song, e.currentTarget.getBoundingClientRect());
               }}
             >
               <MoreVertical size={18} />
@@ -248,7 +252,12 @@ export default function HomeView({
   const [moodData, setMoodData] = useState<{ songs: StoredSong[]; albums: StoredAlbum[] } | null>(null);
   const [moodSectionOrder, setMoodSectionOrder] = useState<string[]>(['more', 'picks', 'albums']);
   const [forYouSongs, setForYouSongs] = useState<StoredSong[]>([]);
+  const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const openCtxMenu = (song: StoredSong, rect: DOMRect) => {
+    setCtxMenu({ song, x: rect.right - 220, y: rect.bottom + 6 });
+  };
 
   useEffect(() => {
     let active = true;
@@ -412,6 +421,7 @@ export default function HomeView({
                     key={key}
                     songs={first.length > 0 ? first : moodData.songs}
                     title={`More ${label.toLowerCase()} music`}
+                    onMore={openCtxMenu}
                   />
                 );
               }
@@ -421,6 +431,7 @@ export default function HomeView({
                     key={key}
                     songs={second.length > 0 ? second : moodData.songs}
                     title={`${label} picks for you`}
+                    onMore={openCtxMenu}
                   />
                 );
               }
@@ -430,6 +441,7 @@ export default function HomeView({
                     key={key}
                     songs={last.length > 0 ? last : moodData.songs}
                     title={`${label} anthems`}
+                    onMore={openCtxMenu}
                   />
                 );
               }
@@ -443,6 +455,7 @@ export default function HomeView({
             <QuickPicksGridSection
               songs={listenAgainSongs}
               title="Listen again"
+              onMore={openCtxMenu}
               headerLeft={
                 <div className="listen-again-head">
                   <img
@@ -467,16 +480,17 @@ export default function HomeView({
 
           {homeFeed && (
             <>
-              <QuickPicksGridSection songs={homeFeed.trendingSongs} title="Trending Songs" />
+              <QuickPicksGridSection songs={homeFeed.trendingSongs} title="Trending Songs" onMore={openCtxMenu} />
               {renderAlbumGrid(homeFeed.popularAlbums, 'Popular albums and singles')}
-              <QuickPicksGridSection songs={homeFeed.quickPicks} title="Quick picks" />
+              <QuickPicksGridSection songs={homeFeed.quickPicks} title="Quick picks" onMore={openCtxMenu} />
               {renderArtistGrid(homeFeed.topArtists, 'Featured artists')}
-              <QuickPicksGridSection songs={homeFeed.classics} title="Global top hits" />
+              <QuickPicksGridSection songs={homeFeed.classics} title="Global top hits" onMore={openCtxMenu} />
               {renderAlbumGrid(homeFeed.freshAlbums, 'Fresh Releases')}
             </>
           )}
         </div>
       )}
+      <SongContextMenu menu={ctxMenu} onClose={() => setCtxMenu(null)} />
     </div>
   );
 }

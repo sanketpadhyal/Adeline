@@ -1,5 +1,4 @@
 import {
-  ChevronDown,
   Heart,
   ListMusic,
   Mic2,
@@ -164,10 +163,24 @@ export function NowPlayingSheet({ onOpenArtist }: { onOpenArtist: (name: string)
   const isLiked = user.likedSongs.some((s) => s.id === song.id && s.liked);
 
   return (
-    <div className="sheet-overlay">
+    <div className="sheet-overlay" style={{ overflow: 'hidden' }}>
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: '-40px',
+          backgroundImage: `url(${song.artworkUrl || '/icon.png'})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          filter: 'blur(72px) saturate(160%) brightness(0.42)',
+          zIndex: 0,
+          pointerEvents: 'none',
+        }}
+      />
+      <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-        <button type="button" className="icon-btn" onClick={() => setSheetOpen(false)}>
-          <ChevronDown size={24} />
+        <button type="button" className="icon-btn" aria-label="Close" onClick={() => setSheetOpen(false)}>
+          <X size={24} />
         </button>
         <div className="pill-tabs" style={{ marginBottom: 0 }}>
           <button
@@ -205,8 +218,8 @@ export function NowPlayingSheet({ onOpenArtist }: { onOpenArtist: (name: string)
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 22,
-            maxWidth: 440,
+            gap: 20,
+            maxWidth: 460,
             width: '100%',
             margin: '0 auto',
           }}
@@ -215,11 +228,11 @@ export function NowPlayingSheet({ onOpenArtist }: { onOpenArtist: (name: string)
             src={song.artworkUrl || '/icon.png'}
             alt={song.title}
             style={{
-              width: 'min(78vw, 320px)',
-              height: 'min(78vw, 320px)',
-              borderRadius: 22,
+              width: 'min(82vw, 48vh, 420px)',
+              height: 'min(82vw, 48vh, 420px)',
+              borderRadius: 14,
               objectFit: 'cover',
-              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.55)',
+              boxShadow: '0 28px 72px rgba(0, 0, 0, 0.52)',
             }}
           />
 
@@ -311,6 +324,7 @@ export function NowPlayingSheet({ onOpenArtist }: { onOpenArtist: (name: string)
           <QueueBody />
         </div>
       )}
+      </div>
     </div>
   );
 }
