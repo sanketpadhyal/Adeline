@@ -1131,8 +1131,8 @@ svg {
 }
 
 .side-rail-png-icon {
-  width: 21px;
-  height: 21px;
+  width: 24px;
+  height: 24px;
   object-fit: contain;
   flex-shrink: 0;
   filter: brightness(0) invert(1);
@@ -1152,7 +1152,7 @@ svg {
 }
 
 .side-rail.expanded .side-rail-label {
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .side-rail-divider {
