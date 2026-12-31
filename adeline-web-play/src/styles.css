@@ -1110,6 +1110,11 @@ svg {
   overflow-y: auto;
   overflow-x: hidden;
   position: relative;
+  scrollbar-width: none;
+}
+
+.main-pane::-webkit-scrollbar {
+  display: none;
 }
 
 .side-rail {
@@ -1350,6 +1355,11 @@ svg {
   gap: 18px;
   background: transparent;
   z-index: 10;
+  transition: background 0.24s ease;
+}
+
+.app-shell.is-scrolled .topbar {
+  background: rgba(3, 3, 3, 0.94);
 }
 
 .topbar-left {
@@ -1514,13 +1524,20 @@ svg {
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 22px 24px 14px 0;
-  margin-bottom: 14px;
+  padding: 18px 24px 18px 36px;
+  margin: 0 0 10px -36px;
   scrollbar-width: none;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
-  -webkit-mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
+  background: transparent;
+  transition: background 0.24s ease;
+}
+
+.app-shell.is-scrolled .mood-bar {
+  background: linear-gradient(
+    180deg,
+    rgba(3, 3, 3, 0.94) 0%,
+    rgba(3, 3, 3, 0.86) 72%,
+    rgba(3, 3, 3, 0) 100%
+  );
 }
 
 .mood-bar::-webkit-scrollbar {
