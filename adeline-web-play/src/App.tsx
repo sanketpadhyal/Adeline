@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { StoredAlbum, StoredSong, WebPlaylist } from '@shared/types';
 import AuthScreen from './components/AuthScreen';
 import { PlaylistPickerModal, ProfileModal } from './components/Modals';
+import SyncingScreen from './components/SyncingScreen';
 import PlayerBar from './components/PlayerBar';
 import { DesktopDrawer, NowPlayingSheet } from './components/PlayerDrawer';
 import { completeEmailLinkSignIn, observeAuth } from './lib/firebase';
@@ -29,6 +30,7 @@ export default function App() {
 
   const [authChecked, setAuthChecked] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [syncGateDone, setSyncGateDone] = useState(false);
   const [isGuest, setIsGuest] = useState(() => localStorage.getItem(GUEST_KEY) === '1');
   const [routeStack, setRouteStack] = useState<RouteState[]>([{ kind: 'home' }]);
   const [playlistPickerSong, setPlaylistPickerSong] = useState<StoredSong | null>(null);
@@ -45,6 +47,8 @@ export default function App() {
       if (nextSignedIn) {
         setIsGuest(false);
         localStorage.removeItem(GUEST_KEY);
+      } else {
+        setSyncGateDone(false);
       }
       setAuthChecked(true);
       void hydrateUserStore(firebaseUser);
@@ -63,6 +67,16 @@ export default function App() {
           setIsGuest(true);
           void hydrateUserStore(null);
         }}
+      />
+    );
+  }
+
+  if (signedIn && !syncGateDone) {
+    return (
+      <SyncingScreen
+        photoURL={userStore.profile.photoURL}
+        name={userStore.profile.name}
+        onDone={() => setSyncGateDone(true)}
       />
     );
   }
