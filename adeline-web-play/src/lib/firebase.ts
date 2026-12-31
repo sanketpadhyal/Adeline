@@ -39,6 +39,7 @@ export function observeAuth(callback: (user: User | null) => void): () => void {
 }
 
 const EMAIL_LINK_STORAGE_KEY = 'adeline_email_link_address';
+const PROD_ORIGIN = 'https://music.sanketpadhyal.site';
 
 export async function signInWithGooglePopup(): Promise<User> {
   const result = await signInWithPopup(auth, googleProvider);
@@ -47,8 +48,13 @@ export async function signInWithGooglePopup(): Promise<User> {
 
 export async function sendEmailSignInLink(email: string): Promise<void> {
   const clean = email.trim();
+  const baseOrigin =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? PROD_ORIGIN
+      : window.location.origin;
+  const continueUrl = `${baseOrigin}/?email=${encodeURIComponent(clean)}`;
   await sendSignInLinkToEmail(auth, clean, {
-    url: window.location.origin,
+    url: continueUrl,
     handleCodeInApp: true,
   });
   localStorage.setItem(EMAIL_LINK_STORAGE_KEY, clean);
@@ -56,7 +62,8 @@ export async function sendEmailSignInLink(email: string): Promise<void> {
 
 export async function completeEmailLinkSignIn(): Promise<boolean> {
   if (!isSignInWithEmailLink(auth, window.location.href)) return false;
-  let email = localStorage.getItem(EMAIL_LINK_STORAGE_KEY);
+  const urlEmail = new URLSearchParams(window.location.search).get('email')?.trim() ?? '';
+  let email = localStorage.getItem(EMAIL_LINK_STORAGE_KEY) || urlEmail;
   if (!email) {
     email = window.prompt('Confirm your email address to complete sign-in:')?.trim() ?? '';
   }
