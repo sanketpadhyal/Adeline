@@ -4,6 +4,7 @@ import type { StoredAlbum, StoredSong } from '@shared/types';
 import { fetchSearchSuggestions, searchMusic, type SearchResults } from '../lib/musicApi';
 import { recordSearchQuery, useUserStore } from '../lib/userStore';
 import TrackRow from '../components/TrackRow';
+import { M3Loader } from '../components/M3';
 
 export default function SearchView({
   onOpenAlbum,
@@ -102,10 +103,8 @@ export default function SearchView({
       )}
 
       {loading && (
-        <div className="skeleton-grid">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="skeleton-card" />
-          ))}
+        <div className="empty-state" style={{ padding: '56px 20px' }}>
+          <M3Loader size={32} label="Searching..." />
         </div>
       )}
 

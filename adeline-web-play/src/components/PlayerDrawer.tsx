@@ -29,6 +29,7 @@ import {
   usePlayer,
 } from '../lib/playerStore';
 import { toggleLikedSong, useUserStore } from '../lib/userStore';
+import { M3Loader } from './M3';
 
 function LyricsBody() {
   const player = usePlayer();
@@ -48,7 +49,11 @@ function LyricsBody() {
   }, [activeIdx]);
 
   if (player.lyricsLoading) {
-    return <div className="empty-state">Loading lyrics...</div>;
+    return (
+      <div className="empty-state">
+        <M3Loader size={28} label="Loading lyrics..." />
+      </div>
+    );
   }
 
   if (!player.lyrics || player.lyrics.lines.length === 0) {
@@ -273,7 +278,13 @@ export function NowPlayingSheet({ onOpenArtist }: { onOpenArtist: (name: string)
               style={{ width: 64, height: 64 }}
               onClick={() => void togglePlay()}
             >
-              {player.isPlaying ? <Pause size={28} /> : <Play size={28} fill="currentColor" />}
+              {player.isLoading ? (
+                <M3Loader size={28} color="#0b0b0c" />
+              ) : player.isPlaying ? (
+                <Pause size={28} />
+              ) : (
+                <Play size={28} fill="currentColor" />
+              )}
             </button>
             <button type="button" className="icon-btn" onClick={() => void nextTrack()}>
               <SkipForward size={28} />

@@ -11,6 +11,7 @@ import {
   useUserStore,
 } from '../lib/userStore';
 import TrackRow from '../components/TrackRow';
+import { M3Loader } from '../components/M3';
 
 export function AlbumDetailView({
   album,
@@ -92,7 +93,9 @@ export function AlbumDetailView({
       </div>
 
       {loading ? (
-        <div className="empty-state">Loading tracks...</div>
+        <div className="empty-state">
+          <M3Loader size={30} label="Loading tracks..." />
+        </div>
       ) : tracks.length === 0 ? (
         <div className="empty-state">No tracks found for this release.</div>
       ) : (
@@ -152,7 +155,9 @@ export function ArtistDetailView({
       </button>
 
       {loading ? (
-        <div className="empty-state">Loading artist...</div>
+        <div className="empty-state">
+          <M3Loader size={30} label="Loading artist..." />
+        </div>
       ) : !details ? (
         <div className="empty-state">Artist profile not found.</div>
       ) : (

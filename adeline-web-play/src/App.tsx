@@ -2,6 +2,7 @@ import { Clock, Heart, Home, Library, ListMusic, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { StoredAlbum, StoredSong, WebPlaylist } from '@shared/types';
 import AuthScreen from './components/AuthScreen';
+import { M3Loader } from './components/M3';
 import { PlaylistPickerModal, ProfileModal } from './components/Modals';
 import PlayerBar from './components/PlayerBar';
 import { DesktopDrawer, NowPlayingSheet } from './components/PlayerDrawer';
@@ -54,12 +55,13 @@ export default function App() {
   if (!authChecked) {
     return (
       <div className="auth-screen">
-        <div className="brand-lockup">
+        <div className="brand-lockup" style={{ marginBottom: 20 }}>
           <img src="/icon.png" alt="Adeline" />
           <span>
             the <strong>adeline</strong>
           </span>
         </div>
+        <M3Loader size={30} />
       </div>
     );
   }

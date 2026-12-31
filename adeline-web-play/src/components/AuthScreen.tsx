@@ -1,6 +1,7 @@
 import { AlertCircle, ArrowLeft, MailCheck, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { sendEmailSignInLink, signInWithGooglePopup } from '../lib/firebase';
+import { M3Loader } from './M3';
 
 export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -69,7 +70,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
               onClick={() => void sendLink(sentTo)}
               disabled={loading}
             >
-              {loading ? 'Sending...' : 'Resend link'}
+              {loading ? <M3Loader size={20} color="#000000" /> : 'Resend link'}
             </button>
             <button
               type="button"
@@ -111,7 +112,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
             </div>
 
             <button type="submit" className="auth-continue-btn" disabled={loading}>
-              {loading ? 'Sending link...' : 'Continue'}
+              {loading ? <M3Loader size={20} color="#000000" /> : 'Continue'}
             </button>
           </form>
         )}

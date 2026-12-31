@@ -10,6 +10,7 @@ import {
   usePlaylists,
   useUserStore,
 } from '../lib/userStore';
+import { M3Loader } from './M3';
 
 export function PlaylistPickerModal({
   song,
@@ -198,7 +199,11 @@ export function ProfileModal({
               onClick={() => void handleSync()}
               disabled={busy || user.syncStatus === 'syncing'}
             >
-              <RefreshCw size={16} />
+              {user.syncStatus === 'syncing' ? (
+                <M3Loader size={18} color="#0b0b0c" />
+              ) : (
+                <RefreshCw size={16} />
+              )}
               <span>{user.syncStatus === 'syncing' ? 'Syncing with Firebase...' : 'Sync Now'}</span>
             </button>
             <button

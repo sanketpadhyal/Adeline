@@ -199,7 +199,8 @@ svg {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.12s ease, filter 0.15s ease;
+  gap: 10px;
+  transition: border-radius 0.22s cubic-bezier(0.2, 0, 0, 1), transform 0.16s cubic-bezier(0.2, 0, 0, 1), filter 0.15s ease;
 }
 
 .auth-continue-btn:hover {
@@ -208,7 +209,8 @@ svg {
 }
 
 .auth-continue-btn:active {
-  transform: scale(0.99);
+  border-radius: 14px;
+  transform: scale(0.98);
 }
 
 .auth-or {
@@ -250,7 +252,8 @@ svg {
 }
 
 .auth-provider-btn:active {
-  transform: scale(0.99);
+  border-radius: 14px;
+  transform: scale(0.98);
 }
 
 .auth-provider-icon {
@@ -346,27 +349,78 @@ svg {
   font-weight: 800;
 }
 
+.m3-loader-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.m3-loader {
+  animation: m3-rotate 1.4s linear infinite;
+  flex-shrink: 0;
+}
+
+.m3-loader-track {
+  stroke: currentColor;
+  opacity: 0.16;
+}
+
+.m3-loader-arc {
+  stroke-dasharray: 84, 150;
+  stroke-dashoffset: 0;
+  animation: m3-dash 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.m3-loader-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+@keyframes m3-rotate {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes m3-dash {
+  0% {
+    stroke-dasharray: 8, 150;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 88, 150;
+    stroke-dashoffset: -28;
+  }
+  100% {
+    stroke-dasharray: 8, 150;
+    stroke-dashoffset: -119;
+  }
+}
+
 .btn-primary {
   width: 100%;
   height: 48px;
   border-radius: 999px;
   background: var(--text);
   color: var(--accent-ink);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 15px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  transition: border-radius 0.22s cubic-bezier(0.2, 0, 0, 1), transform 0.16s cubic-bezier(0.2, 0, 0, 1), opacity 0.15s ease;
 }
 
 .btn-primary:hover {
-  opacity: 0.92;
+  opacity: 0.94;
 }
 
 .btn-primary:active {
-  transform: scale(0.985);
+  border-radius: 14px;
+  transform: scale(0.98);
 }
 
 .btn-accent {
@@ -381,19 +435,25 @@ svg {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: transform 0.15s ease, filter 0.15s ease;
+  transition: border-radius 0.22s cubic-bezier(0.2, 0, 0, 1), transform 0.16s cubic-bezier(0.2, 0, 0, 1), filter 0.15s ease, box-shadow 0.2s ease;
 }
 
 .btn-accent:hover {
   filter: brightness(1.06);
+  box-shadow: 0 6px 20px rgba(184, 242, 46, 0.24);
+}
+
+.btn-accent:active {
+  border-radius: 12px;
+  transform: scale(0.97);
 }
 
 .btn-secondary {
   width: 100%;
   height: 46px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   color: var(--text);
   font-weight: 600;
   font-size: 14px;
@@ -401,11 +461,16 @@ svg {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: background 0.15s ease;
+  transition: border-radius 0.22s cubic-bezier(0.2, 0, 0, 1), background 0.15s ease, transform 0.16s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.btn-secondary:active {
+  border-radius: 12px;
+  transform: scale(0.98);
 }
 
 .auth-error {
@@ -686,18 +751,23 @@ svg {
   position: absolute;
   right: 8px;
   bottom: 8px;
-  width: 38px;
-  height: 38px;
-  border-radius: 999px;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
   background: var(--accent);
   color: var(--accent-ink);
   display: flex;
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  transform: translateY(4px) scale(0.94);
+  transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.2, 0, 0, 1), border-radius 0.2s cubic-bezier(0.2, 0, 0, 1);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.media-play-fab:active {
+  border-radius: 10px;
+  transform: scale(0.92);
 }
 
 .media-card:hover .media-play-fab {
@@ -786,19 +856,24 @@ svg {
 }
 
 .icon-btn {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--muted);
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-radius 0.2s cubic-bezier(0.2, 0, 0, 1), transform 0.15s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .icon-btn:hover {
   background: rgba(255, 255, 255, 0.1);
   color: var(--text);
+}
+
+.icon-btn:active {
+  border-radius: 10px;
+  transform: scale(0.92);
 }
 
 .icon-btn.liked,
@@ -872,19 +947,24 @@ svg {
 }
 
 .play-circle {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 999px;
   background: var(--text);
   color: var(--accent-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.14s ease;
+  transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1), border-radius 0.22s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .play-circle:hover {
   transform: scale(1.06);
+}
+
+.play-circle:active {
+  border-radius: 14px;
+  transform: scale(0.95);
 }
 
 .play-circle.accent {
@@ -1044,10 +1124,16 @@ svg {
   height: 36px;
   padding: 0 16px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--muted);
   font-size: 13.5px;
   font-weight: 600;
+  transition: border-radius 0.2s cubic-bezier(0.2, 0, 0, 1), background 0.15s ease, color 0.15s ease, transform 0.14s ease;
+}
+
+.pill-tab:active {
+  border-radius: 10px;
+  transform: scale(0.96);
 }
 
 .pill-tab.active {

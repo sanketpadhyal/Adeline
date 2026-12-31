@@ -13,6 +13,7 @@ import {
 import { playSong } from '../lib/playerStore';
 import { useUserStore } from '../lib/userStore';
 import TrackRow from '../components/TrackRow';
+import { M3Loader } from '../components/M3';
 
 export default function HomeView({
   onOpenAlbum,
@@ -184,10 +185,8 @@ export default function HomeView({
       </div>
 
       {loading && !homeFeed ? (
-        <div className="skeleton-grid">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} className="skeleton-card" />
-          ))}
+        <div className="empty-state" style={{ padding: '72px 20px' }}>
+          <M3Loader size={34} label="Loading your music..." />
         </div>
       ) : selectedMood !== 'newbie' && moodData ? (
         <>

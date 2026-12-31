@@ -27,6 +27,7 @@ import {
   usePlayer,
 } from '../lib/playerStore';
 import { toggleLikedSong, useUserStore } from '../lib/userStore';
+import { M3Loader } from './M3';
 
 export default function PlayerBar() {
   const player = usePlayer();
@@ -79,7 +80,13 @@ export default function PlayerBar() {
             aria-label={player.isPlaying ? 'Pause' : 'Play'}
             onClick={() => void togglePlay()}
           >
-            {player.isPlaying ? <Pause size={20} /> : <Play size={20} fill="currentColor" />}
+            {player.isLoading ? (
+              <M3Loader size={20} color="#0b0b0c" />
+            ) : player.isPlaying ? (
+              <Pause size={20} />
+            ) : (
+              <Play size={20} fill="currentColor" />
+            )}
           </button>
           <button type="button" className="icon-btn" aria-label="Next" onClick={() => void nextTrack()}>
             <SkipForward size={20} />
