@@ -2032,12 +2032,20 @@ svg {
   padding: 7px 8px;
   border-radius: 10px;
   text-align: left;
-  transition: background 0.14s ease;
+  transition:
+    background 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
   min-width: 0;
 }
 
 .quick-pick-row:hover {
   background: rgba(255, 255, 255, 0.08);
+  transform: translate3d(2px, 0, 0);
+}
+
+.quick-pick-row:active {
+  transform: scale(0.985);
 }
 
 .quick-pick-art {
