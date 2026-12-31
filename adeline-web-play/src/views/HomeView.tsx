@@ -194,11 +194,13 @@ function QuickPicksGridSection({
 }
 
 export default function HomeView({
+  authReady = true,
   onOpenAlbum,
   onOpenArtist,
   onAddToPlaylist: _onAddToPlaylist,
   onMoodChange,
 }: {
+  authReady?: boolean;
   onOpenAlbum: (album: StoredAlbum) => void;
   onOpenArtist: (name: string, browseId?: string) => void;
   onAddToPlaylist: (song: StoredSong) => void;
@@ -362,7 +364,7 @@ export default function HomeView({
         ))}
       </div>
 
-      {loading && (selectedMood === 'newbie' ? !homeFeed : true) ? (
+      {(loading || !authReady) && (selectedMood === 'newbie' ? !homeFeed || !authReady : true) ? (
         <div className="home-loading-wrap">
           <div className="home-loading-indicator">
             <M3Loader size={44} color="#ffffff" />

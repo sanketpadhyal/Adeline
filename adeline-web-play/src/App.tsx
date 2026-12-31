@@ -150,6 +150,7 @@ export default function App() {
 
           {activeSection === 'home' && (
             <HomeView
+              authReady={authChecked}
               onOpenAlbum={() => undefined}
               onOpenArtist={() => undefined}
               onAddToPlaylist={() => undefined}
