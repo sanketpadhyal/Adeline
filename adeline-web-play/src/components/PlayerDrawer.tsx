@@ -1,9 +1,11 @@
-import { Ellipsis, ListMusic, Mic2, Star, Trash2, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { formatDuration, upgradeArtworkUrl } from '@shared/utils';
-import { playSong, removeFromQueue, seekTo, setActiveDrawer, setSheetOpen, usePlayer } from '../lib/playerStore';
+import { Download, Ellipsis, ListMusic, Mic2, ThumbsUp, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { upgradeArtworkUrl } from '@shared/utils';
+import { playSong, seekTo, setActiveDrawer, setSheetOpen, usePlayer } from '../lib/playerStore';
 import { Transport, VolumeControl } from './PlayerControls';
 import { toggleLikedSong, useUserStore } from '../lib/userStore';
+import { useSongAccent } from '../lib/useSongAccent';
+import PlaybackProgress from './PlaybackProgress';
 import { M3Loader } from './M3';
 
 function LyricsBody() {
@@ -89,19 +91,6 @@ function QueueBody() {
               <div className="track-title">{song.title}</div>
               <div className="track-artist">{song.artistName}</div>
             </div>
-            {!isActive && (
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="Remove from queue"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  removeFromQueue(idx);
-                }}
-              >
-                <Trash2 size={15} />
-              </button>
-            )}
           </div>
         );
       })}
@@ -109,26 +98,12 @@ function QueueBody() {
   );
 }
 
-function Timeline() {
-  const { currentTime, duration } = usePlayer();
-  const [preview, setPreview] = useState<number | null>(null);
-  const time = Math.min(preview ?? currentTime, duration);
+function Timeline({ color }: { color: string }) {
+  const { currentTime, duration, isPlaying, sheetOpen } = usePlayer();
   return (
     <div className="sheet-timeline">
-      <input type="range" className="player-range" min="0" max={duration || 1} step="any"
-        disabled={!duration} value={time} aria-label="Seek" aria-valuetext={formatDuration(time)}
-        style={{ backgroundSize: `${duration ? time / duration * 100 : 0}% 4px, 100% 4px` }}
-        onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
-        onChange={e => {
-          const value = e.currentTarget.valueAsNumber;
-          if (e.currentTarget.matches(':active')) setPreview(value);
-          else seekTo(value);
-        }}
-        onPointerUp={e => { seekTo(e.currentTarget.valueAsNumber); setPreview(null); }}
-        onPointerCancel={() => setPreview(null)}
-        onBlur={() => setPreview(null)}
-      />
-      <div><span>{formatDuration(time)}</span><span>-{formatDuration(duration - time)}</span></div>
+      <PlaybackProgress current={currentTime} duration={duration} playing={sheetOpen && isPlaying}
+        color={color} showTimes showHandle />
     </div>
   );
 }
@@ -136,6 +111,7 @@ function Timeline() {
 export function NowPlayingSheet() {
   const { sheetOpen, currentSong: song, activeDrawer } = usePlayer();
   const user = useUserStore();
+  const accentColor = useSongAccent(song);
   const dialog = useRef<HTMLDialogElement>(null);
   const hasSong = Boolean(song);
   const menu = useRef<HTMLDetailsElement>(null);
@@ -184,6 +160,7 @@ export function NowPlayingSheet() {
 
   return (
     <dialog className="sheet-overlay" ref={dialog} aria-label="Now Playing"
+      style={{ '--song-accent': accentColor } as React.CSSProperties}
       onCancel={event => {
         event.preventDefault();
         if (menu.current?.open) menu.current.open = false;
@@ -200,17 +177,28 @@ export function NowPlayingSheet() {
         <div className="sheet-body">
           <img className="sheet-cover" key={art} src={upgradeArtworkUrl(art, 1200).replace('544x544bb', '1200x1200bb')}
             alt={song.title} referrerPolicy="no-referrer"
+            onLoad={event => {
+              if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+              event.currentTarget.animate(
+                [{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'scale(1)' }],
+                { duration: 280, easing: 'cubic-bezier(.2,.7,.3,1)' },
+              );
+            }}
             onError={e => {
               const image = e.currentTarget;
               if (image.getAttribute('src') !== '/icon.png') image.src = image.getAttribute('src') === art ? '/icon.png' : art;
             }} />
           <div className="sheet-info">
-            <div className="track-copy">
+            <div className="track-copy" key={song.id}>
               <strong>{song.title}</strong>
               <span>{song.artistName}{album && ` — ${album}`}</span>
             </div>
-            <button aria-label="Favorite" aria-pressed={isLiked} onClick={() => toggleLikedSong(song)}>
-              <Star size={17} fill={isLiked ? 'currentColor' : 'none'} />
+            <button aria-label="Like" aria-pressed={isLiked} onClick={() => toggleLikedSong(song)}>
+              <ThumbsUp size={17} fill={isLiked ? 'currentColor' : 'none'} />
+            </button>
+            <button type="button" className="sheet-download" aria-label="Download unavailable"
+              title="Download unavailable for this track" disabled>
+              <Download size={17} />
             </button>
             <details ref={menu} onBlur={e => {
               if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
@@ -222,24 +210,26 @@ export function NowPlayingSheet() {
               </div>
             </details>
           </div>
-          <Timeline key={song.id} />
+          <Timeline key={song.id} color={accentColor} />
           <Transport />
           <VolumeControl />
         </div>
 
         <aside className="sheet-side-panel" aria-hidden={!viewingList}>
-          <div className="sheet-side-head">
+          <div className="sheet-side-head" data-tab={activeDrawer}>
             <button
               type="button"
               className={`sheet-side-tab ${activeDrawer === 'queue' ? 'active' : ''}`}
-              onClick={() => setActiveDrawer('queue')}
+              onClick={() => { if (activeDrawer !== 'queue') setActiveDrawer('queue'); }}
+              aria-pressed={activeDrawer === 'queue'}
             >
               Up Next
             </button>
             <button
               type="button"
               className={`sheet-side-tab ${activeDrawer === 'lyrics' ? 'active' : ''}`}
-              onClick={() => setActiveDrawer('lyrics')}
+              onClick={() => { if (activeDrawer !== 'lyrics') setActiveDrawer('lyrics'); }}
+              aria-pressed={activeDrawer === 'lyrics'}
             >
               Lyrics
             </button>
@@ -252,7 +242,7 @@ export function NowPlayingSheet() {
               <X size={16} />
             </button>
           </div>
-          <div className="sheet-side-scroll">
+          <div className="sheet-side-scroll" key={activeDrawer}>
             {activeDrawer === 'lyrics' ? <LyricsBody /> : activeDrawer === 'queue' ? <QueueBody /> : null}
           </div>
         </aside>
