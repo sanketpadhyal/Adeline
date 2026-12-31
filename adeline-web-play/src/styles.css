@@ -955,14 +955,20 @@ svg {
 }
 
 .sidebar {
-  width: var(--sidebar-w);
+  width: 72px;
   flex-shrink: 0;
   background: var(--bg-deep);
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  padding: 20px 14px;
-  gap: 20px;
+  padding: 12px 8px;
+  gap: 12px;
+  transition: width 0.22s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.sidebar.expanded {
+  width: 220px;
+  padding: 12px 12px;
 }
 
 .sidebar-nav {
@@ -973,14 +979,25 @@ svg {
 
 .nav-btn {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 11px 14px;
-  border-radius: 12px;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 10px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 10.5px;
   font-weight: 600;
   transition: background 0.15s ease, color 0.15s ease;
+  text-align: center;
+}
+
+.sidebar.expanded .nav-btn {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 11px 14px;
+  font-size: 14px;
   text-align: left;
 }
 
@@ -1032,13 +1049,13 @@ svg {
 .topbar {
   height: 64px;
   flex-shrink: 0;
-  padding: 0 24px;
+  padding: 0 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   border-bottom: 1px solid var(--line);
-  background: rgba(19, 19, 19, 0.85);
+  background: rgba(10, 10, 12, 0.92);
   backdrop-filter: blur(20px);
   z-index: 10;
 }
@@ -1046,8 +1063,38 @@ svg {
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
+  flex: 1;
+}
+
+.topbar-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 0 14px;
+  height: 40px;
+  width: 100%;
+  max-width: 440px;
+  margin-left: 16px;
+}
+
+.topbar-search input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  color: var(--text);
+}
+
+@media (max-width: 900px) {
+  .topbar-search {
+    display: none;
+  }
 }
 
 .topbar-mobile-brand {
@@ -1125,10 +1172,10 @@ svg {
 
 .mood-chip {
   flex-shrink: 0;
-  height: 36px;
-  padding: 0 16px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.06);
   color: var(--text);
   font-size: 13px;
@@ -1164,6 +1211,53 @@ svg {
   font-size: 21px;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+.carousel-arrows {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.carousel-arrow-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  transition: background 0.15s ease;
+}
+
+.carousel-arrow-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.carousel-row {
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: none;
+}
+
+.carousel-row::-webkit-scrollbar {
+  display: none;
+}
+
+.carousel-card {
+  width: 176px;
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.carousel-card:hover {
+  background: transparent;
+  transform: none;
 }
 
 .card-grid {
