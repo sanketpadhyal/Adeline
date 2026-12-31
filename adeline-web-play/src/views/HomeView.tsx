@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { StoredAlbum, StoredSong } from '@shared/types';
 import {
@@ -200,45 +200,17 @@ export default function HomeView({
 
   function CarouselSection({
     title,
-    actionLabel,
-    onAction,
     children,
   }: {
     title: string;
-    actionLabel?: string;
-    onAction?: () => void;
     children: ReactNode;
   }) {
-    const rowRef = useRef<HTMLDivElement | null>(null);
     return (
       <section className="section-block">
         <div className="section-header">
           <h2 className="section-title">{title}</h2>
-          <div className="carousel-arrows">
-            {actionLabel && onAction && (
-              <button type="button" className="section-pill-btn" onClick={onAction}>
-                {actionLabel}
-              </button>
-            )}
-            <button
-              type="button"
-              className="carousel-arrow-btn"
-              aria-label={`Scroll ${title} left`}
-              onClick={() => rowRef.current?.scrollBy({ left: -520, behavior: 'smooth' })}
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <button
-              type="button"
-              className="carousel-arrow-btn"
-              aria-label={`Scroll ${title} right`}
-              onClick={() => rowRef.current?.scrollBy({ left: 520, behavior: 'smooth' })}
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
         </div>
-        <div ref={rowRef} className="carousel-row">
+        <div className="carousel-row">
           {children}
         </div>
       </section>
@@ -254,39 +226,13 @@ export default function HomeView({
     title: string;
     headerLeft?: ReactNode;
   }) {
-    const gridRef = useRef<HTMLDivElement | null>(null);
     if (songs.length === 0) return null;
     return (
       <section className="section-block">
         <div className="section-header">
           {headerLeft ?? <h2 className="section-title">{title}</h2>}
-          <div className="carousel-arrows">
-            <button
-              type="button"
-              className="section-pill-btn"
-              onClick={() => void playSong(songs[0], songs)}
-            >
-              Play all
-            </button>
-            <button
-              type="button"
-              className="carousel-arrow-btn"
-              aria-label={`Scroll ${title} left`}
-              onClick={() => gridRef.current?.scrollBy({ left: -520, behavior: 'smooth' })}
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <button
-              type="button"
-              className="carousel-arrow-btn"
-              aria-label={`Scroll ${title} right`}
-              onClick={() => gridRef.current?.scrollBy({ left: 520, behavior: 'smooth' })}
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
         </div>
-        <div ref={gridRef} className="quick-picks-grid">
+        <div className="quick-picks-grid">
           {songs.map((song) => (
             <button
               key={song.id}
