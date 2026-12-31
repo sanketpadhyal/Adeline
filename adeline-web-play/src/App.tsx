@@ -79,71 +79,35 @@ export default function App() {
     <div className={`app-shell ${scrolled ? 'is-scrolled' : ''}`}>
       <AmbientBackground moodKey={activeSection === 'home' ? activeMood : null} />
 
-      <header className="topbar">
-        <div className="topbar-left">
-          <div className="brand-lockup" style={{ cursor: 'pointer' }}>
-            <img src="/icon.png" alt="Adeline" />
-            <span>
-              the <strong>adeline</strong>
-              <sup
-                style={{
-                  fontSize: 9,
-                  fontWeight: 700,
-                  letterSpacing: '0.08em',
-                  color: 'rgba(255, 255, 255, 0.65)',
-                  marginLeft: 4,
-                  verticalAlign: 'super',
-                }}
-              >
-                WEBSITE
-              </sup>
-            </span>
-          </div>
-
-          <form
-            className="topbar-search"
-            onSubmit={(e) => {
-              e.preventDefault();
-            }}
-          >
-            <Search size={20} color="rgba(255, 255, 255, 0.68)" />
-            <input
-              type="text"
-              placeholder="What do you want to play?"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </form>
-        </div>
-
-        <div className="topbar-right">
-          <button type="button" className="icon-btn" aria-label="AirPlay">
-            <img src="/airplay.png" alt="" className="topbar-airplay-icon" />
-          </button>
-          <button
-            type="button"
-            className="topbar-avatar-btn"
-            aria-label="Profile"
-            onClick={() => setProfileOpen(true)}
-          >
-            <img
-              src={(signedIn && userStore.profile.photoURL) || '/guest-avatar.svg'}
-              alt=""
-              referrerPolicy="no-referrer"
-              onError={(e) => {
-                e.currentTarget.src = '/guest-avatar.svg';
-              }}
-            />
-          </button>
-        </div>
-      </header>
-
       <div className="app-body">
-        <NavDrawer
-          expanded
-          active={activeSection}
-          onSelect={(sec) => setActiveSection(sec)}
-        />
+        <div className="left-rail-col">
+          <div className="left-rail-brand">
+            <div className="brand-lockup" style={{ cursor: 'pointer' }}>
+              <img src="/icon.png" alt="Adeline" />
+              <span>
+                the <strong>adeline</strong>
+                <sup
+                  style={{
+                    fontSize: 9,
+                    fontWeight: 700,
+                    letterSpacing: '0.08em',
+                    color: 'rgba(255, 255, 255, 0.65)',
+                    marginLeft: 4,
+                    verticalAlign: 'super',
+                  }}
+                >
+                  WEBSITE
+                </sup>
+              </span>
+            </div>
+          </div>
+          <NavDrawer
+            expanded
+            active={activeSection}
+            onSelect={(sec) => setActiveSection(sec)}
+          />
+        </div>
+
         <main
           className="main-pane"
           onScroll={(e) => {
@@ -151,6 +115,44 @@ export default function App() {
             if (next !== scrolled) setScrolled(next);
           }}
         >
+          <header className="topbar">
+            <form
+              className="topbar-search"
+              onSubmit={(e) => {
+                e.preventDefault();
+              }}
+            >
+              <Search size={20} color="rgba(255, 255, 255, 0.68)" />
+              <input
+                type="text"
+                placeholder="What do you want to play?"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </form>
+
+            <div className="topbar-right">
+              <button type="button" className="icon-btn" aria-label="AirPlay">
+                <img src="/airplay.png" alt="" className="topbar-airplay-icon" />
+              </button>
+              <button
+                type="button"
+                className="topbar-avatar-btn"
+                aria-label="Profile"
+                onClick={() => setProfileOpen(true)}
+              >
+                <img
+                  src={(signedIn && userStore.profile.photoURL) || '/guest-avatar.svg'}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.src = '/guest-avatar.svg';
+                  }}
+                />
+              </button>
+            </div>
+          </header>
+
           {activeSection === 'home' && (
             <HomeView
               onOpenAlbum={() => undefined}

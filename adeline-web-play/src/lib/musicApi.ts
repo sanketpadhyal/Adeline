@@ -23,7 +23,7 @@ export type MoodId =
   | 'travel';
 
 export const MOOD_LIST: { id: MoodId; label: string }[] = [
-  { id: 'newbie', label: 'For You' },
+  { id: 'newbie', label: 'Newbie' },
   { id: 'workout', label: 'Workout' },
   { id: 'feel_good', label: 'Feel good' },
   { id: 'romance', label: 'Romance' },
