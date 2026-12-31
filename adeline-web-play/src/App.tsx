@@ -1,4 +1,4 @@
-import { Cast, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import AmbientBackground from './components/AmbientBackground';
 import AuthScreen from './components/AuthScreen';
@@ -95,26 +95,39 @@ export default function App() {
               </sup>
             </span>
           </div>
+
+          <form
+            className="topbar-search"
+            onSubmit={(e) => {
+              e.preventDefault();
+            }}
+          >
+            <Search size={20} color="rgba(255, 255, 255, 0.68)" />
+            <input
+              type="text"
+              placeholder="What do you want to play?"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <span className="topbar-search-divider" aria-hidden="true" />
+            <button
+              type="button"
+              className="topbar-search-browse"
+              aria-label="Browse"
+              onClick={() => setActiveSection('explore')}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 7h14" />
+                <path d="M3 11h18l-1.5 8.5a1.5 1.5 0 0 1-1.5 1.25H6a1.5 1.5 0 0 1-1.5-1.25L3 11Z" />
+                <circle cx="12" cy="15.75" r="1.6" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+          </form>
         </div>
 
-        <form
-          className="topbar-search"
-          onSubmit={(e) => {
-            e.preventDefault();
-          }}
-        >
-          <Search size={18} color="rgba(255, 255, 255, 0.55)" />
-          <input
-            type="text"
-            placeholder="Search songs, albums, artists, podcasts"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </form>
-
         <div className="topbar-right">
-          <button type="button" className="icon-btn" aria-label="Connect device">
-            <Cast size={20} color="#ffffff" />
+          <button type="button" className="icon-btn" aria-label="AirPlay">
+            <img src="/airplay.jpg" alt="" className="topbar-airplay-icon" />
           </button>
           <button
             type="button"
@@ -136,7 +149,7 @@ export default function App() {
 
       <div className="app-body">
         <NavDrawer
-          expanded={false}
+          expanded
           active={activeSection}
           onSelect={(sec) => setActiveSection(sec)}
         />

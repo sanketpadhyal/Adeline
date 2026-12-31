@@ -1274,9 +1274,9 @@ svg {
   height: 72px;
   flex-shrink: 0;
   padding: 0 24px;
-  display: grid;
-  grid-template-columns: 1fr minmax(0, 520px) 1fr;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 18px;
   background: transparent;
   z-index: 10;
@@ -1287,6 +1287,7 @@ svg {
   align-items: center;
   gap: 18px;
   min-width: 0;
+  flex: 1;
 }
 
 .topbar .brand-lockup {
@@ -1303,23 +1304,28 @@ svg {
   align-items: center;
   gap: 12px;
   background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
   padding: 0 16px;
-  height: 44px;
+  height: 46px;
   width: 100%;
-  max-width: 520px;
-  margin: 0 auto;
+  max-width: 480px;
+  margin-left: 42px;
   transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.topbar-search:hover {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .topbar-search:focus-within {
   background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.36);
+  border-color: rgba(255, 255, 255, 0.42);
 }
 
 .topbar-search input {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   outline: none;
@@ -1328,19 +1334,49 @@ svg {
 }
 
 .topbar-search input::placeholder {
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.64);
+}
+
+.topbar-search-divider {
+  width: 1px;
+  height: 22px;
+  background: rgba(255, 255, 255, 0.24);
+  flex-shrink: 0;
+}
+
+.topbar-search-browse {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.68);
+  flex-shrink: 0;
+  transition: color 0.15s ease, transform 0.14s ease;
+}
+
+.topbar-search-browse:hover {
+  color: #ffffff;
+  transform: scale(1.06);
 }
 
 .topbar-right {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 16px;
+  gap: 18px;
+}
+
+.topbar-airplay-icon {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  mix-blend-mode: screen;
+  display: block;
 }
 
 .topbar-avatar-btn {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border-radius: 999px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -1359,11 +1395,6 @@ svg {
 }
 
 @media (max-width: 900px) {
-  .topbar {
-    display: flex;
-    justify-content: space-between;
-  }
-
   .topbar-search {
     display: none;
   }
