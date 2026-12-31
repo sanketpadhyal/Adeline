@@ -1086,8 +1086,8 @@ svg {
 .side-rail.expanded {
   width: 240px;
   padding: 12px 12px;
-  background: #030303;
-  border-right-color: rgba(255, 255, 255, 0.12);
+  background: transparent;
+  border-right-color: transparent;
 }
 
 .side-rail-nav {
