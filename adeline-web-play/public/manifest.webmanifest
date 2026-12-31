@@ -1,0 +1,23 @@
+{
+  "name": "the adeline",
+  "short_name": "Adeline",
+  "description": "Your free music app on the web with cloud sync and synced lyrics.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#131313",
+  "theme_color": "#B8F22E",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "48x48",
+      "type": "image/png"
+    }
+  ]
+}
