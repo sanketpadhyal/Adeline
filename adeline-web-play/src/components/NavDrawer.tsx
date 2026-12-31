@@ -35,7 +35,7 @@ const NAV_ITEMS: NavItemConfig[] = [
   },
   {
     id: 'explore',
-    label: 'Explore',
+    label: 'Cached',
     activePng: '/nav-cached-filled.png',
     inactivePng: '/nav-cached-outline.png',
   },
