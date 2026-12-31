@@ -34,11 +34,12 @@ function ArtworkImg({
 
   useEffect(() => {
     const next = src || '';
+    if (next === resolvedSrc && loaded) return;
     setResolvedSrc(next);
     setAttempt(0);
     if (next && imgRef.current?.complete && imgRef.current.naturalWidth > 0 && imgRef.current.getAttribute('src') === next) {
       setLoaded(true);
-    } else {
+    } else if (!next) {
       setLoaded(false);
     }
   }, [src, title, artist, videoId]);
@@ -116,6 +117,8 @@ function ArtworkImg({
   );
 }
 
+const FOR_YOU_CACHE_KEY = 'adeline_for_you_unlocked';
+
 function shuffleList<T>(items: T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -125,18 +128,97 @@ function shuffleList<T>(items: T[]): T[] {
   return copy;
 }
 
+function CarouselSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="section-block">
+      <div className="section-header">
+        <h2 className="section-title">{title}</h2>
+      </div>
+      <div className="carousel-row">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function QuickPicksGridSection({
+  songs,
+  title,
+  headerLeft,
+}: {
+  songs: StoredSong[];
+  title: string;
+  headerLeft?: ReactNode;
+}) {
+  if (songs.length === 0) return null;
+  return (
+    <section className="section-block">
+      <div className="section-header">
+        {headerLeft ?? <h2 className="section-title">{title}</h2>}
+      </div>
+      <div className="quick-picks-grid">
+        {songs.map((song) => (
+          <button
+            key={song.id}
+            type="button"
+            className="quick-pick-row"
+            onClick={() => void playSong(song, songs)}
+          >
+            <span className="quick-pick-art">
+              <ArtworkImg
+                src={song.artworkUrl}
+                alt={song.title}
+                title={song.title}
+                artist={song.artistName}
+                videoId={song.videoId || song.id}
+              />
+              <span className="quick-pick-play">
+                <Play size={16} fill="currentColor" />
+              </span>
+            </span>
+            <span className="quick-pick-meta">
+              <span className="quick-pick-title">{song.title}</span>
+              <span className="quick-pick-sub">{song.artistName}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function HomeView({
+  authReady = true,
   onOpenAlbum,
   onOpenArtist,
   onAddToPlaylist: _onAddToPlaylist,
   onMoodChange,
 }: {
+  authReady?: boolean;
   onOpenAlbum: (album: StoredAlbum) => void;
   onOpenArtist: (name: string, browseId?: string) => void;
   onAddToPlaylist: (song: StoredSong) => void;
   onMoodChange?: (mood: MoodId) => void;
 }) {
   const user = useUserStore();
+  const [cachedForYou, setCachedForYou] = useState(
+    () => localStorage.getItem(FOR_YOU_CACHE_KEY) === '1'
+  );
+  const isForYouUser = user.forYouUnlocked || cachedForYou;
+
+  useEffect(() => {
+    if (user.forYouUnlocked && !cachedForYou) {
+      localStorage.setItem(FOR_YOU_CACHE_KEY, '1');
+      setCachedForYou(true);
+    }
+  }, [user.forYouUnlocked, cachedForYou]);
+
   const [selectedMood, setSelectedMood] = useState<MoodId>('newbie');
   const [homeFeed, setHomeFeed] = useState<HomeFeedData | null>(null);
   const [moodData, setMoodData] = useState<{ songs: StoredSong[]; albums: StoredAlbum[] } | null>(null);
@@ -197,71 +279,6 @@ export default function HomeView({
       active = false;
     };
   }, [user.forYouUnlocked, user.playedSongsHistory.length]);
-
-  function CarouselSection({
-    title,
-    children,
-  }: {
-    title: string;
-    children: ReactNode;
-  }) {
-    return (
-      <section className="section-block">
-        <div className="section-header">
-          <h2 className="section-title">{title}</h2>
-        </div>
-        <div className="carousel-row">
-          {children}
-        </div>
-      </section>
-    );
-  }
-
-  function QuickPicksGridSection({
-    songs,
-    title,
-    headerLeft,
-  }: {
-    songs: StoredSong[];
-    title: string;
-    headerLeft?: ReactNode;
-  }) {
-    if (songs.length === 0) return null;
-    return (
-      <section className="section-block">
-        <div className="section-header">
-          {headerLeft ?? <h2 className="section-title">{title}</h2>}
-        </div>
-        <div className="quick-picks-grid">
-          {songs.map((song) => (
-            <button
-              key={song.id}
-              type="button"
-              className="quick-pick-row"
-              onClick={() => void playSong(song, songs)}
-            >
-              <span className="quick-pick-art">
-                <ArtworkImg
-                  src={song.artworkUrl}
-                  alt={song.title}
-                  title={song.title}
-                  artist={song.artistName}
-                  videoId={song.videoId || song.id}
-                />
-                <span className="quick-pick-play">
-                  <Play size={16} fill="currentColor" />
-                </span>
-              </span>
-              <span className="quick-pick-meta">
-                <span className="quick-pick-title">{song.title}</span>
-                <span className="quick-pick-sub">{song.artistName}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
-    );
-  }
 
   function renderAlbumGrid(albums: StoredAlbum[], title: string) {
     if (albums.length === 0) return null;
@@ -336,18 +353,18 @@ export default function HomeView({
               onMoodChange?.(mood.id);
             }}
           >
-            {mood.id === 'newbie' && user.forYouUnlocked && (
+            {mood.id === 'newbie' && isForYouUser && (
               <span
                 className={`mood-for-you-icon ${selectedMood === 'newbie' ? 'selected' : ''}`}
                 aria-hidden="true"
               />
             )}
-            <span>{mood.id === 'newbie' && user.forYouUnlocked ? 'For You' : mood.label}</span>
+            <span>{mood.id === 'newbie' && isForYouUser ? 'For You' : mood.label}</span>
           </button>
         ))}
       </div>
 
-      {loading && (selectedMood === 'newbie' ? !homeFeed : true) ? (
+      {(loading || !authReady) && (selectedMood === 'newbie' ? !homeFeed || !authReady : true) ? (
         <div className="home-loading-wrap">
           <div className="home-loading-indicator">
             <M3Loader size={44} color="#ffffff" />
@@ -387,7 +404,7 @@ export default function HomeView({
         </div>
       ) : (
         <div className="home-content-enter">
-          {user.forYouUnlocked && listenAgainSongs.length > 0 && (
+          {isForYouUser && listenAgainSongs.length > 0 && (
             <QuickPicksGridSection
               songs={listenAgainSongs}
               title="Listen again"

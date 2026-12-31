@@ -1,8 +1,7 @@
 import { Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import AmbientBackground from './components/AmbientBackground';
 import AuthScreen from './components/AuthScreen';
-import { M3Loader } from './components/M3';
 import { ProfileModal } from './components/Modals';
 import NavDrawer, { type NavSection } from './components/NavDrawer';
 import SyncingScreen from './components/SyncingScreen';
@@ -25,7 +24,7 @@ export default function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSection>('home');
   const [activeMood, setActiveMood] = useState<MoodId>('newbie');
-  const [scrolled, setScrolled] = useState(false);
+  const appShellRef = useRef<HTMLDivElement | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -46,18 +45,7 @@ export default function App() {
     });
   }, []);
 
-  if (!authChecked && !syncGateDone) {
-    return (
-      <div className="auth-screen">
-        <AmbientBackground />
-        <div style={{ position: 'relative', zIndex: 2, display: 'grid', placeItems: 'center', minHeight: '100vh' }}>
-          <M3Loader size={48} color="#ffffff" />
-        </div>
-      </div>
-    );
-  }
-
-  if (authChecked && !signedIn && !isGuest) {
+  if (!signedIn && !isGuest && !syncGateDone) {
     return (
       <AuthScreen
         onGuest={() => {
@@ -84,7 +72,7 @@ export default function App() {
   }
 
   return (
-    <div className={`app-shell ${scrolled ? 'is-scrolled' : ''}`}>
+    <div ref={appShellRef} className="app-shell">
       <AmbientBackground moodKey={activeSection === 'home' ? activeMood : null} />
 
       <div className="app-body">
@@ -119,8 +107,7 @@ export default function App() {
         <main
           className="main-pane"
           onScroll={(e) => {
-            const next = e.currentTarget.scrollTop > 8;
-            if (next !== scrolled) setScrolled(next);
+            appShellRef.current?.classList.toggle('is-scrolled', e.currentTarget.scrollTop > 8);
           }}
         >
           <header className="topbar">
@@ -163,6 +150,7 @@ export default function App() {
 
           {activeSection === 'home' && (
             <HomeView
+              authReady={authChecked}
               onOpenAlbum={() => undefined}
               onOpenArtist={() => undefined}
               onAddToPlaylist={() => undefined}
@@ -179,6 +167,7 @@ export default function App() {
         onLogout={() => {
           localStorage.removeItem(GUEST_KEY);
           localStorage.removeItem(SYNC_GATE_KEY);
+          localStorage.removeItem('adeline_for_you_unlocked');
           setIsGuest(false);
           setSyncGateDone(false);
         }}
