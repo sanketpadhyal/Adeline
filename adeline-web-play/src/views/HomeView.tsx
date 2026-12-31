@@ -128,6 +128,71 @@ function shuffleList<T>(items: T[]): T[] {
   return copy;
 }
 
+function CarouselSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="section-block">
+      <div className="section-header">
+        <h2 className="section-title">{title}</h2>
+      </div>
+      <div className="carousel-row">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function QuickPicksGridSection({
+  songs,
+  title,
+  headerLeft,
+}: {
+  songs: StoredSong[];
+  title: string;
+  headerLeft?: ReactNode;
+}) {
+  if (songs.length === 0) return null;
+  return (
+    <section className="section-block">
+      <div className="section-header">
+        {headerLeft ?? <h2 className="section-title">{title}</h2>}
+      </div>
+      <div className="quick-picks-grid">
+        {songs.map((song) => (
+          <button
+            key={song.id}
+            type="button"
+            className="quick-pick-row"
+            onClick={() => void playSong(song, songs)}
+          >
+            <span className="quick-pick-art">
+              <ArtworkImg
+                src={song.artworkUrl}
+                alt={song.title}
+                title={song.title}
+                artist={song.artistName}
+                videoId={song.videoId || song.id}
+              />
+              <span className="quick-pick-play">
+                <Play size={16} fill="currentColor" />
+              </span>
+            </span>
+            <span className="quick-pick-meta">
+              <span className="quick-pick-title">{song.title}</span>
+              <span className="quick-pick-sub">{song.artistName}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function HomeView({
   onOpenAlbum,
   onOpenArtist,
@@ -212,71 +277,6 @@ export default function HomeView({
       active = false;
     };
   }, [user.forYouUnlocked, user.playedSongsHistory.length]);
-
-  function CarouselSection({
-    title,
-    children,
-  }: {
-    title: string;
-    children: ReactNode;
-  }) {
-    return (
-      <section className="section-block">
-        <div className="section-header">
-          <h2 className="section-title">{title}</h2>
-        </div>
-        <div className="carousel-row">
-          {children}
-        </div>
-      </section>
-    );
-  }
-
-  function QuickPicksGridSection({
-    songs,
-    title,
-    headerLeft,
-  }: {
-    songs: StoredSong[];
-    title: string;
-    headerLeft?: ReactNode;
-  }) {
-    if (songs.length === 0) return null;
-    return (
-      <section className="section-block">
-        <div className="section-header">
-          {headerLeft ?? <h2 className="section-title">{title}</h2>}
-        </div>
-        <div className="quick-picks-grid">
-          {songs.map((song) => (
-            <button
-              key={song.id}
-              type="button"
-              className="quick-pick-row"
-              onClick={() => void playSong(song, songs)}
-            >
-              <span className="quick-pick-art">
-                <ArtworkImg
-                  src={song.artworkUrl}
-                  alt={song.title}
-                  title={song.title}
-                  artist={song.artistName}
-                  videoId={song.videoId || song.id}
-                />
-                <span className="quick-pick-play">
-                  <Play size={16} fill="currentColor" />
-                </span>
-              </span>
-              <span className="quick-pick-meta">
-                <span className="quick-pick-title">{song.title}</span>
-                <span className="quick-pick-sub">{song.artistName}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
-    );
-  }
 
   function renderAlbumGrid(albums: StoredAlbum[], title: string) {
     if (albums.length === 0) return null;

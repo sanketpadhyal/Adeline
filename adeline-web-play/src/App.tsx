@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import AmbientBackground from './components/AmbientBackground';
 import AuthScreen from './components/AuthScreen';
 import { M3Loader } from './components/M3';
@@ -25,7 +25,7 @@ export default function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSection>('home');
   const [activeMood, setActiveMood] = useState<MoodId>('newbie');
-  const [scrolled, setScrolled] = useState(false);
+  const appShellRef = useRef<HTMLDivElement | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -84,7 +84,7 @@ export default function App() {
   }
 
   return (
-    <div className={`app-shell ${scrolled ? 'is-scrolled' : ''}`}>
+    <div ref={appShellRef} className="app-shell">
       <AmbientBackground moodKey={activeSection === 'home' ? activeMood : null} />
 
       <div className="app-body">
@@ -119,8 +119,7 @@ export default function App() {
         <main
           className="main-pane"
           onScroll={(e) => {
-            const next = e.currentTarget.scrollTop > 8;
-            if (next !== scrolled) setScrolled(next);
+            appShellRef.current?.classList.toggle('is-scrolled', e.currentTarget.scrollTop > 8);
           }}
         >
           <header className="topbar">
