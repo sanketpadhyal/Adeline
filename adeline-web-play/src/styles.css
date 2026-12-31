@@ -1202,6 +1202,106 @@ svg {
   height: 32px;
 }
 
+.side-promo-card {
+  position: relative;
+  margin: auto 10px 16px 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 188px;
+  animation: promoSlideUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes promoSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.side-promo-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.65);
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.side-promo-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.side-promo-icons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.side-promo-app-logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.side-promo-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+}
+
+.side-promo-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.side-promo-text {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.side-promo-btn {
+  margin-top: 4px;
+  height: 32px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #09090b;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.side-promo-btn:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
 .side-rail {
   width: 76px;
   flex-shrink: 0;

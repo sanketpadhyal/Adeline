@@ -5,6 +5,7 @@ import AuthScreen from './components/AuthScreen';
 import MediaControlPopover from './components/MediaControlPopover';
 import { ProfileModal } from './components/Modals';
 import NavDrawer, { type NavSection } from './components/NavDrawer';
+import SidePromoCard from './components/SidePromoCard';
 import SyncingScreen from './components/SyncingScreen';
 import HomeView from './views/HomeView';
 import { completeEmailLinkSignIn, observeAuth } from './lib/firebase';
@@ -104,6 +105,7 @@ export default function App() {
             active={activeSection}
             onSelect={(sec) => setActiveSection(sec)}
           />
+          <SidePromoCard />
         </div>
 
         <main
