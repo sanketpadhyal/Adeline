@@ -94,7 +94,7 @@ async function resolveStream(videoId: string): Promise<ResolvedInfo | null> {
     return cached;
   }
 
-  const attempts: Array<{ client: string; result: string }> = [];
+  const attempts: Array<{ client: string; result: string; reason?: string }> = [];
   for (const client of CLIENTS) {
     try {
       const res = await fetch('https://music.youtube.com/youtubei/v1/player?prettyPrint=false', {
@@ -126,7 +126,10 @@ async function resolveStream(videoId: string): Promise<ResolvedInfo | null> {
       const data = await res.json();
       const playability = data?.playabilityStatus?.status ?? 'UNKNOWN';
       if (playability !== 'OK') {
-        attempts.push({ client: client.id, result: `playability_${playability}` });
+        const reason = typeof data?.playabilityStatus?.reason === 'string'
+          ? data.playabilityStatus.reason
+          : undefined;
+        attempts.push({ client: client.id, result: `playability_${playability}`, reason });
         continue;
       }
       const format = pickBestAudio(
