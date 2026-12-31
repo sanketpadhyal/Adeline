@@ -117,6 +117,8 @@ function ArtworkImg({
   );
 }
 
+const FOR_YOU_CACHE_KEY = 'adeline_for_you_unlocked';
+
 function shuffleList<T>(items: T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -138,6 +140,18 @@ export default function HomeView({
   onMoodChange?: (mood: MoodId) => void;
 }) {
   const user = useUserStore();
+  const [cachedForYou, setCachedForYou] = useState(
+    () => localStorage.getItem(FOR_YOU_CACHE_KEY) === '1'
+  );
+  const isForYouUser = user.forYouUnlocked || cachedForYou;
+
+  useEffect(() => {
+    if (user.forYouUnlocked && !cachedForYou) {
+      localStorage.setItem(FOR_YOU_CACHE_KEY, '1');
+      setCachedForYou(true);
+    }
+  }, [user.forYouUnlocked, cachedForYou]);
+
   const [selectedMood, setSelectedMood] = useState<MoodId>('newbie');
   const [homeFeed, setHomeFeed] = useState<HomeFeedData | null>(null);
   const [moodData, setMoodData] = useState<{ songs: StoredSong[]; albums: StoredAlbum[] } | null>(null);
@@ -337,13 +351,13 @@ export default function HomeView({
               onMoodChange?.(mood.id);
             }}
           >
-            {mood.id === 'newbie' && user.forYouUnlocked && (
+            {mood.id === 'newbie' && isForYouUser && (
               <span
                 className={`mood-for-you-icon ${selectedMood === 'newbie' ? 'selected' : ''}`}
                 aria-hidden="true"
               />
             )}
-            <span>{mood.id === 'newbie' && user.forYouUnlocked ? 'For You' : mood.label}</span>
+            <span>{mood.id === 'newbie' && isForYouUser ? 'For You' : mood.label}</span>
           </button>
         ))}
       </div>
@@ -388,7 +402,7 @@ export default function HomeView({
         </div>
       ) : (
         <div className="home-content-enter">
-          {user.forYouUnlocked && listenAgainSongs.length > 0 && (
+          {isForYouUser && listenAgainSongs.length > 0 && (
             <QuickPicksGridSection
               songs={listenAgainSongs}
               title="Listen again"

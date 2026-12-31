@@ -179,6 +179,7 @@ export default function App() {
         onLogout={() => {
           localStorage.removeItem(GUEST_KEY);
           localStorage.removeItem(SYNC_GATE_KEY);
+          localStorage.removeItem('adeline_for_you_unlocked');
           setIsGuest(false);
           setSyncGateDone(false);
         }}
