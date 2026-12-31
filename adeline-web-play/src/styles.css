@@ -123,16 +123,10 @@ svg {
 }
 
 .auth-info-card {
-  background: rgba(28, 28, 30, 0.74);
-  backdrop-filter: saturate(180%) blur(28px);
-  -webkit-backdrop-filter: saturate(180%) blur(28px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 22px;
-  padding: 26px;
+  padding: 8px 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 72px rgba(0, 0, 0, 0.55);
   animation: m3-auth-in 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -542,16 +536,10 @@ svg {
 }
 
 .auth-info-card {
-  background: rgba(28, 28, 30, 0.74);
-  backdrop-filter: saturate(180%) blur(28px);
-  -webkit-backdrop-filter: saturate(180%) blur(28px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 22px;
-  padding: 26px;
+  padding: 8px 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 72px rgba(0, 0, 0, 0.55);
   animation: m3-auth-in 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
