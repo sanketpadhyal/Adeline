@@ -150,10 +150,6 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
             <span>Continue as Guest</span>
           </button>
         </div>
-
-        <p className="auth-legal">
-          the adeline · Sync your music library across Android and Web.
-        </p>
       </div>
     </div>
   );
