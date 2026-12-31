@@ -1,4 +1,4 @@
-import { Cast, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import AmbientBackground from './components/AmbientBackground';
 import AuthScreen from './components/AuthScreen';
@@ -113,8 +113,8 @@ export default function App() {
         </div>
 
         <div className="topbar-right">
-          <button type="button" className="icon-btn" aria-label="Connect device">
-            <Cast size={20} color="#ffffff" />
+          <button type="button" className="icon-btn" aria-label="AirPlay">
+            <img src="/airplay.jpg" alt="" className="topbar-airplay-icon" />
           </button>
           <button
             type="button"
