@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowLeft, Github, Globe } from 'lucide-react';
+import { AlertCircle, ChevronLeft, Github, Globe } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { sendEmailSignInLink, signInWithGooglePopup } from '../lib/firebase';
 import GuestModal from './GuestModal';
@@ -136,15 +136,14 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
             </button>
             <button
               type="button"
-              className="auth-back-email"
-              style={{ alignSelf: 'center', marginTop: 2 }}
+              className="auth-apple-back"
               onClick={() => {
                 localStorage.removeItem(SENT_TO_KEY);
                 setSentTo(null);
                 setAuthError(null);
               }}
             >
-              <ArrowLeft size={14} />
+              <ChevronLeft size={15} />
               <span>Use another email</span>
             </button>
           </div>
