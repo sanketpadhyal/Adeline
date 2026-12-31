@@ -114,7 +114,10 @@ export default function PlayerBar() {
   const current = Math.max(0, player.currentTime || 0);
 
   return (
-    <footer className="player-bar">
+    <footer
+      className="player-bar"
+      style={{ '--song-accent': accentColor } as React.CSSProperties}
+    >
       <PlaybackProgress current={current} duration={duration} playing={player.isPlaying} color={accentColor} />
 
       <div className="ytm-left">

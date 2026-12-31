@@ -2650,8 +2650,8 @@ svg {
 }
 
 .ytm-icon-btn.active {
-  color: #b8f22e;
-  background: rgba(184, 242, 46, 0.14);
+  color: var(--song-accent, #ffb49a);
+  background: color-mix(in srgb, var(--song-accent, #ffb49a) 18%, transparent);
 }
 
 .ytm-cc-btn {
@@ -2674,8 +2674,8 @@ svg {
 }
 
 .ytm-cc-btn.active {
-  border-color: #b8f22e;
-  background: #b8f22e;
+  border-color: var(--song-accent, #ffb49a);
+  background: var(--song-accent, #ffb49a);
   color: #09090b;
 }
 
