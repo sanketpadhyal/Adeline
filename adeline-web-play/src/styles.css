@@ -3914,11 +3914,6 @@ svg {
   min-height: 60px;
   padding: 7px 10px;
   border-radius: 12px;
-  border-bottom: 1px solid var(--line);
-}
-.listening-library .track-row:hover,
-.listening-library .track-row.active {
-  border-bottom-color: transparent;
 }
 .listening-library .track-thumb { width: 42px; height: 42px; border-radius: 7px; }
 .listening-albums :is(.card-grid, .m3-pulse-grid) {
