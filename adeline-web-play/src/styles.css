@@ -1241,41 +1241,77 @@ svg {
   }
 }
 
-.guest-backdrop {
+.upanel-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.68);
-  backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0);
+  backdrop-filter: blur(0px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
   z-index: 70;
-  animation: m3-fade-in 0.22s cubic-bezier(0.2, 0, 0, 1);
+  transition: background 0.24s cubic-bezier(0.2, 0, 0, 1), backdrop-filter 0.24s cubic-bezier(0.2, 0, 0, 1);
 }
 
-.guest-sheet {
+.upanel-backdrop.open {
+  background: rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(8px);
+}
+
+.upanel-sheet {
   width: 100%;
-  max-width: 400px;
   background: #141416;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 28px;
-  padding: 16px 24px 26px;
+  padding: 14px 24px 26px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   gap: 18px;
+  max-height: 88vh;
+  overflow-y: auto;
   box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
-  animation: m3-modal-in 0.26s cubic-bezier(0.2, 0, 0, 1);
+  opacity: 0;
+  transform: translateY(20px) scale(0.95);
+  transition: transform 0.24s cubic-bezier(0.2, 0, 0, 1), opacity 0.22s cubic-bezier(0.2, 0, 0, 1);
+  touch-action: pan-x;
 }
 
-.guest-handle {
+.upanel-sheet.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.upanel-handle {
   width: 38px;
   height: 4px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.24);
   margin-bottom: 2px;
+  flex-shrink: 0;
+  cursor: grab;
+}
+
+@media (max-width: 600px) {
+  .upanel-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .upanel-sheet {
+    max-width: 100% !important;
+    border-radius: 28px 28px 0 0;
+    border-bottom: none;
+    padding: 14px 24px calc(28px + env(safe-area-inset-bottom));
+    opacity: 1;
+    transform: translateY(100%);
+  }
+
+  .upanel-sheet.open {
+    transform: translateY(0);
+  }
 }
 
 .guest-title {
@@ -1318,21 +1354,6 @@ svg {
 .guest-confirm-btn:active {
   border-radius: 14px;
   transform: scale(0.98);
-}
-
-@media (max-width: 600px) {
-  .guest-backdrop {
-    align-items: flex-end;
-    padding: 0;
-  }
-
-  .guest-sheet {
-    max-width: 100%;
-    border-radius: 28px 28px 0 0;
-    border-bottom: none;
-    padding: 14px 24px calc(28px + env(safe-area-inset-bottom));
-    animation: m3-sheet-in 0.3s cubic-bezier(0.2, 0, 0, 1);
-  }
 }
 
 @keyframes m3-sheet-in {
