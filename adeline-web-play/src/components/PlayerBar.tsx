@@ -55,7 +55,10 @@ export default function PlayerBar() {
         }}
       >
         <div className="m3-wavy-inactive" />
-        <div className="m3-wavy-active" style={{ width: `${pct}%` }} />
+        <div
+          className={`m3-wavy-active ${player.isPlaying ? 'is-playing' : ''}`}
+          style={{ width: `${pct}%` }}
+        />
       </div>
 
       <div className="ytm-left">
