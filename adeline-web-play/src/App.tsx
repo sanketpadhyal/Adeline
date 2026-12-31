@@ -147,7 +147,15 @@ export default function App() {
           ref={mainPaneRef}
           className="main-pane"
           onScroll={(e) => {
-            appShellRef.current?.classList.toggle('is-scrolled', e.currentTarget.scrollTop > 8);
+            const top = e.currentTarget.scrollTop;
+            const shell = appShellRef.current;
+            if (!shell) return;
+            shell.classList.toggle('is-scrolled', top > 8);
+            const h = Math.max(window.innerHeight, 760);
+            const ty = -Math.min(h, Math.max(0, top)) * 0.45;
+            const op = top <= 260 ? 1 - (top / 260) * 0.5 : Math.max(0, 0.5 - ((top - 260) / 300) * 0.5);
+            shell.style.setProperty('--amb-y', `${ty.toFixed(1)}px`);
+            shell.style.setProperty('--amb-o', op.toFixed(3));
           }}
         >
           <header className="topbar">

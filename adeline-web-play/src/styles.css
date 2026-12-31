@@ -1002,6 +1002,9 @@ svg {
   inset: 0;
   pointer-events: none;
   z-index: 0;
+  transform: translate3d(0, var(--amb-y, 0px), 0);
+  opacity: var(--amb-o, 1);
+  will-change: transform, opacity;
   background:
     radial-gradient(
       ellipse 130% 105% at 50% 0%,
@@ -2335,6 +2338,7 @@ svg {
 }
 
 .m3-wavy-track input {
+  appearance: none;
   position: absolute;
   inset: 0;
   width: 100%;
