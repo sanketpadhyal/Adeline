@@ -89,15 +89,46 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
       </div>
 
       <div className="auth-container">
-        <h1 className="auth-heading">{sentTo ? 'Check your inbox' : 'Your free music app'}</h1>
-        {!sentTo && <p className="auth-sub">Sign in to sync your library across Android and Web</p>}
-
         {sentTo ? (
-          <div className="auth-form auth-inbox-enter" style={{ alignItems: 'center', textAlign: 'center' }}>
-            <MailCheck size={40} color="var(--accent)" />
-            <p style={{ fontSize: 14.5, color: 'var(--muted)', lineHeight: 1.5 }}>
-              We sent a sign-in link to <strong style={{ color: '#ffffff' }}>{sentTo}</strong>. Open the link in your email to log in.
-            </p>
+          <div className="auth-form auth-inbox-enter" style={{ alignItems: 'center', textAlign: 'center', gap: 18 }}>
+            <div
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 999,
+                background: 'rgba(184, 242, 46, 0.12)',
+                border: '1px solid rgba(184, 242, 46, 0.28)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <MailCheck size={30} color="var(--accent)" />
+            </div>
+            <h1 className="auth-heading" style={{ marginBottom: 0 }}>
+              Check your inbox
+            </h1>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+              <p style={{ fontSize: 14.5, color: 'var(--muted)', lineHeight: 1.5 }}>
+                We sent a sign-in link to
+              </p>
+              <span
+                style={{
+                  fontSize: 14,
+                  fontWeight: 600,
+                  color: '#ffffff',
+                  background: 'rgba(255, 255, 255, 0.06)',
+                  border: '1px solid rgba(255, 255, 255, 0.09)',
+                  padding: '6px 14px',
+                  borderRadius: 999,
+                }}
+              >
+                {sentTo}
+              </span>
+              <p style={{ fontSize: 13.5, color: 'var(--subtle)', lineHeight: 1.4, marginTop: 2 }}>
+                Open the link in your email to log in.
+              </p>
+            </div>
             <button
               type="button"
               className="auth-continue-btn"
@@ -109,7 +140,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
             <button
               type="button"
               className="auth-back-email"
-              style={{ alignSelf: 'center', marginTop: 4 }}
+              style={{ alignSelf: 'center', marginTop: 2 }}
               onClick={() => {
                 setSentTo(null);
                 setAuthError(null);
@@ -120,7 +151,10 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
             </button>
           </div>
         ) : (
-          <form className="auth-form" onSubmit={(e) => void handleEmailSubmit(e)} noValidate>
+          <>
+            <h1 className="auth-heading">Your free music app</h1>
+            <p className="auth-sub">Sign in to sync your library across Android and Web</p>
+            <form className="auth-form" onSubmit={(e) => void handleEmailSubmit(e)} noValidate>
             <div className="auth-field">
               <label htmlFor="auth-email" className="auth-label">
                 Email
@@ -151,6 +185,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
               {loading ? <M3Loader size={20} color="#000000" /> : 'Continue'}
             </button>
           </form>
+          </>
         )}
 
         <div className={`collapse-wrap ${authError ? 'open' : ''}`} style={{ width: '100%' }}>
