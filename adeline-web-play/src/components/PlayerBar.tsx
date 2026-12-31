@@ -17,7 +17,6 @@ import {
   cycleRepeat,
   nextTrack,
   previousTrack,
-  seekTo,
   setActiveDrawer,
   setSheetOpen,
   setVolume,
@@ -26,6 +25,7 @@ import {
   usePlayer,
 } from '../lib/playerStore';
 import { toggleLikedSong, useUserStore } from '../lib/userStore';
+import PlaybackProgress from './PlaybackProgress';
 import { M3Loader } from './M3';
 
 export default function PlayerBar() {
@@ -38,28 +38,10 @@ export default function PlayerBar() {
   const isLiked = user.likedSongs.some((s) => s.id === song.id && s.liked);
   const duration = Math.max(0, player.duration || 0);
   const current = Math.max(0, player.currentTime || 0);
-  const pct = duration > 0 ? Math.min(100, (current / duration) * 100) : 0;
 
   return (
     <footer className="player-bar">
-      <div
-        className="ytm-progress-track m3-wavy-track"
-        role="progressbar"
-        aria-valuenow={Math.round(pct)}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        onClick={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect();
-          const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-          if (duration > 0) seekTo(ratio * duration);
-        }}
-      >
-        <div className="m3-wavy-inactive" />
-        <div
-          className={`m3-wavy-active ${player.isPlaying ? 'is-playing' : ''}`}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
+      <PlaybackProgress current={current} duration={duration} playing={player.isPlaying} />
 
       <div className="ytm-left">
         <button
@@ -68,7 +50,7 @@ export default function PlayerBar() {
           aria-label="Previous"
           onClick={() => void previousTrack()}
         >
-          <SkipBack size={20} fill="currentColor" />
+          <SkipBack size={22} fill="currentColor" />
         </button>
         <button
           type="button"
@@ -77,11 +59,11 @@ export default function PlayerBar() {
           onClick={() => void togglePlay()}
         >
           {player.isLoading ? (
-            <M3Loader size={22} color="#ffffff" />
+            <M3Loader size={24} color="#ffffff" />
           ) : player.isPlaying ? (
-            <Pause size={26} fill="currentColor" />
+            <Pause size={32} fill="currentColor" />
           ) : (
-            <Play size={26} fill="currentColor" style={{ marginLeft: 2 }} />
+            <Play size={32} fill="currentColor" style={{ marginLeft: 3 }} />
           )}
         </button>
         <button
@@ -90,7 +72,7 @@ export default function PlayerBar() {
           aria-label="Next"
           onClick={() => void nextTrack()}
         >
-          <SkipForward size={20} fill="currentColor" />
+          <SkipForward size={22} fill="currentColor" />
         </button>
         <span className="ytm-time">
           {formatDuration(current)} / {formatDuration(duration)}
@@ -118,13 +100,13 @@ export default function PlayerBar() {
             aria-label="Like"
             onClick={() => toggleLikedSong(song)}
           >
-            <ThumbsUp size={17} fill={isLiked ? 'currentColor' : 'none'} />
+            <ThumbsUp size={20} fill={isLiked ? 'currentColor' : 'none'} />
           </button>
           <button type="button" className="ytm-icon-btn" aria-label="Dislike">
-            <ThumbsDown size={17} />
+            <ThumbsDown size={20} />
           </button>
           <button type="button" className="ytm-icon-btn" aria-label="More options">
-            <MoreVertical size={17} />
+            <MoreVertical size={20} />
           </button>
         </div>
       </div>
@@ -136,7 +118,7 @@ export default function PlayerBar() {
           aria-label={player.volume > 0 ? 'Mute' : 'Unmute'}
           onClick={() => setVolume(player.volume > 0 ? 0 : 0.85)}
         >
-          {player.volume > 0 ? <Volume2 size={19} /> : <VolumeX size={19} />}
+          {player.volume > 0 ? <Volume2 size={22} /> : <VolumeX size={22} />}
         </button>
         <button
           type="button"
@@ -155,7 +137,7 @@ export default function PlayerBar() {
           aria-label="Repeat"
           onClick={cycleRepeat}
         >
-          {player.repeatMode === 'one' ? <Repeat1 size={19} /> : <Repeat size={19} />}
+          {player.repeatMode === 'one' ? <Repeat1 size={22} /> : <Repeat size={22} />}
         </button>
         <button
           type="button"
@@ -163,7 +145,7 @@ export default function PlayerBar() {
           aria-label="Shuffle"
           onClick={toggleShuffle}
         >
-          <Shuffle size={19} />
+          <Shuffle size={22} />
         </button>
         <button
           type="button"
@@ -171,7 +153,7 @@ export default function PlayerBar() {
           aria-label="Expand player"
           onClick={() => setSheetOpen(true)}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 7l-7 9h14L12 7z" />
           </svg>
         </button>
