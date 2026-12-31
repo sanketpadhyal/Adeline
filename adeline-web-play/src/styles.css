@@ -3939,3 +3939,15 @@ details[open] > .track-options,
   margin-right: 4px;
 }
 .search-pagination button:disabled { opacity: .75; cursor: wait; }
+
+.offline-library-actions { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.offline-library-actions label { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.offline-library-actions input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.offline-library-actions label:focus-within { outline: 2px solid var(--accent); }
+
+.home-detail-card, .track-artist-link { text-align: left; }
+.track-artist-link { display: block; max-width: 100%; }
+.track-artist-link:hover { text-decoration: underline; }
+.listening-mobile-nav { overflow-x: auto; }
+.home-detail-card > span { display: block; }
+.home-detail-card .media-play-fab { display: grid; }

@@ -3,11 +3,13 @@ import type { StoredAlbum } from '@shared/types';
 import { M3CardGridSkeleton, M3Loader, M3TrackListSkeleton } from '../components/M3';
 import TrackRow from '../components/TrackRow';
 import { useUserStore } from '../lib/userStore';
-import { AlbumDetailView } from './DetailViews';
 
-export default function ListeningLibraryView({ section }: { section: 'liked' | 'recent' }) {
+export default function ListeningLibraryView({ section, onOpenAlbum, onOpenArtist }: {
+  section: 'liked' | 'recent';
+  onOpenAlbum: (album: StoredAlbum) => void;
+  onOpenArtist: (name: string) => void;
+}) {
   const user = useUserStore();
-  const [album, setAlbum] = useState<StoredAlbum | null>(null);
   const [entering, setEntering] = useState(true);
   useEffect(() => {
     const timer = window.setTimeout(() => setEntering(false), 360);
@@ -21,14 +23,6 @@ export default function ListeningLibraryView({ section }: { section: 'liked' | '
   const albums = liked
     ? user.likedAlbums.filter(item => item.liked)
     : [...user.playedAlbumsHistory].sort((a, b) => b.lastPlayedAt - a.lastPlayedAt);
-
-  if (album) {
-    return (
-      <div className="listening-library">
-        <AlbumDetailView album={album} onBack={() => setAlbum(null)} />
-      </div>
-    );
-  }
 
   return (
     <div className="listening-library" aria-busy={entering}>
@@ -55,7 +49,7 @@ export default function ListeningLibraryView({ section }: { section: 'liked' | '
             <section>
               <h2>{liked ? 'Liked songs' : 'Recent songs'}</h2>
               <div className="track-list">
-                {songs.map(song => <TrackRow key={song.id} song={song} queue={songs} />)}
+                {songs.map(song => <TrackRow key={song.id} song={song} queue={songs} onOpenArtist={onOpenArtist} />)}
               </div>
             </section>
           )}
@@ -64,7 +58,7 @@ export default function ListeningLibraryView({ section }: { section: 'liked' | '
               <h2>{liked ? 'Liked albums' : 'Recent albums'}</h2>
               <div className="card-grid">
                 {albums.map(item => (
-                  <button type="button" key={item.id} className="media-card" onClick={() => setAlbum(item)}>
+                  <button type="button" key={item.id} className="media-card" onClick={() => onOpenAlbum(item)}>
                     <span className="media-art-wrap">
                       <img src={item.artworkUrl || '/icon.png'} alt="" loading="lazy"
                         onError={event => {

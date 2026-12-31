@@ -92,7 +92,7 @@ export function NavDrawer({ expanded, active, onSelect }: Props) {
               >
                 <span className="side-rail-pl-title">Downloads</span>
                 <span className="side-rail-pl-sub">
-                  <Pin size={11} /> Offline · 0
+                  <Pin size={11} /> Offline audio
                 </span>
               </button>
 

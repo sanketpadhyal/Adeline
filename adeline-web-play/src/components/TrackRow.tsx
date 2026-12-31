@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ThumbsUp, ListPlus, PlusCircle } from 'lucide-react';
 import type { StoredSong } from '@shared/types';
 import { addToQueue, playSong, usePlayer } from '../lib/playerStore';
@@ -9,12 +10,14 @@ export default function TrackRow({
   index,
   onAddToPlaylist,
   onOpenArtist,
+  offlineActions,
 }: {
   song: StoredSong;
   queue?: StoredSong[];
   index?: number;
   onAddToPlaylist?: (song: StoredSong) => void;
   onOpenArtist?: (artistName: string) => void;
+  offlineActions?: ReactNode;
 }) {
   const player = usePlayer();
   const user = useUserStore();
@@ -41,49 +44,45 @@ export default function TrackRow({
       <img src={song.artworkUrl || '/icon.png'} alt={song.title} className="track-thumb" loading="lazy" />
       <div className="track-meta">
         <div className="track-title">{song.title}</div>
-        <div
-          className="track-artist"
-          onClick={(e) => {
-            if (onOpenArtist) {
-              e.stopPropagation();
-              onOpenArtist(song.artistName);
-            }
-          }}
-          style={{ cursor: onOpenArtist ? 'pointer' : undefined }}
-        >
-          {song.artistName}
-        </div>
+        {onOpenArtist ? (
+          <button type="button" className="track-artist track-artist-link" onClick={event => {
+            event.stopPropagation();
+            onOpenArtist(song.artistName);
+          }}>{song.artistName}</button>
+        ) : <div className="track-artist">{song.artistName}</div>}
       </div>
 
       <div className="track-actions" onClick={(e) => e.stopPropagation()}>
-        <button
-          type="button"
-          className={`icon-btn ${isLiked ? 'liked' : ''}`}
-          title="Like"
-          aria-label="Like"
-          aria-pressed={isLiked}
-          onClick={() => toggleLikedSong(song)}
-        >
-          <ThumbsUp size={16} fill={isLiked ? 'currentColor' : 'none'} />
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          title="Add to queue"
-          onClick={() => addToQueue(song)}
-        >
-          <ListPlus size={16} />
-        </button>
-        {onAddToPlaylist && (
+        {offlineActions ?? <>
+          <button
+            type="button"
+            className={`icon-btn ${isLiked ? 'liked' : ''}`}
+            title="Like"
+            aria-label="Like"
+            aria-pressed={isLiked}
+            onClick={() => toggleLikedSong(song)}
+          >
+            <ThumbsUp size={16} fill={isLiked ? 'currentColor' : 'none'} />
+          </button>
           <button
             type="button"
             className="icon-btn"
-            title="Add to playlist"
-            onClick={() => onAddToPlaylist(song)}
+            title="Add to queue"
+            onClick={() => addToQueue(song)}
           >
-            <PlusCircle size={16} />
+            <ListPlus size={16} />
           </button>
-        )}
+          {onAddToPlaylist && (
+            <button
+              type="button"
+              className="icon-btn"
+              title="Add to playlist"
+              onClick={() => onAddToPlaylist(song)}
+            >
+              <PlusCircle size={16} />
+            </button>
+          )}
+        </>}
       </div>
     </div>
   );

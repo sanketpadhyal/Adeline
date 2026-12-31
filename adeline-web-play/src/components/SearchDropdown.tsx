@@ -10,10 +10,12 @@ export default function SearchDropdown({
   value,
   onChange,
   onSubmit,
+  onOpenArtist,
 }: {
   value: string;
   onChange: (next: string) => void;
   onSubmit: (q: string) => void;
+  onOpenArtist: (name: string, browseId?: string) => void;
 }) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -138,9 +140,8 @@ export default function SearchDropdown({
                   type="button"
                   className="apple-search-row"
                   onClick={() => {
-                    onChange(artist.name);
                     recordSearchQuery(artist.name);
-                    onSubmit(artist.name);
+                    onOpenArtist(artist.name, artist.browseId);
                     setOpen(false);
                   }}
                 >

@@ -3,6 +3,7 @@ import type { StoredSong } from '@shared/types';
 import { queueTarget } from '@shared/utils';
 import { loadPlaybackSnapshot, savePlaybackSnapshot, type PlaybackSnapshot } from './db';
 import { fetchLyrics, fetchUpNextQueue, resolveVideoIdForSong, type LyricsData } from './musicApi';
+import { isOfflineAudio, readOfflineAudio } from './offlineAudio';
 import { addListeningSeconds, recordSongPlay } from './userStore';
 
 export type RepeatMode = 'off' | 'all' | 'one';
@@ -48,6 +49,7 @@ let audio: HTMLAudioElement | null = null;
 let playRequestId = 0;
 let lastListenTick = 0;
 let loadedSongId: string | undefined;
+let offlineObjectUrl: string | undefined;
 const PLAYBACK_CHECKPOINT = 'adeline_playback_checkpoint';
 let restoreRequest: Promise<void> | undefined;
 
@@ -83,6 +85,7 @@ if (import.meta.hot) {
     player?.pause();
     player?.removeAttribute('src');
     player?.load();
+    if (offlineObjectUrl) URL.revokeObjectURL(offlineObjectUrl);
     window.removeEventListener('storage', handlePlaybackOwner);
     window.removeEventListener('pagehide', persistSnapshot);
     document.removeEventListener('visibilitychange', checkpointWhenHidden);
@@ -285,9 +288,38 @@ async function startPlayback(song: StoredSong, autoPlay = true, resumeAt?: numbe
     currentTime: resumeAt ?? 0,
     duration: resumeAt == null ? 0 : state.duration,
     lyrics: null,
-    lyricsLoading: true,
+    lyricsLoading: !isOfflineAudio(song),
   };
   emit();
+
+  if (isOfflineAudio(song)) {
+    const blob = await readOfflineAudio(song).catch(() => null);
+    if (requestId !== playRequestId) return;
+    if (!blob) {
+      state = { ...state, isLoading: false, error: 'This file is no longer available offline.' };
+      emit();
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    if (offlineObjectUrl) URL.revokeObjectURL(offlineObjectUrl);
+    offlineObjectUrl = url;
+    loadedSongId = song.id;
+    player.src = url;
+    player.load();
+    if (resumeAt && resumeAt > 0) player.currentTime = resumeAt;
+    updateMediaSession(song);
+    if (autoPlay) {
+      claimPlayback();
+      await player.play().catch(() => {
+        if (requestId !== playRequestId) return;
+        state = { ...state, isLoading: false, error: 'This audio format could not play.' };
+        emit();
+      });
+    }
+    if (requestId === playRequestId) persistSnapshot();
+    return;
+  }
+
   if (resumeAt == null) recordSongPlay(song);
 
   const videoId = song.videoId ?? (await resolveVideoIdForSong(song));
@@ -304,6 +336,10 @@ async function startPlayback(song: StoredSong, autoPlay = true, resumeAt?: numbe
   state = { ...state, currentSong: enrichedSong, queue: updatedQueue };
   emit();
 
+  if (offlineObjectUrl) {
+    URL.revokeObjectURL(offlineObjectUrl);
+    offlineObjectUrl = undefined;
+  }
   loadedSongId = enrichedSong.id;
   player.src = `/api/stream?videoId=${encodeURIComponent(videoId)}`;
   player.load();

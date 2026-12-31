@@ -302,23 +302,23 @@ export default function HomeView({
     return (
       <CarouselSection title={title}>
         {albums.map((album) => (
-          <div key={album.id} className="media-card carousel-card" onClick={() => onOpenAlbum(album)}>
-            <div className="media-art-wrap">
+          <button type="button" key={album.id} className="media-card carousel-card home-detail-card" onClick={() => onOpenAlbum(album)}>
+            <span className="media-art-wrap">
               <ArtworkImg
                 src={album.artworkUrl}
                 alt={album.title}
                 title={album.title}
                 artist={album.artistName}
               />
-              <button type="button" className="media-play-fab" aria-label={`Open ${album.title}`}>
+              <span className="media-play-fab" aria-hidden="true">
                 <Play size={18} fill="currentColor" />
-              </button>
-            </div>
-            <div className="media-title">{album.title}</div>
-            <div className="media-sub">
+              </span>
+            </span>
+            <span className="media-title">{album.title}</span>
+            <span className="media-sub">
               {album.kindLabel ?? 'Album'} · {album.artistName}
-            </div>
-          </div>
+            </span>
+          </button>
         ))}
       </CarouselSection>
     );
@@ -329,26 +329,27 @@ export default function HomeView({
     return (
       <CarouselSection title={title}>
         {artists.map((artist) => (
-          <div
+          <button
+            type="button"
             key={artist.id}
-            className="media-card carousel-card"
+            className="media-card carousel-card home-detail-card"
             onClick={() => onOpenArtist(artist.name, artist.browseId)}
           >
-            <div className="media-art-wrap round">
+            <span className="media-art-wrap round">
               <ArtworkImg
                 src={artist.artworkUrl}
                 alt={artist.name}
                 title={artist.name}
                 artist={artist.genre}
               />
-            </div>
-            <div className="media-title" style={{ textAlign: 'center' }}>
+            </span>
+            <span className="media-title" style={{ textAlign: 'center' }}>
               {artist.name}
-            </div>
-            <div className="media-sub" style={{ textAlign: 'center' }}>
+            </span>
+            <span className="media-sub" style={{ textAlign: 'center' }}>
               {artist.genre}
-            </div>
-          </div>
+            </span>
+          </button>
         ))}
       </CarouselSection>
     );

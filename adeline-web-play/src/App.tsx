@@ -1,3 +1,4 @@
+import type { StoredAlbum } from '@shared/types';
 import { useEffect, useRef, useState } from 'react';
 import AmbientBackground from './components/AmbientBackground';
 import AuthScreen from './components/AuthScreen';
@@ -12,6 +13,8 @@ import SidePromoCard from './components/SidePromoCard';
 import SyncingScreen from './components/SyncingScreen';
 import HomeView from './views/HomeView';
 import SearchView from './views/SearchView';
+import { AlbumDetailView, ArtistDetailView } from './views/DetailViews';
+import OfflineLibraryView from './views/OfflineLibraryView';
 import ListeningLibraryView from './views/ListeningLibraryView';
 import { completeEmailLinkSignIn, observeAuth } from './lib/firebase';
 import type { MoodId } from './lib/musicApi';
@@ -21,6 +24,7 @@ import { hydrateUserStore, useUserStore } from './lib/userStore';
 const GUEST_KEY = 'adeline_web_guest';
 const SYNC_GATE_KEY = 'adeline_sync_gate_done';
 type Section = NavSection | 'search';
+type Detail = { kind: 'album'; album: StoredAlbum } | { kind: 'artist'; name: string; browseId?: string };
 
 function readSection(params: URLSearchParams): Section {
   const tab = params.get('tab') as Section | null;
@@ -37,6 +41,8 @@ export default function App() {
   const [syncGateDone, setSyncGateDone] = useState(() => localStorage.getItem(SYNC_GATE_KEY) === '1');
   const [isGuest, setIsGuest] = useState(() => localStorage.getItem(GUEST_KEY) === '1');
   const [profileOpen, setProfileOpen] = useState(false);
+  const [details, setDetails] = useState<Detail[]>([]);
+  const detail = details.at(-1);
   const [activeSection, setActiveSection] = useState<Section>(() => readSection(new URLSearchParams(location.search)));
   const [activeMood, setActiveMood] = useState<MoodId>(() => {
     const params = new URLSearchParams(window.location.search);
@@ -54,12 +60,27 @@ export default function App() {
 
   const [submittedQuery, setSubmittedQuery] = useState(searchQuery.trim());
 
+  function openAlbum(album: StoredAlbum) {
+    setDetails(stack => [...stack, { kind: 'album', album }]);
+    mainPaneRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function openArtist(name: string, browseId?: string) {
+    setDetails(stack => [...stack, { kind: 'artist', name, browseId }]);
+    mainPaneRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function closeDetail() {
+    setDetails(stack => stack.slice(0, -1));
+  }
+
   function submitSearch(query: string) {
     const clean = query.trim();
     if (!clean) return;
     const params = new URLSearchParams({ tab: 'search', q: clean, mode: signedIn ? 'cloud' : 'guest' });
     const url = `${location.pathname}?${params}`;
     if (location.pathname + location.search !== url) history.pushState(null, '', url);
+    setDetails([]);
     setSearchQuery(clean);
     setSubmittedQuery(clean);
     setActiveSection('search');
@@ -70,6 +91,7 @@ export default function App() {
     function restoreLocation() {
       const params = new URLSearchParams(location.search);
       const query = params.get('q')?.trim() ?? '';
+      setDetails([]);
       setActiveSection(readSection(params));
       setSearchQuery(query);
       setSubmittedQuery(query);
@@ -153,6 +175,7 @@ export default function App() {
                 const params = new URLSearchParams({ tab: 'home', mood: activeMood, mode: signedIn ? 'cloud' : 'guest' });
                 history.pushState(null, '', `${location.pathname}?${params}`);
               }
+              setDetails([]);
               setActiveSection('home');
               setSearchQuery('');
               setSubmittedQuery('');
@@ -180,6 +203,7 @@ export default function App() {
             expanded
             active={activeSection === 'search' ? null : activeSection}
             onSelect={(sec) => {
+              setDetails([]);
               setActiveSection(sec);
               mainPaneRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
             }}
@@ -212,6 +236,7 @@ export default function App() {
               value={searchQuery}
               onChange={setSearchQuery}
               onSubmit={submitSearch}
+              onOpenArtist={openArtist}
             />
 
             <div className="topbar-right" style={{ position: 'relative' }}>
@@ -237,9 +262,10 @@ export default function App() {
           </header>
 
           <nav className="listening-mobile-nav" aria-label="Library navigation">
-            {(['home', 'liked', 'recent'] as const).map(section => (
+            {(['home', 'liked', 'recent', 'downloads'] as const).map(section => (
               <button type="button" key={section} aria-current={activeSection === section ? 'page' : undefined}
                 onClick={() => {
+                  setDetails([]);
                   setActiveSection(section);
                   mainPaneRef.current?.scrollTo({ top: 0, behavior: 'instant' });
                 }}>
@@ -247,22 +273,37 @@ export default function App() {
               </button>
             ))}
           </nav>
-          {(activeSection === 'liked' || activeSection === 'recent') && (
-            <ListeningLibraryView key={activeSection} section={activeSection} />
+          {detail && (
+            <div className="listening-library">
+              {detail.kind === 'album' ? (
+                <AlbumDetailView key={detail.album.id} album={detail.album} onBack={closeDetail} onOpenArtist={openArtist} />
+              ) : (
+                <ArtistDetailView key={detail.browseId ?? detail.name} artistName={detail.name} browseId={detail.browseId}
+                  onBack={closeDetail} onOpenAlbum={openAlbum} />
+              )}
+            </div>
           )}
-          {activeSection === 'search' && <SearchView key={submittedQuery} query={submittedQuery} />}
-          {activeSection === 'home' && (
-            <HomeView
-              authReady={authChecked}
-              onOpenAlbum={() => undefined}
-              onOpenArtist={() => undefined}
-              onAddToPlaylist={() => undefined}
-              onMoodChange={(mood) => {
-                setActiveMood(mood);
-                mainPaneRef.current?.scrollTo({ top: 0, behavior: 'instant' });
-              }}
-            />
-          )}
+          <div hidden={!!detail}>
+            {(activeSection === 'liked' || activeSection === 'recent') && (
+              <ListeningLibraryView key={activeSection} section={activeSection} onOpenAlbum={openAlbum} onOpenArtist={openArtist} />
+            )}
+            {activeSection === 'search' && <SearchView key={submittedQuery} query={submittedQuery} onOpenAlbum={openAlbum} onOpenArtist={openArtist} />}
+            {activeSection === 'home' && (
+              <HomeView
+                authReady={authChecked}
+                onOpenAlbum={openAlbum}
+                onOpenArtist={openArtist}
+                onAddToPlaylist={() => undefined}
+                onMoodChange={(mood) => {
+                  setActiveMood(mood);
+                  mainPaneRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+                }}
+              />
+            )}
+            {(activeSection === 'downloads' || activeSection === 'explore') && (
+              <OfflineLibraryView key={activeSection} cached={activeSection === 'explore'} />
+            )}
+          </div>
         </main>
       </div>
 

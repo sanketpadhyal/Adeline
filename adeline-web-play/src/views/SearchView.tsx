@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { StoredAlbum } from '@shared/types';
-import { searchMusic, searchMusicPage, uniqueSearchItems, type FeedArtist, type SearchCategory, type SearchResults } from '../lib/musicApi';
+import { searchMusic, searchMusicPage, uniqueSearchItems, type SearchCategory, type SearchResults } from '../lib/musicApi';
 import TrackRow from '../components/TrackRow';
 import { M3Loader, M3TrackListSkeleton } from '../components/M3';
-import { AlbumDetailView, ArtistDetailView } from './DetailViews';
 
 const filters = ['All', 'Songs', 'Videos', 'Albums', 'Artists'] as const;
 type Filter = typeof filters[number];
@@ -11,13 +10,15 @@ type SearchState = { results: SearchResults } | { error: true };
 type CategoryPage = { results: SearchResults; continuation?: string; consumed: string[] };
 const categoryForFilter = { Songs: 'songs', Videos: 'videos', Albums: 'albums', Artists: 'artists' } as const;
 
-export default function SearchView({ query }: { query: string }) {
+export default function SearchView({ query, onOpenAlbum, onOpenArtist }: {
+  query: string;
+  onOpenAlbum: (album: StoredAlbum) => void;
+  onOpenArtist: (name: string, browseId?: string) => void;
+}) {
   const resultsPage = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<Filter>('All');
   const [search, setSearch] = useState<SearchState>();
   const [attempt, setAttempt] = useState(0);
-  const [artist, setArtist] = useState<FeedArtist>();
-  const [album, setAlbum] = useState<StoredAlbum>();
   const [pages, setPages] = useState<Partial<Record<SearchCategory, CategoryPage>>>({});
   const [pending, setPending] = useState<SearchCategory>();
   const [pageError, setPageError] = useState<SearchCategory>();
@@ -78,14 +79,6 @@ export default function SearchView({ query }: { query: string }) {
     return () => controller.abort();
   }, [query, attempt]);
 
-  if (album) {
-    return <div className="listening-library"><AlbumDetailView album={album} onBack={() => setAlbum(undefined)} /></div>;
-  }
-  if (artist) {
-    return <div className="listening-library"><ArtistDetailView artistName={artist.name} browseId={artist.browseId}
-      onBack={() => setArtist(undefined)} onOpenAlbum={setAlbum} /></div>;
-  }
-
   const results = search && 'results' in search ? search.results : undefined;
   const category = filter === 'All' ? undefined : categoryForFilter[filter];
   const page = category ? pages[category] : undefined;
@@ -138,13 +131,13 @@ export default function SearchView({ query }: { query: string }) {
           <h2 className="section-title">Top results</h2>
           <div className="web-search-top">
             {topArtist && (
-              <button type="button" className="web-search-artist" onClick={() => setArtist(topArtist)}>
+              <button type="button" className="web-search-artist" onClick={() => onOpenArtist(topArtist.name, topArtist.browseId)}>
                 <img src={topArtist.artworkUrl || '/icon.png'} alt="" />
                 <span><strong>{topArtist.name}</strong><small>Artist</small></span>
               </button>
             )}
             <div className="track-list">
-              {topSongs.map(song => <TrackRow key={song.id} song={song} />)}
+              {topSongs.map(song => <TrackRow key={song.id} song={song} onOpenArtist={onOpenArtist} />)}
             </div>
           </div>
         </section>
@@ -153,7 +146,7 @@ export default function SearchView({ query }: { query: string }) {
         <section key={label} className="section-block">
           <h2 className="section-title">{label}</h2>
           <div className="track-list">
-            {(filter === 'All' ? items.slice(0, 5) : items).map(song => <TrackRow key={song.id} song={song} />)}
+            {(filter === 'All' ? items.slice(0, 5) : items).map(song => <TrackRow key={song.id} song={song} onOpenArtist={onOpenArtist} />)}
           </div>
           {filter === 'All' && (
             <button className="pill-tab" type="button" onClick={() => selectFilter(label)}>
@@ -167,7 +160,7 @@ export default function SearchView({ query }: { query: string }) {
           <h2 className="section-title">Albums</h2>
           <div className="card-grid">
             {shownAlbums.map(item => (
-              <button className="media-card" type="button" key={item.id} onClick={() => setAlbum(item)}>
+              <button className="media-card" type="button" key={item.id} onClick={() => onOpenAlbum(item)}>
                 <span className="media-art-wrap"><img src={item.artworkUrl || '/icon.png'} alt="" loading="lazy" /></span>
                 <span className="media-title">{item.title}</span><span className="media-sub">{item.artistName}</span>
               </button>
@@ -180,7 +173,7 @@ export default function SearchView({ query }: { query: string }) {
           <h2 className="section-title">Artists</h2>
           <div className="card-grid">
             {shownArtists.map(item => (
-              <button className="media-card" type="button" key={item.id} onClick={() => setArtist(item)}>
+              <button className="media-card" type="button" key={item.id} onClick={() => onOpenArtist(item.name, item.browseId)}>
                 <span className="media-art-wrap round"><img src={item.artworkUrl || '/icon.png'} alt="" loading="lazy" /></span>
                 <span className="media-title">{item.name}</span>
               </button>

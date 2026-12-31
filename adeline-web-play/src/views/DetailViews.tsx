@@ -208,13 +208,13 @@ export function ArtistDetailView({
               </div>
               <div className="card-grid">
                 {details.albums.map((album) => (
-                  <div key={album.id} className="media-card" onClick={() => onOpenAlbum(album)}>
-                    <div className="media-art-wrap">
+                  <button type="button" key={album.id} className="media-card home-detail-card" onClick={() => onOpenAlbum(album)}>
+                    <span className="media-art-wrap">
                       <img src={album.artworkUrl || '/icon.png'} alt={album.title} />
-                    </div>
-                    <div className="media-title">{album.title}</div>
-                    <div className="media-sub">{album.kindLabel ?? 'Album'}</div>
-                  </div>
+                    </span>
+                    <span className="media-title">{album.title}</span>
+                    <span className="media-sub">{album.kindLabel ?? 'Album'}</span>
+                    </button>
                 ))}
               </div>
             </section>
