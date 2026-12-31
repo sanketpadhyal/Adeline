@@ -28,6 +28,29 @@ import { toggleLikedSong, useUserStore } from '../lib/userStore';
 import PlaybackProgress from './PlaybackProgress';
 import { M3Loader } from './M3';
 
+const SONG_WAVE_PALETTE = [
+  '#ffb49a',
+  '#93c5fd',
+  '#c4b5fd',
+  '#86efac',
+  '#fde68a',
+  '#f9a8d4',
+  '#67e8f9',
+  '#fca5a5',
+  '#a5b4fc',
+  '#6ee7b7',
+  '#fcd34d',
+  '#d8b4fe',
+];
+
+function colorFromSeed(seed: string): string {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) {
+    h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return SONG_WAVE_PALETTE[h % SONG_WAVE_PALETTE.length];
+}
+
 export default function PlayerBar() {
   const player = usePlayer();
   const user = useUserStore();
@@ -36,10 +59,9 @@ export default function PlayerBar() {
 
   useEffect(() => {
     const url = song?.artworkUrl;
-    if (!url) {
-      setAccentColor('#ffb49a');
-      return;
-    }
+    const fallback = colorFromSeed(song?.id || song?.title || 'adeline');
+    setAccentColor(fallback);
+    if (!url) return;
     let active = true;
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -73,17 +95,17 @@ export default function PlayerBar() {
         const mix = (v: number) => Math.round(v / count + (255 - v / count) * 0.35);
         setAccentColor(`rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`);
       } catch {
-        setAccentColor('#ffb49a');
+        setAccentColor(fallback);
       }
     };
     img.onerror = () => {
-      if (active) setAccentColor('#ffb49a');
+      if (active) setAccentColor(fallback);
     };
     img.src = url;
     return () => {
       active = false;
     };
-  }, [song?.artworkUrl]);
+  }, [song?.artworkUrl, song?.id, song?.title]);
 
   if (!song) return null;
 
