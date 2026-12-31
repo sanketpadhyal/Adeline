@@ -140,7 +140,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
               onClick={() => void sendLink(sentTo)}
               disabled={loading}
             >
-              {loading ? <M3Loader size={20} color="#000000" /> : 'Resend link'}
+              {loading ? <M3Loader size={20} color="#ffffff" /> : 'Resend link'}
             </button>
             <button
               type="button"
@@ -188,7 +188,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
             </div>
 
             <button type="submit" className="auth-continue-btn" disabled={loading}>
-              {loading ? <M3Loader size={20} color="#000000" /> : 'Continue'}
+              {loading ? <M3Loader size={20} color="#ffffff" /> : 'Continue'}
             </button>
           </form>
           </>
