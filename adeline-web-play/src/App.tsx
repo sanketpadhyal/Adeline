@@ -6,6 +6,7 @@ import MediaControlPopover from './components/MediaControlPopover';
 import { ProfileModal } from './components/Modals';
 import NavDrawer, { type NavSection } from './components/NavDrawer';
 import PlayerBar from './components/PlayerBar';
+import { DesktopDrawer, NowPlayingSheet } from './components/PlayerDrawer';
 import SidePromoCard from './components/SidePromoCard';
 import SyncingScreen from './components/SyncingScreen';
 import HomeView from './views/HomeView';
@@ -223,6 +224,8 @@ export default function App() {
       </div>
 
       <PlayerBar />
+      <DesktopDrawer />
+      <NowPlayingSheet onOpenArtist={() => undefined} />
 
       <ProfileModal
         open={profileOpen}

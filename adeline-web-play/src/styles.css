@@ -2478,7 +2478,8 @@ svg {
 }
 
 .ytm-icon-btn.active {
-  color: #ffffff;
+  color: #b8f22e;
+  background: rgba(184, 242, 46, 0.14);
 }
 
 .ytm-cc-btn {
@@ -2492,13 +2493,18 @@ svg {
   line-height: 1;
   display: grid;
   place-items: center;
-  transition: border-color 0.14s ease, color 0.14s ease;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
 }
 
-.ytm-cc-btn:hover,
-.ytm-cc-btn.active {
+.ytm-cc-btn:hover {
   border-color: #ffffff;
   color: #ffffff;
+}
+
+.ytm-cc-btn.active {
+  border-color: #b8f22e;
+  background: #b8f22e;
+  color: #09090b;
 }
 
 @keyframes playerSlideUp {
