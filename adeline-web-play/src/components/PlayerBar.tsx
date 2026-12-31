@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
 import {
-  MoreVertical,
+  MoveDiagonal2,
+  Download,
   Pause,
   Play,
   Repeat,
@@ -17,7 +17,6 @@ import {
   cycleRepeat,
   nextTrack,
   previousTrack,
-  setActiveDrawer,
   setSheetOpen,
   setVolume,
   togglePlay,
@@ -25,87 +24,15 @@ import {
   usePlayer,
 } from '../lib/playerStore';
 import { toggleLikedSong, useUserStore } from '../lib/userStore';
+import { useSongAccent } from '../lib/useSongAccent';
 import PlaybackProgress from './PlaybackProgress';
 import { M3Loader } from './M3';
-
-const SONG_WAVE_PALETTE = [
-  '#ffb49a',
-  '#93c5fd',
-  '#c4b5fd',
-  '#86efac',
-  '#fde68a',
-  '#f9a8d4',
-  '#67e8f9',
-  '#fca5a5',
-  '#a5b4fc',
-  '#6ee7b7',
-  '#fcd34d',
-  '#d8b4fe',
-];
-
-function colorFromSeed(seed: string): string {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) {
-    h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  }
-  return SONG_WAVE_PALETTE[h % SONG_WAVE_PALETTE.length];
-}
 
 export default function PlayerBar() {
   const player = usePlayer();
   const user = useUserStore();
   const song = player.currentSong;
-  const [accentColor, setAccentColor] = useState('#ffb49a');
-
-  useEffect(() => {
-    const url = song?.artworkUrl;
-    const fallback = colorFromSeed(song?.id || song?.title || 'adeline');
-    setAccentColor(fallback);
-    if (!url) return;
-    let active = true;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      if (!active) return;
-      try {
-        const c = document.createElement('canvas');
-        c.width = 16;
-        c.height = 16;
-        const ctx = c.getContext('2d');
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0, 16, 16);
-        const data = ctx.getImageData(0, 0, 16, 16).data;
-        let r = 0;
-        let g = 0;
-        let b = 0;
-        let count = 0;
-        for (let i = 0; i < data.length; i += 4) {
-          const pr = data[i];
-          const pg = data[i + 1];
-          const pb = data[i + 2];
-          const lum = pr * 0.299 + pg * 0.587 + pb * 0.114;
-          if (lum > 32 && lum < 235) {
-            r += pr;
-            g += pg;
-            b += pb;
-            count++;
-          }
-        }
-        if (count === 0) return;
-        const mix = (v: number) => Math.round(v / count + (255 - v / count) * 0.35);
-        setAccentColor(`rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`);
-      } catch {
-        setAccentColor(fallback);
-      }
-    };
-    img.onerror = () => {
-      if (active) setAccentColor(fallback);
-    };
-    img.src = url;
-    return () => {
-      active = false;
-    };
-  }, [song?.artworkUrl, song?.id, song?.title]);
+  const accentColor = useSongAccent(song);
 
   if (!song) return null;
 
@@ -157,15 +84,18 @@ export default function PlayerBar() {
       </div>
 
       <div className="ytm-center" onClick={() => setSheetOpen(true)}>
-        <img
-          src={song.artworkUrl || '/icon.png'}
-          alt={song.title}
-          className="ytm-art"
-          referrerPolicy="no-referrer"
-          onError={(e) => {
-            e.currentTarget.src = '/icon.png';
-          }}
-        />
+        <button type="button" className="ytm-art-open" aria-label="Open Now Playing">
+          <img
+            src={song.artworkUrl || '/icon.png'}
+            alt={song.title}
+            className="ytm-art"
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              e.currentTarget.src = '/icon.png';
+            }}
+          />
+          <MoveDiagonal2 size={20} aria-hidden="true" />
+        </button>
         <div className="ytm-meta">
           <div className="ytm-title">{song.title}</div>
           <div className="ytm-artist">{song.artistName}</div>
@@ -179,8 +109,9 @@ export default function PlayerBar() {
           >
             <ThumbsUp size={20} fill={isLiked ? 'currentColor' : 'none'} />
           </button>
-          <button type="button" className="ytm-icon-btn" aria-label="More options">
-            <MoreVertical size={20} />
+          <button type="button" className="ytm-icon-btn ytm-download-btn" aria-label="Download unavailable"
+            title="Download unavailable for this track" disabled>
+            <Download size={26} strokeWidth={2.25} />
           </button>
         </div>
       </div>
@@ -196,11 +127,10 @@ export default function PlayerBar() {
         </button>
         <button
           type="button"
-          className={`ytm-cc-btn ${player.activeDrawer === 'lyrics' ? 'active' : ''}`}
+          className={`ytm-cc-btn ${player.sheetOpen && player.activeDrawer === 'lyrics' ? 'active' : ''}`}
           aria-label="Lyrics"
           onClick={() => {
-            setSheetOpen(true);
-            setActiveDrawer('lyrics');
+            setSheetOpen(true, 'lyrics');
           }}
         >
           CC

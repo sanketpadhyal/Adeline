@@ -1,4 +1,4 @@
-import { Heart, ListPlus, PlusCircle } from 'lucide-react';
+import { ThumbsUp, ListPlus, PlusCircle } from 'lucide-react';
 import type { StoredSong } from '@shared/types';
 import { addToQueue, playSong, usePlayer } from '../lib/playerStore';
 import { toggleLikedSong, useUserStore } from '../lib/userStore';
@@ -24,10 +24,17 @@ export default function TrackRow({
   return (
     <div
       className={`track-row ${isActive ? 'active' : ''}`}
+      tabIndex={0}
+      aria-label={`Play ${song.title}`}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
+        event.preventDefault();
+        void playSong(song, queue);
+      }}
       onClick={() => void playSong(song, queue)}
     >
       {typeof index === 'number' && (
-        <span style={{ width: 22, textAlign: 'center', fontSize: 13, color: isActive ? 'var(--accent)' : 'var(--muted)' }}>
+        <span style={{ width: 22, textAlign: 'center', fontSize: 13, color: isActive ? '#ffffff' : 'var(--muted)' }}>
           {index + 1}
         </span>
       )}
@@ -52,10 +59,12 @@ export default function TrackRow({
         <button
           type="button"
           className={`icon-btn ${isLiked ? 'liked' : ''}`}
-          title="Favourite"
+          title="Like"
+          aria-label="Like"
+          aria-pressed={isLiked}
           onClick={() => toggleLikedSong(song)}
         >
-          <Heart size={16} fill={isLiked ? 'currentColor' : 'none'} />
+          <ThumbsUp size={16} fill={isLiked ? 'currentColor' : 'none'} />
         </button>
         <button
           type="button"
