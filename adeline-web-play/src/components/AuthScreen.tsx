@@ -1,8 +1,11 @@
-import { AlertCircle, ArrowLeft, MailCheck } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Github, Globe, MailCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { sendEmailSignInLink, signInWithGooglePopup } from '../lib/firebase';
 import GuestModal from './GuestModal';
 import { M3Loader } from './M3';
+
+const REPO_URL = 'https://github.com/sanketpadhyal/Adeline';
+const DEV_URL = 'https://www.sanketpadhyal.site';
 
 export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -56,9 +59,39 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
 
   return (
     <div className="auth-screen">
+      <div className="auth-topbar">
+        <div className="brand-lockup">
+          <img src="/icon.png" alt="Adeline" />
+          <span>
+            the <strong>adeline</strong>
+          </span>
+        </div>
+        <div className="auth-topbar-actions">
+          <a
+            href={DEV_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="icon-btn"
+            aria-label="Developer website"
+          >
+            <Globe size={19} />
+          </a>
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="icon-btn"
+            aria-label="Adeline GitHub repository"
+          >
+            <Github size={19} />
+          </a>
+        </div>
+      </div>
+
       <div className="auth-container">
         <img src="/icon.png" alt="Adeline" className="auth-logo" />
-        <h1 className="auth-heading">{sentTo ? 'Check your inbox' : 'Welcome back'}</h1>
+        <h1 className="auth-heading">{sentTo ? 'Check your inbox' : 'Your free music app'}</h1>
+        {!sentTo && <p className="auth-sub">Sign in to sync your library across Android and Web</p>}
 
         {sentTo ? (
           <div className="auth-form" style={{ alignItems: 'center', textAlign: 'center' }}>

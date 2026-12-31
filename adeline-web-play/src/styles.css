@@ -83,37 +83,70 @@ svg {
 
 .auth-screen {
   min-height: 100%;
-  background: #121212;
+  background: radial-gradient(circle at 50% -10%, rgba(184, 242, 46, 0.1), transparent 46%), #131313;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 32px 20px;
+  padding: 84px 20px 36px;
+  position: relative;
+}
+
+.auth-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 10;
+}
+
+.auth-topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .auth-container {
   width: 100%;
-  max-width: 324px;
+  max-width: 392px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 28px;
+  padding: 32px 28px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
 }
 
 .auth-logo {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  margin-bottom: 18px;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  margin-bottom: 16px;
 }
 
 .auth-heading {
-  font-size: 38px;
+  font-size: 30px;
   font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
   text-align: center;
-  margin-bottom: 28px;
+  margin-bottom: 8px;
   color: #ffffff;
+}
+
+.auth-sub {
+  font-size: 13.5px;
+  color: var(--muted);
+  text-align: center;
+  margin-bottom: 24px;
+  line-height: 1.4;
 }
 
 .auth-form {
@@ -317,23 +350,30 @@ svg {
 @media (max-width: 600px) {
   .auth-screen {
     justify-content: flex-start;
-    padding: 40px 28px 24px;
+    padding: 76px 20px 24px;
+  }
+
+  .auth-topbar {
+    padding: 0 18px;
   }
 
   .auth-container {
     max-width: 400px;
-    min-height: calc(100vh - 64px);
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 12px 8px 24px;
   }
 
   .auth-logo {
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     margin-bottom: 16px;
   }
 
   .auth-heading {
-    font-size: 34px;
-    margin-bottom: 26px;
+    font-size: 30px;
+    margin-bottom: 8px;
   }
 
   .auth-input,
@@ -341,11 +381,6 @@ svg {
   .auth-provider-btn {
     height: 50px;
     font-size: 15.5px;
-  }
-
-  .auth-legal {
-    margin-top: auto;
-    padding-top: 32px;
   }
 }
 
