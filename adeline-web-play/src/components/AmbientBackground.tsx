@@ -50,8 +50,8 @@ export default function AmbientBackground({ moodKey }: { moodKey?: string | null
       aria-hidden="true"
       style={{
         background: [
-          `radial-gradient(ellipse 110% 68% at 50% -5%, ${primary}9e 0%, ${primary}6e 22%, ${secondary}4d 42%, ${secondary}24 60%, ${secondary}0a 76%, transparent 92%)`,
-          `linear-gradient(180deg, ${primary}28 0%, transparent 55%)`,
+          `radial-gradient(ellipse 130% 105% at 50% 0%, ${primary}8f 0%, ${primary}61 24%, ${secondary}45 46%, ${secondary}21 64%, ${secondary}0a 80%, transparent 94%)`,
+          `linear-gradient(180deg, ${primary}22 0%, transparent 72%)`,
         ].join(', '),
       }}
     />
