@@ -152,6 +152,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
           </div>
         ) : (
           <>
+            <img src="/icon.png" alt="Adeline" className="auth-logo" />
             <h1 className="auth-heading">Your free music app</h1>
             <p className="auth-sub">Sign in to sync your library across Android and Web</p>
             <form className="auth-form" onSubmit={(e) => void handleEmailSubmit(e)} noValidate>
