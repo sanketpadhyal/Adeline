@@ -2488,7 +2488,7 @@ svg {
   font-size: 14.5px;
 }
 
-.player-bar {
+.app-shell > .player-bar {
   position: relative;
   height: 72px;
   flex-shrink: 0;
@@ -2858,7 +2858,7 @@ svg {
 }
 
 .lyric-line.active {
-  color: var(--accent);
+  color: #ffffff;
   font-size: 18px;
   font-weight: 700;
 }
@@ -3335,7 +3335,7 @@ svg {
     display: none;
   }
 
-  .player-bar {
+  .app-shell > .player-bar {
     grid-template-columns: 1fr auto;
     height: 68px;
     padding: 0 14px;
@@ -3944,4 +3944,144 @@ svg {
     overflow-y: auto;
     overscroll-behavior-y: contain;
   }
+}
+
+.cloud-status-trigger { position: relative; }
+.cloud-status-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+.cloud-status-dialog dl { display: flex; gap: 12px; margin-block: 20px; }
+.cloud-status-dialog dl > div { flex: 1; background: var(--surface-hover); padding: 12px; border-radius: 10px; }
+.cloud-status-dialog dt { color: var(--muted); font-size: 13px; }
+.cloud-status-dialog dd { margin-top: 4px; font-size: 20px; font-weight: 650; }
+
+.cloud-status-dialog {
+  width: min(460px, calc(100% - 28px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: auto;
+  border-radius: 24px;
+  box-shadow: 0 24px 80px #0008;
+  overscroll-behavior: contain;
+}
+.cloud-status-dialog[open] { animation: cloud-panel-in .3s cubic-bezier(.2,.75,.25,1) both; }
+.cloud-status-dialog[open]::backdrop {
+  background: rgb(0 0 0 / 45%);
+  backdrop-filter: blur(12px);
+  animation: cloud-backdrop-in .24s ease both;
+}
+.cloud-status-dialog[data-closing='true'] { animation: cloud-panel-out .2s cubic-bezier(.4,0,.7,1) both; }
+.cloud-status-dialog[data-closing='true']::backdrop { animation: cloud-backdrop-out .2s ease both; }
+@keyframes cloud-panel-in {
+  from { opacity: 0; transform: translateY(16px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cloud-panel-out { to { opacity: 0; transform: translateY(12px) scale(.98); } }
+@keyframes cloud-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cloud-backdrop-out { to { opacity: 0; } }
+
+.cloud-panel-content { position: relative; padding: 16px; }
+.cloud-panel-close {
+  position: absolute;
+  z-index: 1;
+  inset: 24px 24px auto auto;
+  background: #161619b8;
+  color: white;
+}
+.cloud-panel-art { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px; }
+.cloud-panel-art img { width: 100%; height: 100%; object-fit: cover; }
+.cloud-panel-art img + img { position: absolute; inset: 0; opacity: 0; transition: opacity .32s ease; }
+.cloud-panel-art[data-pending='true'] img + img { opacity: 1; }
+.cloud-panel-status { padding: 16px 3px 0; }
+.cloud-panel-status p, .cloud-panel-history p, .cloud-panel-history time { color: var(--muted); font-size: 13px; }
+.cloud-status-dialog .cloud-panel-status p { margin-top: 5px; }
+.cloud-panel-action { width: 100%; min-height: 44px; justify-content: center; }
+.cloud-panel-history { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 18px; }
+.cloud-panel-history h3 { font-size: 14px; font-weight: 650; }
+.cloud-panel-history ul { list-style: none; margin-top: 6px; }
+.cloud-panel-history li { display: flex; gap: 10px; align-items: center; padding: 8px 0; font-size: 13px; }
+.cloud-panel-history time { display: block; margin-top: 2px; }
+.cloud-panel-history li svg { flex: none; color: #f59e0b; }
+.cloud-panel-history li[data-status='synced'] svg { color: var(--accent); }
+.cloud-panel-history li[data-status='failed'] svg { color: #f87171; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud-status-dialog[open], .cloud-status-dialog[open]::backdrop { animation-duration: 1ms; }
+  .cloud-panel-art img + img { transition: none; }
+}
+
+.cloud-panel-action .m3-loader-label { color: #000; }
+
+.web-search-page .listening-library-heading h1 { overflow-wrap: anywhere; }
+.web-search-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.web-search-artist {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 18px;
+  padding: 18px;
+  background: var(--surface);
+  border-radius: 16px;
+}
+.web-search-artist:hover { background: var(--surface-hover); }
+.web-search-artist img { width: 76px; aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
+.web-search-artist small { display: block; color: var(--muted); margin-top: 4px; }
+.web-search-page .section-block > .pill-tab { margin-top: 12px; }
+@media (min-width: 1000px) {
+  .web-search-top:has(> .web-search-artist) { grid-template-columns: minmax(220px, .65fr) minmax(0, 1fr); }
+}
+
+.queue-dialog {
+  position: fixed;
+  inset: auto 0 0;
+  margin-inline: auto;
+  width: min(560px, calc(100% - 20px));
+  max-height: min(76dvh, 680px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 24px 24px 0 0;
+  color: var(--text);
+  background: #1c1c20;
+  box-shadow: 0 20px 70px #0008;
+  overflow: hidden;
+}
+.queue-dialog[open] { animation: queue-panel-in .32s cubic-bezier(.2,.78,.25,1) both; }
+.queue-dialog[open]::backdrop {
+  background: #0006;
+  backdrop-filter: blur(12px);
+  animation: cloud-backdrop-in .25s ease both;
+}
+.queue-dialog[data-closing='true'] { animation: queue-panel-out .24s ease-in both; }
+.queue-dialog[data-closing='true']::backdrop { animation: cloud-backdrop-out .24s ease both; }
+@keyframes queue-panel-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes queue-panel-out { to { transform: translateY(100%); } }
+.queue-dialog-content {
+  max-height: min(76dvh, 680px);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+}
+.queue-dialog-content header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.queue-dialog-content h2 { font-size: 21px; }
+.queue-dialog-list {
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.queue-dialog-list::-webkit-scrollbar {
+  display: none;
+}
+.queue-dialog .track-row, .sheet-side-scroll button.track-row { width: 100%; text-align: left; }
+.queue-selected-track { flex-shrink: 0; background: #ffffff0b; margin-bottom: 8px; }
+.queue-selected-track span { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .queue-dialog[open], .queue-dialog[open]::backdrop { animation-duration: 1ms; }
 }
