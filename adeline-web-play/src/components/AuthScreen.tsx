@@ -7,8 +7,10 @@ import { M3Loader } from './M3';
 const REPO_URL = 'https://github.com/sanketpadhyal/Adeline';
 const DEV_URL = 'https://www.sanketpadhyal.site';
 
+const SENT_TO_KEY = 'adeline_email_link_sent_to';
+
 export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(() => localStorage.getItem(SENT_TO_KEY));
   const [guestModalOpen, setGuestModalOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -33,6 +35,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
     setAuthError(null);
     try {
       await sendEmailSignInLink(targetEmail);
+      localStorage.setItem(SENT_TO_KEY, targetEmail);
       setSentTo(targetEmail);
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Failed to send sign-in link');
@@ -142,6 +145,7 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
               className="auth-back-email"
               style={{ alignSelf: 'center', marginTop: 2 }}
               onClick={() => {
+                localStorage.removeItem(SENT_TO_KEY);
                 setSentTo(null);
                 setAuthError(null);
               }}

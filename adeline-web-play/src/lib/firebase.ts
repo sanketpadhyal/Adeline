@@ -65,6 +65,7 @@ export async function completeEmailLinkSignIn(): Promise<boolean> {
   if (!email) return false;
   await signInWithEmailLink(auth, email, window.location.href);
   localStorage.removeItem(EMAIL_LINK_STORAGE_KEY);
+  localStorage.removeItem('adeline_email_link_sent_to');
   window.history.replaceState({}, document.title, window.location.pathname);
   return true;
 }
