@@ -94,6 +94,7 @@ async function resolveStream(videoId: string): Promise<ResolvedInfo | null> {
     return cached;
   }
 
+  const attempts: Array<{ client: string; result: string }> = [];
   for (const client of CLIENTS) {
     try {
       const res = await fetch('https://music.youtube.com/youtubei/v1/player?prettyPrint=false', {
@@ -118,14 +119,24 @@ async function resolveStream(videoId: string): Promise<ResolvedInfo | null> {
           },
         }),
       });
-      if (!res.ok) continue;
+      if (!res.ok) {
+        attempts.push({ client: client.id, result: `http_${res.status}` });
+        continue;
+      }
       const data = await res.json();
-      if (data?.playabilityStatus?.status !== 'OK') continue;
+      const playability = data?.playabilityStatus?.status ?? 'UNKNOWN';
+      if (playability !== 'OK') {
+        attempts.push({ client: client.id, result: `playability_${playability}` });
+        continue;
+      }
       const format = pickBestAudio(
         data?.streamingData?.adaptiveFormats ?? [],
         data?.streamingData?.formats ?? [],
       );
-      if (!format?.url) continue;
+      if (!format?.url) {
+        attempts.push({ client: client.id, result: 'no_playable_format' });
+        continue;
+      }
 
       const ttlSec = Number(data?.streamingData?.expiresInSeconds ?? 18000);
       const info: ResolvedInfo = {
@@ -142,10 +153,12 @@ async function resolveStream(videoId: string): Promise<ResolvedInfo | null> {
       }
       streamCache.set(videoId, info);
       return info;
-    } catch {
+    } catch (error) {
+      attempts.push({ client: client.id, result: error instanceof Error ? error.name : 'unknown_error' });
       continue;
     }
   }
+  console.warn('Audio stream resolution failed', { attempts });
   return null;
 }
 
