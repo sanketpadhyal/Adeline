@@ -27,15 +27,29 @@ function ArtworkImg({
   artist?: string;
   videoId?: string | null;
 }) {
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [resolvedSrc, setResolvedSrc] = useState(src || '');
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    setResolvedSrc(src || '');
-    setLoaded(false);
+    const next = src || '';
+    setResolvedSrc(next);
     setAttempt(0);
+    if (next && imgRef.current?.complete && imgRef.current.naturalWidth > 0 && imgRef.current.getAttribute('src') === next) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
   }, [src, title, artist, videoId]);
+
+  useEffect(() => {
+    if (!resolvedSrc) return;
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [resolvedSrc]);
 
   useEffect(() => {
     if (resolvedSrc) return;
@@ -90,9 +104,10 @@ function ArtworkImg({
 
   return (
     <img
+      ref={imgRef}
       src={resolvedSrc}
       alt={alt}
-      loading="lazy"
+      loading="eager"
       referrerPolicy="no-referrer"
       className={`artwork-img ${loaded ? 'loaded' : ''}`}
       onLoad={() => setLoaded(true)}
@@ -121,25 +136,21 @@ export default function HomeView({
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    void fetchHomeFeed()
-      .then((data) => {
-        if (active) setHomeFeed(data);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
     if (selectedMood === 'newbie') {
       setMoodData(null);
-      return;
+      setHomeFeed(null);
+      setLoading(true);
+      void fetchHomeFeed()
+        .then((data) => {
+          if (active) setHomeFeed(data);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+      return () => {
+        active = false;
+      };
     }
-    let active = true;
     setMoodData(null);
     setLoading(true);
     void fetchMoodFeed(selectedMood)
