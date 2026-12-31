@@ -190,6 +190,10 @@ export default function App() {
               <img
                 src={userStore.profile.photoURL || '/icon.png'}
                 alt=""
+                referrerPolicy="no-referrer"
+                onError={(e) => {
+                  e.currentTarget.src = '/icon.png';
+                }}
                 className="user-avatar"
               />
               <span>{signedIn ? userStore.profile.name?.split(' ')[0] || 'Account' : 'Guest'}</span>

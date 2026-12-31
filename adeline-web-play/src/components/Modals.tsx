@@ -129,6 +129,10 @@ export function ProfileModal({
           <img
             src={user.profile.photoURL || '/icon.png'}
             alt=""
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              e.currentTarget.src = '/icon.png';
+            }}
             style={{ width: 56, height: 56, borderRadius: 999, objectFit: 'cover' }}
           />
           <div>
@@ -167,11 +171,24 @@ export function ProfileModal({
           </div>
           <div>
             <div style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase' }}>Sync Status</div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--accent)', marginTop: 4 }}>
+            <div
+              style={{
+                fontSize: 14,
+                fontWeight: 600,
+                color: user.syncStatus === 'failed' ? 'var(--danger)' : 'var(--accent)',
+                marginTop: 4,
+              }}
+            >
               {signedIn ? user.syncStatus : 'Local Only'}
             </div>
           </div>
         </div>
+
+        {signedIn && user.syncStatus === 'failed' && user.lastError && (
+          <div style={{ fontSize: 12.5, color: 'var(--danger)', lineHeight: 1.4 }}>
+            {user.lastError}
+          </div>
+        )}
 
         {signedIn ? (
           <>
