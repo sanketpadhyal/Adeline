@@ -1669,11 +1669,10 @@ svg {
 }
 
 .media-card {
-  background: var(--surface);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: var(--radius-md);
-  padding: 12px;
-  transition: background 0.18s ease, transform 0.18s ease;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -1681,17 +1680,16 @@ svg {
 }
 
 .media-card:hover {
-  background: var(--surface-hover);
-  transform: translateY(-2px);
+  background: transparent;
 }
 
 .media-art-wrap {
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 10px;
+  border-radius: 8px;
   overflow: hidden;
-  background: #222226;
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .media-art-wrap.round {
