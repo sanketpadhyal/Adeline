@@ -4,16 +4,19 @@ import { useUserStore } from '../lib/userStore';
 export default function SyncingScreen({
   photoURL,
   name,
+  isGuest = false,
   onDone,
 }: {
   photoURL: string | null;
   name: string | null;
+  isGuest?: boolean;
   onDone: () => void;
 }) {
   const userStore = useUserStore();
   const [progress, setProgress] = useState(8);
 
   const syncFinished =
+    isGuest ||
     userStore.syncStatus === 'synced' ||
     userStore.syncStatus === 'failed' ||
     userStore.lastSyncedAt !== null;
@@ -69,12 +72,22 @@ export default function SyncingScreen({
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <h1 className="auth-heading" style={{ fontSize: 26, marginBottom: 0 }}>
-            {ready ? `Welcome${name ? `, ${name.split(' ')[0]}` : ''}` : 'Setting up your profile'}
+            {ready
+              ? isGuest
+                ? 'Guest profile ready'
+                : `Welcome${name ? `, ${name.split(' ')[0]}` : ''}`
+              : isGuest
+                ? 'Making your guest profile'
+                : 'Setting up your profile'}
           </h1>
           <p style={{ fontSize: 14, color: 'var(--muted)', lineHeight: 1.5 }}>
             {ready
-              ? 'Your profile data is ready.'
-              : 'Wait, fetching data of your profile for your good experience...'}
+              ? isGuest
+                ? 'Your data will stay on this device.'
+                : 'Your profile data is ready.'
+              : isGuest
+                ? 'Setting up local on-device storage for your good experience...'
+                : 'Wait, fetching data of your profile for your good experience...'}
           </p>
         </div>
 
@@ -107,7 +120,7 @@ export default function SyncingScreen({
               fontVariantNumeric: 'tabular-nums',
             }}
           >
-            <span>{ready ? 'Complete' : 'Syncing library'}</span>
+            <span>{ready ? 'Complete' : isGuest ? 'Preparing local storage' : 'Syncing library'}</span>
             <span>{rounded}%</span>
           </div>
         </div>
