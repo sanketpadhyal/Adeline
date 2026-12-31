@@ -157,11 +157,22 @@ svg {
 
 .hl-lime,
 .hl-blue,
-.hl-purple {
+.hl-purple,
+.hl-amber {
   color: #ffffff;
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 5px;
+}
+
+.auth-info-desc .hl-lime,
+.auth-info-desc .hl-blue,
+.auth-info-desc .hl-purple {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .hl-lime {
@@ -174,6 +185,10 @@ svg {
 
 .hl-purple {
   background: rgba(191, 90, 242, 0.24);
+}
+
+.hl-amber {
+  background: rgba(184, 146, 40, 0.34);
 }
 
 .auth-info-link {
@@ -222,7 +237,7 @@ svg {
   border-radius: 14px;
   overflow: hidden;
   font-size: 12.8px;
-  line-height: 1.45;
+  line-height: 1.75;
   color: #d1d1d6;
 }
 
@@ -590,11 +605,22 @@ svg {
 
 .hl-lime,
 .hl-blue,
-.hl-purple {
+.hl-purple,
+.hl-amber {
   color: #ffffff;
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 5px;
+}
+
+.auth-info-desc .hl-lime,
+.auth-info-desc .hl-blue,
+.auth-info-desc .hl-purple {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .hl-lime {
@@ -607,6 +633,10 @@ svg {
 
 .hl-purple {
   background: rgba(191, 90, 242, 0.24);
+}
+
+.hl-amber {
+  background: rgba(184, 146, 40, 0.34);
 }
 
 .auth-info-link {
@@ -655,7 +685,7 @@ svg {
   border-radius: 14px;
   overflow: hidden;
   font-size: 12.8px;
-  line-height: 1.45;
+  line-height: 1.75;
   color: #d1d1d6;
 }
 
@@ -736,11 +766,13 @@ svg {
   gap: 10px;
 }
 
-.m3-gif-loader {
-  object-fit: contain;
-  border-radius: 999px;
-  mix-blend-mode: screen;
+.m3-morph-loader {
+  animation: m3-rotate 2.6s linear infinite;
   flex-shrink: 0;
+}
+
+.m3-morph-path {
+  transition: d 0.42s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .m3-pulse-grid {
