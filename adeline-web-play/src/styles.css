@@ -948,20 +948,89 @@ svg {
   position: relative;
 }
 
+@property --amb-p {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #365314;
+}
+
+@property --amb-s {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #142608;
+}
+
 .ambient-bg {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  transition: background 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  background:
+    radial-gradient(
+      ellipse 130% 105% at 50% 0%,
+      color-mix(in srgb, var(--amb-p) 56%, transparent) 0%,
+      color-mix(in srgb, var(--amb-p) 38%, transparent) 24%,
+      color-mix(in srgb, var(--amb-s) 27%, transparent) 46%,
+      color-mix(in srgb, var(--amb-s) 13%, transparent) 64%,
+      color-mix(in srgb, var(--amb-s) 4%, transparent) 80%,
+      transparent 94%
+    ),
+    linear-gradient(180deg, color-mix(in srgb, var(--amb-p) 13%, transparent) 0%, transparent 72%);
+  transition:
+    --amb-p 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --amb-s 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.listen-again-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.listen-again-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.listen-again-kicker {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.68);
+  margin-bottom: 2px;
 }
 
 .app-shell > header,
-.app-shell > .app-body,
 .app-shell > footer,
 .app-shell > nav {
   position: relative;
   z-index: 1;
+}
+
+.app-shell::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 155px;
+  pointer-events: none;
+  z-index: 5;
+  background: linear-gradient(
+    180deg,
+    rgba(3, 3, 3, 0.96) 0%,
+    rgba(3, 3, 3, 0.82) 52%,
+    rgba(3, 3, 3, 0) 100%
+  );
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.app-shell.is-scrolled::before {
+  opacity: 1;
 }
 
 .app-body {
@@ -1059,10 +1128,15 @@ svg {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 22px 36px 48px;
+  padding: 0 0 48px 36px;
   overflow-y: auto;
   overflow-x: hidden;
   position: relative;
+  scrollbar-width: none;
+}
+
+.main-pane::-webkit-scrollbar {
+  display: none;
 }
 
 .side-rail {
@@ -1082,7 +1156,7 @@ svg {
     background 0.24s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   position: relative;
-  z-index: 4;
+  z-index: 6;
 }
 
 .side-rail.expanded {
@@ -1461,12 +1535,16 @@ svg {
 }
 
 .mood-bar {
+  position: sticky;
+  top: 0;
+  z-index: 7;
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding-bottom: 12px;
-  margin-bottom: 18px;
+  padding: 18px 24px 18px 36px;
+  margin: 0 0 10px -36px;
   scrollbar-width: none;
+  background: transparent;
 }
 
 .mood-bar::-webkit-scrollbar {
@@ -1507,6 +1585,7 @@ svg {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding-right: 24px;
   margin-bottom: 16px;
 }
 
@@ -1558,7 +1637,7 @@ svg {
   display: flex;
   gap: 18px;
   overflow-x: auto;
-  padding-bottom: 6px;
+  padding: 0 24px 6px 0;
   scrollbar-width: none;
 }
 
@@ -1581,7 +1660,7 @@ svg {
   grid-auto-columns: minmax(290px, 340px);
   gap: 8px 24px;
   overflow-x: auto;
-  padding-bottom: 6px;
+  padding: 0 24px 6px 0;
   scrollbar-width: none;
 }
 

@@ -7,6 +7,7 @@ import NavDrawer, { type NavSection } from './components/NavDrawer';
 import SyncingScreen from './components/SyncingScreen';
 import HomeView from './views/HomeView';
 import { completeEmailLinkSignIn, observeAuth } from './lib/firebase';
+import type { MoodId } from './lib/musicApi';
 import { restorePlayback } from './lib/playerStore';
 import { hydrateUserStore, useUserStore } from './lib/userStore';
 
@@ -22,6 +23,8 @@ export default function App() {
   const [isGuest, setIsGuest] = useState(() => localStorage.getItem(GUEST_KEY) === '1');
   const [profileOpen, setProfileOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSection>('home');
+  const [activeMood, setActiveMood] = useState<MoodId>('newbie');
+  const [scrolled, setScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -73,8 +76,8 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell">
-      <AmbientBackground />
+    <div className={`app-shell ${scrolled ? 'is-scrolled' : ''}`}>
+      <AmbientBackground moodKey={activeSection === 'home' ? activeMood : null} />
 
       <header className="topbar">
         <div className="topbar-left">
@@ -141,12 +144,19 @@ export default function App() {
           active={activeSection}
           onSelect={(sec) => setActiveSection(sec)}
         />
-        <main className="main-pane">
+        <main
+          className="main-pane"
+          onScroll={(e) => {
+            const next = e.currentTarget.scrollTop > 8;
+            if (next !== scrolled) setScrolled(next);
+          }}
+        >
           {activeSection === 'home' && (
             <HomeView
               onOpenAlbum={() => undefined}
               onOpenArtist={() => undefined}
               onAddToPlaylist={() => undefined}
+              onMoodChange={(mood) => setActiveMood(mood)}
             />
           )}
         </main>
