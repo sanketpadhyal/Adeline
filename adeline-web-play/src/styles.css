@@ -132,22 +132,14 @@ svg {
 
 .auth-info-badge {
   align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #86868b;
-}
-
-.auth-info-badge::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--accent);
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  background: rgba(184, 146, 40, 0.34);
+  padding: 4px 10px;
+  border-radius: 6px;
 }
 
 .auth-info-title {
@@ -552,22 +544,14 @@ svg {
 
 .auth-info-badge {
   align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #86868b;
-}
-
-.auth-info-badge::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--accent);
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  background: rgba(184, 146, 40, 0.34);
+  padding: 4px 10px;
+  border-radius: 6px;
 }
 
 .auth-info-title {
