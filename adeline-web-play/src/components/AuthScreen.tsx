@@ -1,10 +1,15 @@
-import { AlertCircle, ArrowLeft, MailCheck, UserRound } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Github, Globe, MailCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { sendEmailSignInLink, signInWithGooglePopup } from '../lib/firebase';
+import GuestModal from './GuestModal';
 import { M3Loader } from './M3';
+
+const REPO_URL = 'https://github.com/sanketpadhyal/Adeline';
+const DEV_URL = 'https://www.sanketpadhyal.site';
 
 export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [guestModalOpen, setGuestModalOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -54,9 +59,39 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
 
   return (
     <div className="auth-screen">
+      <div className="auth-topbar">
+        <div className="brand-lockup">
+          <img src="/icon.png" alt="Adeline" />
+          <span>
+            the <strong>adeline</strong>
+          </span>
+        </div>
+        <div className="auth-topbar-actions">
+          <a
+            href={DEV_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="icon-btn"
+            aria-label="Developer website"
+          >
+            <Globe size={19} />
+          </a>
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="icon-btn"
+            aria-label="Adeline GitHub repository"
+          >
+            <Github size={19} />
+          </a>
+        </div>
+      </div>
+
       <div className="auth-container">
         <img src="/icon.png" alt="Adeline" className="auth-logo" />
-        <h1 className="auth-heading">{sentTo ? 'Check your inbox' : 'Welcome back'}</h1>
+        <h1 className="auth-heading">{sentTo ? 'Check your inbox' : 'Your free music app'}</h1>
+        {!sentTo && <p className="auth-sub">Sign in to sync your library across Android and Web</p>}
 
         {sentTo ? (
           <div className="auth-form" style={{ alignItems: 'center', textAlign: 'center' }}>
@@ -143,18 +178,30 @@ export default function AuthScreen({ onGuest }: { onGuest: () => void }) {
           <button
             type="button"
             className="auth-provider-btn"
-            onClick={onGuest}
+            onClick={() => setGuestModalOpen(true)}
             disabled={loading}
           >
-            <UserRound size={19} className="auth-provider-icon" />
+            <svg
+              viewBox="0 0 24 24"
+              className="auth-provider-icon"
+              fill="#CAC4D0"
+              aria-hidden="true"
+            >
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-4.43-.82-6.14-2.88a9.947 9.947 0 0 1 12.28 0C16.43 19.18 14.03 20 12 20z" />
+            </svg>
             <span>Continue as Guest</span>
           </button>
         </div>
-
-        <p className="auth-legal">
-          the adeline · Sync your music library across Android and Web.
-        </p>
       </div>
+
+      <GuestModal
+        open={guestModalOpen}
+        onClose={() => setGuestModalOpen(false)}
+        onConfirm={() => {
+          setGuestModalOpen(false);
+          onGuest();
+        }}
+      />
     </div>
   );
 }
