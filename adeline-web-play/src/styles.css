@@ -229,11 +229,18 @@ img {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 0.15s ease, transform 0.12s ease;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
 }
 
 .auth-provider-btn:hover {
   border-color: #ffffff;
+  box-shadow: 0 0 0 1px #ffffff;
+  background: rgba(255, 255, 255, 0.04);
+  transform: scale(1.018);
+}
+
+.auth-provider-btn:active {
+  transform: scale(0.99);
 }
 
 .auth-provider-icon {
