@@ -32,7 +32,7 @@ export default function App() {
       if (nextSignedIn) {
         setIsGuest(false);
         localStorage.removeItem(GUEST_KEY);
-      } else {
+      } else if (localStorage.getItem(GUEST_KEY) !== '1') {
         localStorage.removeItem(SYNC_GATE_KEY);
         setSyncGateDone(false);
       }
