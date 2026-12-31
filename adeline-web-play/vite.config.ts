@@ -82,9 +82,12 @@ function localApiPlugin(): Plugin {
 export default defineConfig({
   plugins: [react(), localApiPlugin()],
   resolve: {
-    alias: {
-      '@shared': path.resolve(__dirname, 'src/shared'),
-    },
+    alias: [
+      {
+        find: /^@shared\//,
+        replacement: `${path.resolve(__dirname, 'src/shared')}/`,
+      },
+    ],
   },
   server: {
     port: 5173,
