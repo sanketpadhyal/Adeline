@@ -103,6 +103,11 @@ patchFile(
     );
     out = replaceOnce(
       out,
+      `    .setAudioAttributes(AudioAttributes.DEFAULT, false)`,
+      `    .setAudioAttributes(\n      AudioAttributes.Builder()\n        .setUsage(C.USAGE_MEDIA)\n        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)\n        .build(),\n      false\n    )\n    .setWakeMode(C.WAKE_MODE_NETWORK)`
+    );
+    out = replaceOnce(
+      out,
       `  override val isLive: Boolean\n    get() = ref.isCurrentMediaItemLive`,
       `  override val isLive: Boolean\n    get() = ref.isCurrentMediaItemLive\n\n  override val supportsNextTrack: Boolean\n    get() = true\n\n  override val supportsPreviousTrack: Boolean\n    get() = true\n\n  override fun nextTrack() {\n    emit(REMOTE_NEXT, emptyMap<String, Any?>())\n  }\n\n  override fun previousTrack() {\n    emit(REMOTE_PREVIOUS, emptyMap<String, Any?>())\n  }\n\n  override fun toggleLike() {\n    emit(REMOTE_TOGGLE_LIKE, emptyMap<String, Any?>())\n  }`
     );
@@ -212,6 +217,23 @@ patchFile(
       out,
       `    const val ACTION_NEXT_TRACK = "expo.modules.audio.action.NEXT_TRACK"\n    const val ACTION_PREVIOUS_TRACK = "expo.modules.audio.action.PREVIOUS_TRACK"`,
       `    const val ACTION_NEXT_TRACK = "expo.modules.audio.action.NEXT_TRACK"\n    const val ACTION_PREVIOUS_TRACK = "expo.modules.audio.action.PREVIOUS_TRACK"\n    const val ACTION_TOGGLE_LIKE = "expo.modules.audio.action.TOGGLE_LIKE"`
+    );
+    return out;
+  }
+);
+
+patchFile(
+  'android/src/main/java/expo/modules/audio/AudioModule.kt',
+  (src) => {
+    let out = replaceOnce(
+      src,
+      `        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {\n          if (interruptionMode == InterruptionMode.DUCK_OTHERS) {`,
+      `        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {\n          if (interruptionMode == InterruptionMode.DUCK_OTHERS || interruptionMode == InterruptionMode.DO_NOT_MIX_PERSISTENT) {`
+    );
+    out = replaceOnce(
+      out,
+      `        setAudioAttributes(\n          AudioAttributes.Builder()\n            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)\n            .build()\n        )`,
+      `        setAudioAttributes(\n          AudioAttributes.Builder()\n            .setUsage(AudioAttributes.USAGE_MEDIA)\n            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)\n            .build()\n        )`
     );
     return out;
   }

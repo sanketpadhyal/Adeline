@@ -168,7 +168,7 @@ function PlayerSheet({
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const player = useAudioPlayer(null, { updateInterval: 500 });
+  const player = useAudioPlayer(null, { updateInterval: 500, keepAudioSessionActive: true });
   const status = useAudioPlayerStatus(player);
   const expand = useRef(new Animated.Value(0)).current;
   const enterAnim = useRef(new Animated.Value(0)).current;
@@ -387,13 +387,24 @@ function PlayerSheet({
     }).start();
   }, [enterAnim]);
 
-  useEffect(() => {
-    setAudioModeAsync({
-      playsInSilentMode: true,
-      shouldPlayInBackground: true,
-      interruptionMode: 'doNotMix',
-    }).catch(() => undefined);
+  const audioModeReadyRef = useRef<Promise<void> | null>(null);
+
+  const ensureAudioMode = useCallback(() => {
+    if (!audioModeReadyRef.current) {
+      audioModeReadyRef.current = setAudioModeAsync({
+        playsInSilentMode: true,
+        shouldPlayInBackground: true,
+        interruptionMode: 'doNotMixPersistent',
+      }).catch(() => {
+        audioModeReadyRef.current = null;
+      });
+    }
+    return audioModeReadyRef.current;
   }, []);
+
+  useEffect(() => {
+    void ensureAudioMode();
+  }, [ensureAudioMode]);
 
   const getPlaybackOptions = useEffectEvent(() => ({ liked, repeat }));
 
@@ -573,6 +584,8 @@ function PlayerSheet({
             showSeekBackward: false,
           },
         );
+        await ensureAudioMode();
+        if (controller.signal.aborted || reqId !== requestIdRef.current) return;
         player.loop = options.repeat;
         if (shouldResumePlaying) {
           player.play();
@@ -620,7 +633,7 @@ function PlayerSheet({
       }
       controller.abort();
     };
-  }, [track, player, reloadNonce, queueOverride, queueOfflineOnly, restorePosition]);
+  }, [track, player, reloadNonce, queueOverride, queueOfflineOnly, restorePosition, ensureAudioMode]);
 
   useEffect(() => {
     player.loop = repeat;
