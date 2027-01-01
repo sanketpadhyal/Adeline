@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "199646726268",
+    "project_id": "adeline-music",
+    "storage_bucket": "adeline-music.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:199646726268:android:75fd53294526978288e1f9",
+        "android_client_info": {
+          "package_name": "com.adeline.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "199646726268-hq903fo3d9focqbt33frqaf676tloqrh.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.adeline.app",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
+          "client_id": "199646726268-aqtgmrih37pdg9lrscla7v2srvioobjn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD4hOz-PVPIW164OmRXEac4OFqG8b0HZsc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "199646726268-aqtgmrih37pdg9lrscla7v2srvioobjn.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
