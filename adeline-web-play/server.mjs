@@ -115,7 +115,7 @@ async function handleInnertube(request, response, url) {
 
 const localMode = process.argv.includes('--local');
 const host = localMode ? '127.0.0.1' : '0.0.0.0';
-const ports = localMode ? [3000, 3001] : [Number(process.env.PORT) || 3000];
+const ports = localMode ? [5173, 5174] : [Number(process.env.PORT) || 3000];
 let portIndex = 0;
 let lastActivityAt = Date.now();
 
@@ -195,7 +195,7 @@ function listen() {
       return;
     }
     if (localMode && error.code === 'EADDRINUSE') {
-      process.stderr.write('Local ports 3000 and 3001 are busy. Close one of the apps using them, then run Adeline again.\n');
+      process.stderr.write('Local ports 5173 and 5174 are busy. Close one of the apps using them, then run Adeline again.\n');
       process.exitCode = 1;
       return;
     }
