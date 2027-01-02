@@ -36,8 +36,12 @@ function readSection(params: URLSearchParams): Section {
 }
 
 export default function App() {
-  const userStore = useUserStore();
   const launcherOnly = window.location.hostname === 'web.adeline.sanketpadhyal.site';
+  return launcherOnly ? <RunLocalLanding /> : <MusicApp />;
+}
+
+function MusicApp() {
+  const userStore = useUserStore();
 
   useEffect(() => {
     if (!['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)) return;
@@ -147,8 +151,6 @@ export default function App() {
       void hydrateUserStore(firebaseUser);
     });
   }, []);
-
-  if (launcherOnly) return <RunLocalLanding />;
 
   if (!signedIn && !isGuest && !syncGateDone) {
     return (

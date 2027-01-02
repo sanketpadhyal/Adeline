@@ -1,7 +1,10 @@
+#!/bin/bash
 set -eu
 
 if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
-  printf '%s\n' 'Install Node.js from https://nodejs.org/en/download, then run this setup file again.'
+  xdg-open 'https://nodejs.org/en/download' >/dev/null 2>&1 || true
+  printf '%s\n' 'Install Node.js, then double-click this setup file again.'
+  read -r -p 'Press Return to close this window.'
   exit 1
 fi
 
