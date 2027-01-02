@@ -1,4 +1,5 @@
 import { createReadStream, statSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -112,7 +113,13 @@ async function handleInnertube(request, response, url) {
   }
 }
 
-createServer(async (request, response) => {
+const localMode = process.argv.includes('--local');
+const host = localMode ? '127.0.0.1' : '0.0.0.0';
+const port = localMode ? 0 : Number(process.env.PORT) || 3000;
+let lastActivityAt = Date.now();
+
+const server = createServer(async (request, response) => {
+  lastActivityAt = Date.now();
   let url;
   try {
     url = new URL(request.url ?? '/', 'http://localhost');
@@ -123,6 +130,11 @@ createServer(async (request, response) => {
 
   if (url.pathname === '/api/innertube') {
     await handleInnertube(request, response, url);
+    return;
+  }
+
+  if (localMode && url.pathname === '/api/local-session' && request.method === 'POST') {
+    response.writeHead(204, { 'Cache-Control': 'no-store' }).end();
     return;
   }
 
@@ -171,4 +183,29 @@ createServer(async (request, response) => {
   }
 
   createReadStream(file).pipe(response);
-}).listen(Number(process.env.PORT) || 3000, '0.0.0.0');
+});
+
+server.listen(port, host, () => {
+  const address = server.address();
+  if (!address || typeof address === 'string') return;
+  const url = `http://127.0.0.1:${address.port}`;
+  process.stdout.write(`Adeline is running at ${url}\n`);
+  if (!process.argv.includes('--open')) return;
+
+  const [command, args] = process.platform === 'darwin'
+    ? ['open', [url]]
+    : process.platform === 'win32'
+      ? ['cmd', ['/c', 'start', '', url]]
+      : ['xdg-open', [url]];
+  const browser = spawn(command, args, { detached: true, stdio: 'ignore' });
+  browser.unref();
+});
+
+if (localMode) {
+  const idleTimer = setInterval(() => {
+    if (Date.now() - lastActivityAt < 45_000) return;
+    clearInterval(idleTimer);
+    server.close(() => process.exit(0));
+  }, 5_000);
+  idleTimer.unref();
+}

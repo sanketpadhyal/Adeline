@@ -7,6 +7,7 @@ import { ProfileModal } from './components/Modals';
 import NavDrawer, { type NavSection } from './components/NavDrawer';
 import PlayerBar from './components/PlayerBar';
 import ProjectLinks from './components/ProjectLinks';
+import RunLocalButton from './components/RunLocalButton';
 import { NowPlayingSheet } from './components/PlayerDrawer';
 import SearchDropdown from './components/SearchDropdown';
 import SidePromoCard from './components/SidePromoCard';
@@ -35,6 +36,16 @@ function readSection(params: URLSearchParams): Section {
 
 export default function App() {
   const userStore = useUserStore();
+
+  useEffect(() => {
+    if (!['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)) return;
+    const ping = () => {
+      void fetch('/api/local-session', { method: 'POST', keepalive: true }).catch(() => undefined);
+    };
+    ping();
+    const interval = window.setInterval(ping, 15_000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   const [authChecked, setAuthChecked] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
@@ -242,6 +253,7 @@ export default function App() {
             <div className="topbar-right" style={{ position: 'relative' }}>
               <SidePromoCard compact />
               <ProjectLinks />
+              <RunLocalButton />
               <CloudStatusButton signedIn={signedIn} onProfile={() => setProfileOpen(true)} />
               <button
                 type="button"
