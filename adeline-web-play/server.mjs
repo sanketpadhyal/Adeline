@@ -115,7 +115,8 @@ async function handleInnertube(request, response, url) {
 
 const localMode = process.argv.includes('--local');
 const host = localMode ? '127.0.0.1' : '0.0.0.0';
-const port = localMode ? 0 : Number(process.env.PORT) || 3000;
+const ports = localMode ? [3000, 3001] : [Number(process.env.PORT) || 3000];
+let portIndex = 0;
 let lastActivityAt = Date.now();
 
 const server = createServer(async (request, response) => {
@@ -185,21 +186,39 @@ const server = createServer(async (request, response) => {
   createReadStream(file).pipe(response);
 });
 
-server.listen(port, host, () => {
-  const address = server.address();
-  if (!address || typeof address === 'string') return;
-  const url = `http://localhost:${address.port}`;
-  process.stdout.write(`Adeline is running at ${url}\n`);
-  if (!process.argv.includes('--open')) return;
+function listen() {
+  const port = ports[portIndex];
+  server.once('error', (error) => {
+    if (localMode && error.code === 'EADDRINUSE' && portIndex < ports.length - 1) {
+      portIndex += 1;
+      listen();
+      return;
+    }
+    if (localMode && error.code === 'EADDRINUSE') {
+      process.stderr.write('Local ports 3000 and 3001 are busy. Close one of the apps using them, then run Adeline again.\n');
+      process.exitCode = 1;
+      return;
+    }
+    throw error;
+  });
+  server.listen(port, host, () => {
+    const address = server.address();
+    if (!address || typeof address === 'string') return;
+    const url = `http://localhost:${address.port}`;
+    process.stdout.write(`Adeline is running at ${url}\n`);
+    if (!process.argv.includes('--open')) return;
 
-  const [command, args] = process.platform === 'darwin'
-    ? ['open', [url]]
-    : process.platform === 'win32'
-      ? ['cmd', ['/c', 'start', '', url]]
-      : ['xdg-open', [url]];
-  const browser = spawn(command, args, { detached: true, stdio: 'ignore' });
-  browser.unref();
-});
+    const [command, args] = process.platform === 'darwin'
+      ? ['open', [url]]
+      : process.platform === 'win32'
+        ? ['cmd', ['/c', 'start', '', url]]
+        : ['xdg-open', [url]];
+    const browser = spawn(command, args, { detached: true, stdio: 'ignore' });
+    browser.unref();
+  });
+}
+
+listen();
 
 if (localMode) {
   const idleTimer = setInterval(() => {
