@@ -24,7 +24,7 @@ export default function RunLocalLanding() {
         <section className="auth-container run-local-auth-container">
           <img src="/icon.png" alt="Adeline" className="auth-logo" />
           <h1 className="auth-heading">Run Adeline locally</h1>
-          <p className="auth-sub">Download the setup file, then double-click it to open Adeline on your computer.</p>
+          <p className="auth-sub">Download the setup for your computer and follow the quick steps to open Adeline.</p>
           <RunLocalButton variant="hero" />
           <p className="auth-legal">Node.js is required. Follow the setup steps for your computer.</p>
         </section>
@@ -49,9 +49,9 @@ export default function RunLocalLanding() {
               <div>
                 <h3>macOS</h3>
                 <ol>
-                  <li>Control-click the downloaded <code>.command</code> file.</li>
-                  <li>If blocked, open System Settings → Privacy &amp; Security.</li>
-                  <li>Under Security, choose “Open Anyway” for the setup file, then confirm “Open”.</li>
+                  <li>Double-click the downloaded ZIP to extract the setup file.</li>
+                  <li>Control-click the extracted <code>.command</code> file and choose “Open”.</li>
+                  <li>If blocked, open System Settings → Privacy &amp; Security → “Open Anyway”.</li>
                 </ol>
               </div>
             </section>

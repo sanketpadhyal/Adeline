@@ -11,7 +11,7 @@ export default function RunLocalButton({ variant = 'toolbar' }: { variant?: 'too
   const setup = isWindows
     ? { file: '/run-adeline-local.bat', label: 'Download Windows setup' }
     : isMac
-      ? { file: '/run-adeline-local.command', label: 'Download macOS setup' }
+      ? { file: '/run-adeline-local-macos.zip', label: 'Download macOS setup' }
       : { file: '/run-adeline-local.sh', label: 'Download Linux setup' };
 
   if (variant === 'hero') {
