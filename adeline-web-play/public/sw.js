@@ -1,4 +1,4 @@
-const CACHE_NAME = 'adeline-web-v2';
+const CACHE_NAME = 'adeline-web-v3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -44,6 +44,21 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(() => caches.match('/index.html')),
+    );
+    return;
+  }
+
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        try {
+          const response = await fetch(request);
+          if (response.ok) await cache.put(request, response.clone());
+          return response;
+        } catch {
+          return (await cache.match(request)) ?? Response.error();
+        }
+      }),
     );
     return;
   }
