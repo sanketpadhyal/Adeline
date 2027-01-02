@@ -1,10 +1,9 @@
 import RunLocalButton from './RunLocalButton';
+import { FaApple, FaLinux, FaWindows } from 'react-icons/fa';
 
 const REPO_URL = 'https://github.com/sanketpadhyal/Adeline';
 
 export default function RunLocalLanding() {
-  const isMac = /Macintosh|Mac OS X/i.test(navigator.userAgent);
-
   return (
     <main className="auth-screen">
       <header className="auth-topbar">
@@ -27,25 +26,49 @@ export default function RunLocalLanding() {
           <h1 className="auth-heading">Run Adeline locally</h1>
           <p className="auth-sub">Download the setup file, then double-click it to open Adeline on your computer.</p>
           <RunLocalButton variant="hero" />
-          <p className="auth-legal">
-            {isMac
-              ? 'Node.js is required. On first run, Control-click the downloaded file, choose Open, then confirm Open.'
-              : 'Node.js is required. Your operating system may ask you to approve the first run.'}
-          </p>
+          <p className="auth-legal">Node.js is required. Follow the setup steps for your computer.</p>
         </section>
 
         <aside className="auth-info-card">
-          <div className="auth-info-badge">LOCAL SETUP · WINDOWS · MACOS · LINUX</div>
-          <h2 className="auth-info-title">Your music app, running on your device</h2>
-          <p className="auth-info-desc">
-            Start Adeline from your computer and use the same web app in your browser. Your setup opens a local copy at an available port.
-          </p>
+          <div className="auth-info-badge">QUICK SETUP</div>
+          <h2 className="auth-info-title">Open Adeline on your computer</h2>
+          <p className="auth-info-desc">Download the setup file above, then follow the steps for your operating system.</p>
+          <div className="local-platform-list">
+            <section className="local-platform-card">
+              <FaWindows size={24} aria-hidden="true" />
+              <div>
+                <h3>Windows</h3>
+                <ol>
+                  <li>Double-click the downloaded <code>.bat</code> file.</li>
+                  <li>Choose “Run anyway” if Windows asks for approval.</li>
+                </ol>
+              </div>
+            </section>
+            <section className="local-platform-card">
+              <FaApple size={24} aria-hidden="true" />
+              <div>
+                <h3>macOS</h3>
+                <ol>
+                  <li>Control-click the downloaded <code>.command</code> file.</li>
+                  <li>Choose “Open”, then confirm “Open” in the warning.</li>
+                </ol>
+              </div>
+            </section>
+            <section className="local-platform-card">
+              <FaLinux size={24} aria-hidden="true" />
+              <div>
+                <h3>Linux</h3>
+                <ol>
+                  <li>Allow the downloaded <code>.sh</code> file to run in its Properties.</li>
+                  <li>Double-click it and choose “Run in Terminal”.</li>
+                </ol>
+              </div>
+            </section>
+          </div>
           <a href={REPO_URL} target="_blank" rel="noreferrer" className="auth-info-link">
             <span>github.com/sanketpadhyal/Adeline</span>
             <span>↗</span>
           </a>
-          <div className="auth-info-divider" />
-          <p className="auth-info-desc">Download the file for this computer and double-click it to start.</p>
         </aside>
       </div>
     </main>
