@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 export default function RunLocalButton() {
   const popoverId = useId();
   const [copied, setCopied] = useState(false);
+  if (['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)) return null;
   const isWindows = /Windows/i.test(navigator.userAgent);
   const script = isWindows ? '/run-adeline-local.ps1' : '/run-adeline-local.sh';
   const command = isWindows
