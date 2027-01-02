@@ -3,6 +3,8 @@ import RunLocalButton from './RunLocalButton';
 const REPO_URL = 'https://github.com/sanketpadhyal/Adeline';
 
 export default function RunLocalLanding() {
+  const isMac = /Macintosh|Mac OS X/i.test(navigator.userAgent);
+
   return (
     <main className="auth-screen">
       <header className="auth-topbar">
@@ -25,7 +27,11 @@ export default function RunLocalLanding() {
           <h1 className="auth-heading">Run Adeline locally</h1>
           <p className="auth-sub">Download the setup file, then double-click it to open Adeline on your computer.</p>
           <RunLocalButton variant="hero" />
-          <p className="auth-legal">Node.js is required. Your operating system may ask you to approve the first run.</p>
+          <p className="auth-legal">
+            {isMac
+              ? 'Node.js is required. On first run, Control-click the downloaded file, choose Open, then confirm Open.'
+              : 'Node.js is required. Your operating system may ask you to approve the first run.'}
+          </p>
         </section>
 
         <aside className="auth-info-card">
