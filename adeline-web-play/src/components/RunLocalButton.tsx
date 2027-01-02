@@ -1,7 +1,7 @@
 import { Check, Download, MonitorDown } from 'lucide-react';
 import { useId, useState } from 'react';
 
-export default function RunLocalButton() {
+export default function RunLocalButton({ variant = 'toolbar' }: { variant?: 'toolbar' | 'hero' }) {
   const popoverId = useId();
   const [copied, setCopied] = useState(false);
   if (['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)) return null;
@@ -25,7 +25,7 @@ export default function RunLocalButton() {
     <>
       <button
         type="button"
-        className="icon-btn run-local-trigger"
+        className={`icon-btn run-local-trigger ${variant === 'hero' ? 'run-local-hero' : ''}`}
         popoverTarget={popoverId}
         aria-label="Run Adeline locally"
         title="Run Adeline locally"

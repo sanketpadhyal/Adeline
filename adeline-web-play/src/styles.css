@@ -3903,6 +3903,19 @@ details[open] > .track-options,
 .project-links-trigger { anchor-name: --project-links-trigger; color: #fff; }
 .run-local-trigger { anchor-name: --run-local-trigger; color: #fff; width: auto; padding: 0 10px; gap: 7px; }
 .run-local-trigger span { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.run-local-landing { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 88px 24px 48px; overflow: auto; color: #f5f5f7; background: radial-gradient(ellipse at 50% 34%, #1b1a18 0%, #0b0b0b 55%, #050505 100%); }
+.run-local-brand { position: absolute; top: 24px; left: 28px; display: flex; align-items: center; gap: 10px; font-size: 22px; letter-spacing: -.04em; }
+.run-local-brand img { width: 40px; height: 40px; border-radius: 12px; }
+.run-local-card { width: min(460px, 100%); padding: 36px; border: 1px solid rgb(255 255 255 / 10%); border-radius: 24px; background: rgb(25 25 27 / 88%); box-shadow: 0 24px 80px #0008; text-align: center; }
+.run-local-mark { width: 56px; height: 56px; display: grid; place-items: center; margin: 0 auto 24px; border-radius: 18px; color: #111; background: var(--accent); }
+.run-local-eyebrow { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .12em; }
+.run-local-card h1 { margin-top: 9px; font-size: clamp(26px, 5vw, 36px); letter-spacing: -.045em; }
+.run-local-description { max-width: 330px; margin: 12px auto 25px; color: var(--muted); font-size: 15px; line-height: 1.55; }
+.run-local-hero { width: 100%; min-height: 50px; justify-content: center; gap: 10px; border: 0; border-radius: 999px; color: #111; background: var(--accent); font-size: 15px; font-weight: 700; }
+.run-local-hero span { font-size: 15px; }
+.run-local-requirement { margin-top: 17px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.run-local-repository { position: absolute; bottom: 24px; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; text-decoration: none; }
+.run-local-repository:hover { color: #fff; }
 .project-links-panel {
   position: fixed;
   inset: 76px 12px auto auto;
@@ -3940,6 +3953,9 @@ details[open] > .track-options,
 @media (max-width: 600px) {
   .topbar-right { gap: 5px; }
   .run-local-trigger span { display: none; }
+  .run-local-hero span { display: inline; }
+  .run-local-card { padding: 30px 22px; }
+  .run-local-brand { top: 18px; left: 18px; }
 }
 
 .search-pagination {
