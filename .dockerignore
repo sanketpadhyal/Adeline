@@ -1,0 +1,7 @@
+.git
+.expo
+android
+node_modules
+adeline-web-play/node_modules
+adeline-web-play/dist
+adeline-v1.0.1.apk

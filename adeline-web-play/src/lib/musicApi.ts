@@ -1,5 +1,6 @@
 import type { StoredAlbum, StoredSong } from '@shared/types';
 import { cleanTrackTitle, parseLrc, upgradeArtworkUrl } from '@shared/utils';
+import { apiUrl } from './apiUrl';
 import { getCachedApi, setCachedApi } from './db';
 
 export type MoodId =
@@ -116,7 +117,7 @@ async function innertube<T = Record<string, unknown>>(
 ): Promise<T | null> {
   try {
     const gl = (await detectCountry()).toUpperCase();
-    const res = await fetch(`/api/innertube?endpoint=${encodeURIComponent(endpoint)}`, {
+    const res = await fetch(apiUrl(`/api/innertube?endpoint=${encodeURIComponent(endpoint)}`), {
       method: 'POST',
       signal,
       headers: { 'Content-Type': 'application/json' },
@@ -462,7 +463,7 @@ export async function searchMusicPage(
 ): Promise<SearchPage> {
   const params = new URLSearchParams({ endpoint: 'search' });
   if (continuation) params.set('continuation', continuation);
-  const response = await fetch(`/api/innertube?${params}`, {
+  const response = await fetch(apiUrl(`/api/innertube?${params}`), {
     method: 'POST',
     signal,
     headers: { 'Content-Type': 'application/json' },

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { StoredSong } from '@shared/types';
 import { queueTarget } from '@shared/utils';
+import { apiUrl } from './apiUrl';
 import { loadPlaybackSnapshot, savePlaybackSnapshot, type PlaybackSnapshot } from './db';
 import { fetchLyrics, fetchUpNextQueue, resolveVideoIdForSong, type LyricsData } from './musicApi';
 import { isOfflineAudio, readOfflineAudio } from './offlineAudio';
@@ -344,7 +345,7 @@ async function startPlayback(song: StoredSong, autoPlay = true, resumeAt?: numbe
     offlineObjectUrl = undefined;
   }
   loadedSongId = enrichedSong.id;
-  player.src = `/api/stream?videoId=${encodeURIComponent(videoId)}`;
+  player.src = apiUrl(`/api/stream?videoId=${encodeURIComponent(videoId)}`);
   player.load();
   if (resumeAt && resumeAt > 0) player.currentTime = resumeAt;
   updateMediaSession(enrichedSong);
