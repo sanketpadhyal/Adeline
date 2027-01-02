@@ -188,7 +188,7 @@ const server = createServer(async (request, response) => {
 server.listen(port, host, () => {
   const address = server.address();
   if (!address || typeof address === 'string') return;
-  const url = `http://127.0.0.1:${address.port}`;
+  const url = `http://localhost:${address.port}`;
   process.stdout.write(`Adeline is running at ${url}\n`);
   if (!process.argv.includes('--open')) return;
 
