@@ -35,27 +35,28 @@ export default function RunLocalLanding() {
           <p className="auth-info-desc">Download the setup file above, then follow the steps for your operating system.</p>
           <div className="local-platform-list">
             <section className="local-platform-card">
-              <FaWindows size={24} aria-hidden="true" />
+              <FaWindows className="local-os-logo local-os-windows" size={24} aria-hidden="true" />
               <div>
                 <h3>Windows</h3>
                 <ol>
                   <li>Double-click the downloaded <code>.bat</code> file.</li>
-                  <li>Choose “Run anyway” if Windows asks for approval.</li>
+                  <li>If SmartScreen appears, choose “More info”, then “Run anyway”.</li>
                 </ol>
               </div>
             </section>
             <section className="local-platform-card">
-              <FaApple size={24} aria-hidden="true" />
+              <FaApple className="local-os-logo local-os-apple" size={24} aria-hidden="true" />
               <div>
                 <h3>macOS</h3>
                 <ol>
                   <li>Control-click the downloaded <code>.command</code> file.</li>
-                  <li>Choose “Open”, then confirm “Open” in the warning.</li>
+                  <li>If blocked, open System Settings → Privacy &amp; Security.</li>
+                  <li>Under Security, choose “Open Anyway” for the setup file, then confirm “Open”.</li>
                 </ol>
               </div>
             </section>
             <section className="local-platform-card">
-              <FaLinux size={24} aria-hidden="true" />
+              <FaLinux className="local-os-logo local-os-linux" size={24} aria-hidden="true" />
               <div>
                 <h3>Linux</h3>
                 <ol>

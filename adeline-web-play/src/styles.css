@@ -3910,7 +3910,9 @@ details[open] > .track-options,
 .run-local-auth-split .auth-info-card { display: flex; }
 .local-platform-list { display: flex; flex-direction: column; gap: 8px; }
 .local-platform-card { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start; padding: 11px 12px; border: 1px solid rgb(255 255 255 / 9%); border-radius: 12px; background: rgb(255 255 255 / 3%); }
-.local-platform-card > svg { margin-top: 2px; color: var(--accent); }
+.local-platform-card > svg { margin-top: 2px; }
+.local-platform-card .local-os-windows { color: #00a4ef; }
+.local-platform-card .local-os-apple, .local-platform-card .local-os-linux { color: #f5f5f7; }
 .local-platform-card h3 { font-size: 13px; font-weight: 700; }
 .local-platform-card ol { margin: 5px 0 0; padding-left: 16px; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .local-platform-card code { color: #fff; font-size: 10px; }
